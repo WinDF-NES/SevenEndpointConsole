@@ -1,0 +1,476 @@
+﻿<Window
+    x:Class="SevenEndpoint.Console.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="SevenEndpoint Security Console">
+
+    <Grid x:Name="RootGrid" Background="{ThemeResource Bg}" KeyDown="OnRootKeyDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============ window title bar ============ -->
+        <!-- The stock WinUI 3 extended title bar: a 48 DIP strip carrying the
+             app mark and the window caption at CaptionTextBlockStyle, exactly
+             like the platform template. Everything left of the system caption
+             buttons is draggable; the shell's own content starts on the next
+             row, so no padding has to be reserved for the inset by hand.
+             IsTitleBarAutoPaddingEnabled="False" on the NavigationView stops it
+             reserving a second strip of its own underneath this one. -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0"
+              Height="48"
+              Padding="16,0"
+              Background="Transparent">
+            <!-- Decorative only: no hit testing, or the caption strip stops being
+                 draggable wherever the text or the mark sits. -->
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
+                        IsHitTestVisible="False">
+                <Image Source="/Assets/SevenEndpoint.png" Width="16" Height="16"/>
+                <TextBlock Text="SevenEndpoint Security Console"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource Muted}"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ============ native NavigationView shell ============ -->
+        <NavigationView x:Name="NavView" Grid.Row="1"
+                        PaneDisplayMode="Left"
+                        OpenPaneLength="218"
+                        IsBackButtonVisible="Collapsed"
+                        IsSettingsVisible="False"
+                        IsTitleBarAutoPaddingEnabled="False"
+                        SelectionChanged="OnNavSelectionChanged">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="{Binding Strings.Nav_Dashboard}" Tag="dash">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Home"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="{Binding Strings.Nav_Notifications}" Tag="notis">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Message"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <!-- The ETA event stream: what the native agent saw, one row
+                     per event. Sits next to the notifications because it is
+                     the same story told from the agent's side.
+                     A FontIcon, not a SymbolIcon: the Symbol enum has no
+                     pulse, and E9D9 is the rounded square with the waveform
+                     in it. -->
+                <NavigationViewItem Content="{Binding Strings.Nav_Events}" Tag="events">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE9D9;" FontFamily="Segoe Fluent Icons" FontSize="16"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="{Binding Strings.Nav_Interceptions}" Tag="inter">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="BlockContact"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <!-- Quarantine: files the cloud guard moved out of circulation.
+                     Sits next to the interception report, which is where its
+                     entries are also written.
+                     The archive box, not the bin: the bin belongs to the
+                     cleanup page below, and two identical bins in one pane
+                     are two questions the user cannot tell apart. -->
+                <NavigationViewItem Content="{Binding Strings.Nav_Quarantine}" Tag="quar">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE7B8;"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="{Binding Strings.Nav_AttackChains}" Tag="chains">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Link"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="{Binding Strings.Nav_Logs}" Tag="logs">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Document"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <!-- Cloud scan (Beta): cloud glyph. -->
+                <NavigationViewItem Content="{Binding Strings.Nav_CloudScan}" Tag="cloud">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE753;"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <!-- Storage cleanup: finds the big files, the system caches and
+                     the leftover junk on this machine and clears what the user
+                     ticks. The bin glyph (E74D) — the classic Windows delete
+                     can, the one thing the page is about. -->
+                <NavigationViewItem Content="{Binding Strings.Nav_Cleanup}" Tag="cleanup">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE74D;"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <!-- Boost: give the machine back the memory and the disk
+                     attention it is sitting on. The rocket is Microsoft's
+                     official Fluent System Icons "rocket_24_regular" stroke
+                     path — the same Fluent 2 design language Segoe Fluent
+                     Icons glyphs come from, so it lines up with the bin and
+                     the archive box beside it instead of looking like a
+                     solid outsider. SegoeIcons.ttf itself has no rocket
+                     (verified across the whole cmap, not just E700-EBFF),
+                     so the shipped path is embedded here as-is on its 24
+                     grid; code-behind only scales it into the 16 px slot. -->
+                <NavigationViewItem x:Name="NavBoostItem"
+                                    Content="{Binding Strings.Nav_Boost}" Tag="boost">
+                    <NavigationViewItem.Icon>
+                        <PathIcon x:Name="NavBoostIcon"
+                                  Data="F1 M13.0572 7.43077C14.0335 6.45446 15.6164 6.45446 16.5927 7.43077C17.569 8.40708 17.569 9.98999 16.5927 10.9663C15.6164 11.9426 14.0335 11.9426 13.0572 10.9663C12.0809 9.98999 12.0809 8.40708 13.0572 7.43077ZM15.532 8.49143C15.1415 8.10091 14.5084 8.1009 14.1178 8.49143C13.7273 8.88195 13.7273 9.51512 14.1178 9.90564C14.5084 10.2962 15.1415 10.2962 15.532 9.90564C15.9226 9.51512 15.9226 8.88195 15.532 8.49143ZM21.5086 4.32216C21.2398 3.45736 20.5625 2.78032 19.6976 2.5119L19.0355 2.30643C16.642 1.5636 14.034 2.20802 12.2618 3.98013L11.266 4.97601C9.89622 3.94737 7.94316 4.05621 6.69685 5.30253L5.45432 6.54506C5.16142 6.83795 5.16142 7.31283 5.45432 7.60572L7.04529 9.19669L6.86548 9.3765C6.18206 10.0599 6.18206 11.168 6.86548 11.8514L7.36083 12.3467L5.96527 13.1427C5.76212 13.2585 5.62465 13.4625 5.59352 13.6943C5.56238 13.9261 5.64115 14.1591 5.80651 14.3245L9.69562 18.2136C9.86086 18.3788 10.0937 18.4576 10.3253 18.4267C10.557 18.3957 10.7609 18.2585 10.877 18.0557L11.6749 16.6608L12.1721 17.1579C12.8555 17.8414 13.9635 17.8414 14.6469 17.1579L14.8237 16.9812L16.4133 18.5708C16.7062 18.8636 17.1811 18.8636 17.474 18.5708L18.7165 17.3282C19.9623 16.0824 20.0716 14.1303 19.0442 12.7607L20.0421 11.7627C21.8149 9.98994 22.4591 7.38062 21.715 4.98647L21.5086 4.32216ZM19.253 3.94449C19.6461 4.0665 19.954 4.37425 20.0762 4.76734L20.2826 5.43165C20.8613 7.29377 20.3603 9.32324 18.9815 10.7021L13.5863 16.0973C13.4886 16.1949 13.3303 16.1949 13.2327 16.0973L7.92614 10.7907C7.82851 10.6931 7.82851 10.5348 7.92614 10.4372L13.3225 5.04079C14.7008 3.66249 16.7293 3.16127 18.5909 3.73902L19.253 3.94449ZM17.9641 13.8408C18.4166 14.6065 18.3139 15.6095 17.6558 16.2676L16.9436 16.9798L15.8844 15.9205L17.9641 13.8408ZM7.75751 6.36319C8.41602 5.70468 9.42005 5.60227 10.186 6.05596L8.10595 8.13603L7.04531 7.07539L7.75751 6.36319ZM10.5756 15.5615L10.0623 16.4589L7.56209 13.9588L8.46047 13.4464L10.5756 15.5615ZM6.68987 18.3942C6.98276 18.1013 6.98276 17.6264 6.68987 17.3335C6.39697 17.0406 5.9221 17.0406 5.62921 17.3335L3.15433 19.8084C2.86144 20.1013 2.86144 20.5762 3.15433 20.8691C3.44723 21.162 3.9221 21.162 4.21499 20.8691L6.68987 18.3942ZM4.74529 15.389C5.03818 15.6819 5.03818 16.1568 4.74529 16.4497L3.68463 17.5103C3.39173 17.8032 2.91686 17.8032 2.62397 17.5103C2.33107 17.2174 2.33107 16.7425 2.62397 16.4497L3.68463 15.389C3.97752 15.0961 4.45239 15.0961 4.74529 15.389ZM8.63238 20.3408C8.92528 20.0479 8.92528 19.5731 8.63239 19.2802C8.33951 18.9873 7.86463 18.9873 7.57173 19.2802L6.51313 20.3387C6.22023 20.6316 6.22023 21.1065 6.51312 21.3994C6.80601 21.6923 7.28088 21.6923 7.57378 21.3994L8.63238 20.3408Z"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <!-- Settings and About are pinned to the bottom of the pane, settings
+                 first. About uses the Fluent "info" glyph (E946) rather than the
+                 question-mark Help symbol, which reads as a support link. -->
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="{Binding Strings.Nav_Settings}" Tag="set">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Setting"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="{Binding Strings.Nav_About}" Tag="about">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE946;"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+
+            <NavigationView.Content>
+                <!-- Page title + content share one column so the header always
+                     lines up with the cards below it, whatever the pane does. -->
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="PageTitle" Text="Dashboard"
+                               Style="{ThemeResource PageTitleText}"
+                               Margin="36,24,36,12"/>
+                    <!-- Stock page transition: the platform's own entrance /
+                         drill-in, instead of a hand-driven composition fade. -->
+                    <Frame x:Name="ContentFrame" Grid.Row="1" Navigated="OnFrameNavigated">
+                        <Frame.ContentTransitions>
+                            <TransitionCollection>
+                                <NavigationThemeTransition/>
+                            </TransitionCollection>
+                        </Frame.ContentTransitions>
+                    </Frame>
+                </Grid>
+            </NavigationView.Content>
+        </NavigationView>
+
+        <!-- ============ notification detail overlay ============ -->
+        <!-- ShadowCatcher is the ThemeShadow receiver: the platform forbids a
+             receiver that is an ancestor of the element casting the shadow, so
+             the cards cast onto this invisible sheet instead of the shell. -->
+        <Border x:Name="ShadowCatcher" Grid.Row="0" Grid.RowSpan="2"
+                Background="Transparent" IsHitTestVisible="False"/>
+        <Grid x:Name="Overlay" Grid.Row="0" Grid.RowSpan="2"
+              Background="{ThemeResource Overlay}" Visibility="Collapsed" PointerPressed="OnOverlayPressed">
+            <Border x:Name="DetailCard" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Width="640" MaxWidth="920" MaxHeight="640"
+                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    CornerRadius="8"
+                    RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <CompositeTransform/>
+                </Border.RenderTransform>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+
+                        <!-- header -->
+                        <Grid Padding="16,20,16,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="DetailChip" Width="34" Height="34" CornerRadius="8">
+                                <ContentPresenter x:Name="DetailIconHost" Width="18" Height="18"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="DetailTitle" Style="{ThemeResource DetailTitleText}"/>
+                                <TextBlock x:Name="DetailTime" Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Muted}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{ThemeResource CloseButtonStyle}"
+                                    Click="OnCloseDetail" VerticalAlignment="Top">
+                                <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                            </Button>
+                        </Grid>
+
+                        <!-- body -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
+                                Padding="20,13,20,13">
+                            <TextBlock x:Name="DetailBody" Style="{ThemeResource BodyTextBlockStyle}"
+                                       Foreground="{ThemeResource Text}" LineHeight="22"/>
+                        </Border>
+
+                        <!-- process -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
+                                Padding="20,13,20,13">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Strings.Detail_Process}"
+                                           Style="{ThemeResource SectionLabelText}"
+                                           Margin="0,0,0,7"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="96"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.Column="0"
+                                               Text="{Binding Strings.Detail_ProcessName}" Style="{ThemeResource FieldLabelText}"
+                                               Foreground="{ThemeResource Muted}" Margin="0,0,0,5"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="DetailName" Style="{ThemeResource FieldValueText}"
+                                               Foreground="{ThemeResource Text}" TextWrapping="Wrap"
+                                               Margin="12,0,0,5"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="PID" Style="{ThemeResource FieldLabelText}"
+                                               Foreground="{ThemeResource Muted}" Margin="0,0,0,5"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DetailPid" Style="{ThemeResource FieldValueText}"
+                                               Foreground="{ThemeResource Text}" Margin="12,0,0,5"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="0"
+                                               Text="{Binding Strings.Detail_Path}" Style="{ThemeResource FieldLabelText}"
+                                               Foreground="{ThemeResource Muted}" Margin="0,0,0,5"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DetailPath" Style="{ThemeResource FieldValueText}"
+                                               Foreground="{ThemeResource Text}" TextWrapping="Wrap"
+                                               Margin="12,0,0,5"/>
+                                    <TextBlock Grid.Row="3" Grid.Column="0"
+                                               Text="{Binding Strings.Detail_Status}" Style="{ThemeResource FieldLabelText}"
+                                               Foreground="{ThemeResource Muted}"/>
+                                    <Border Grid.Row="3" Grid.Column="1" Style="{ThemeResource PillStyle}"
+                                            x:Name="DetailStatusPill" HorizontalAlignment="Left"
+                                            Margin="12,0,0,0" Background="{ThemeResource PillOkBg}">
+                                        <TextBlock x:Name="DetailStatusText" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource Ok}"/>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- command line -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
+                                Padding="20,13,20,13">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Strings.Detail_CommandLine}"
+                                           Style="{ThemeResource SectionLabelText}"
+                                           Margin="0,0,0,7"/>
+                                <Border Background="{ThemeResource LogsBg}" CornerRadius="8" Padding="13,11">
+                                    <TextBlock x:Name="DetailCmd" Style="{ThemeResource MonoText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- network connections -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
+                                Padding="20,13,20,16">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Strings.Detail_Network}"
+                                           Style="{ThemeResource SectionLabelText}"
+                                           Margin="0,0,0,7"/>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="64"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="110"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Strings.Detail_Proto}"
+                                               Style="{ThemeResource TableHeaderText}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Strings.Detail_Local}"
+                                               Style="{ThemeResource TableHeaderText}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Strings.Detail_Remote}"
+                                               Style="{ThemeResource TableHeaderText}"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Strings.Detail_State}"
+                                               Style="{ThemeResource TableHeaderText}"/>
+                                </Grid>
+                                <StackPanel x:Name="NetList"/>
+                                <TextBlock x:Name="NetEmpty" Text="{Binding Strings.Detail_Loading}"
+                                           Style="{ThemeResource EmptyText}" Margin="0,14,0,14"/>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- ============ interception detail card ============ -->
+            <!-- A second card in the same overlay: the dimmer, the entrance, the
+                 close animation and Esc are shared, and only one card is ever
+                 visible. The table row can only trim a path and never shows the
+                 confidence on its own, so this is where that detail lives. -->
+            <Border x:Name="InterDetailCard" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Width="640" MaxWidth="920" MaxHeight="640"
+                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    CornerRadius="8"
+                    Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <CompositeTransform/>
+                </Border.RenderTransform>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+
+                        <!-- header -->
+                        <Grid Padding="16,20,16,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="InterChip" Width="34" Height="34" CornerRadius="8">
+                                <ContentPresenter x:Name="InterIconHost" Width="18" Height="18"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="InterTitle" Style="{ThemeResource DetailTitleText}"
+                                           Foreground="{ThemeResource Text}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="InterTime" Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Muted}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{ThemeResource CloseButtonStyle}"
+                                    Click="OnCloseDetail" VerticalAlignment="Top">
+                                <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                            </Button>
+                        </Grid>
+
+                        <!-- what was done about it -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
+                                Padding="20,13,20,13">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Strings.Inter_Result}"
+                                           Style="{ThemeResource SectionLabelText}"
+                                           Margin="0,0,0,8"/>
+                                <Border x:Name="InterActionPill" Style="{ThemeResource PillStyle}"
+                                        HorizontalAlignment="Left"
+                                        Background="{ThemeResource PillTermBg}">
+                                    <TextBlock x:Name="InterActionText" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Bad}"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- fields -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
+                                Padding="20,13,20,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="96"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Strings.Col_Type}"
+                                           Style="{ThemeResource FieldLabelText}" Margin="0,0,0,6"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="InterType" Style="{ThemeResource FieldValueText}"
+                                           Foreground="{ThemeResource Text}" TextWrapping="Wrap"
+                                           Margin="12,0,0,6"/>
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Strings.Col_Threat}"
+                                           Style="{ThemeResource FieldLabelText}" Margin="0,0,0,6"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="InterThreat" Style="{ThemeResource FieldValueText}"
+                                           Foreground="{ThemeResource Text}" TextWrapping="Wrap"
+                                           Margin="12,0,0,6"/>
+                                <TextBlock Grid.Row="2" Grid.Column="0"
+                                           x:Name="InterConfidenceLabel"
+                                           Text="{Binding Strings.Inter_Confidence}"
+                                           Style="{ThemeResource FieldLabelText}" Margin="0,0,0,6"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="InterConfidence" Style="{ThemeResource FieldValueText}"
+                                           Foreground="{ThemeResource Text}" Margin="12,0,0,6"/>
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding Strings.Col_Path}"
+                                           FontSize="14" Foreground="{ThemeResource Muted}"/>
+                                <StackPanel Grid.Row="3" Grid.Column="1" Margin="12,0,0,0" Spacing="8">
+                                    <TextBlock x:Name="InterPath" Style="{ThemeResource FieldValueText}"
+                                               Foreground="{ThemeResource Text}" TextWrapping="Wrap"
+                                               IsTextSelectionEnabled="True"/>
+                                    <Button Content="{Binding Strings.Inter_Reveal}"
+                                            Click="OnRevealInterPath"
+                                            HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- ============ attack chain viewer ============ -->
+            <!-- The report is an HTML page the engine serves; it used to open in
+                 the default browser, which took the user out of the console for
+                 a two-click read. Same overlay, third card, real WebView2. -->
+            <Border x:Name="ChainCard" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Width="1020" MaxWidth="1200" Height="680" MaxHeight="820"
+                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    CornerRadius="8"
+                    Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <CompositeTransform/>
+                </Border.RenderTransform>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Padding="16,16,16,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="ChainChip" Width="34" Height="34" CornerRadius="8"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource AccentSoft}">
+                            <ContentPresenter x:Name="ChainIconHost" Width="18" Height="18"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="ChainTitle" Style="{ThemeResource DetailTitleText}"
+                                       Foreground="{ThemeResource Text}"
+                                       TextTrimming="CharacterEllipsis"
+                                       TextWrapping="NoWrap"/>
+                            <TextBlock x:Name="ChainSubtitle" Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource Muted}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="{Binding Strings.Chain_OpenBrowser}"
+                                Click="OnChainOpenBrowser"
+                                Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <Button Grid.Column="3" Style="{ThemeResource CloseButtonStyle}"
+                                Click="OnCloseDetail" VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                        </Button>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="1,0,1,1">
+                        <WebView2 x:Name="ChainView"
+                                  NavigationCompleted="OnChainNavigationCompleted"/>
+                        <StackPanel x:Name="ChainState" VerticalAlignment="Center"
+                                    HorizontalAlignment="Center" Spacing="12">
+                            <ProgressRing x:Name="ChainSpin" Width="28" Height="28" IsActive="True"/>
+                            <TextBlock x:Name="ChainError" Style="{ThemeResource CaptionTextBlockStyle}" MaxWidth="460"
+                                       TextAlignment="Center" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource Muted}" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+    </Grid>
+</Window>

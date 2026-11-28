@@ -1,0 +1,75 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>SevenEndpoint.Console</RootNamespace>
+    <AssemblyName>SevenEndpointConsole</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\SevenEndpoint.ico</ApplicationIcon>
+    <UseWinUI>true</UseWinUI>
+    <!-- Unpackaged: no MSIX identity, auto-bootstrap of the Windows App Runtime -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <!-- Required by WindowsAppSDK.SingleFile.targets for PublishSingleFile (resources.pri) -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Single-file: locate the bundled Windows App Runtime via env var before entry -->
+    <WindowsAppSdkUndockedRegFreeWinRTInitialize>true</WindowsAppSdkUndockedRegFreeWinRTInitialize>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
+    <!-- shown on the About page -->
+    <Version>1.0.0</Version>
+    <Company>NewEra Studio</Company>
+    <Product>SevenEndpoint Security Console</Product>
+    <Copyright>Copyright (c) 2026 NewEra Studio</Copyright>
+    <!-- Publish output lives inside the project tree, so it must be kept out of
+         the content globs — otherwise the next publish bundles the previous
+         single-file EXE and the artefact doubles in size. CrashDiagnostics is
+         a separate WinUI 3 app nested in the tree.
+         _pub_tmp holds the copy the screenshot probes launch; it was missing
+         from this list, so a 322 MB build got bundled into the next one and
+         the artefact jumped from 322 MB to 645 MB (and 353 MB compressed). The
+         probe folder, the screenshot dump and the scratch folders all have to
+         be excluded for the same reason. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9169" />
+    <!-- WMI: the About page's hardware block reads real specs (CPU, DIMMs,
+         GPU, OS caption) instead of a hard-coded table. -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\SevenEndpoint.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\SevenEndpoint.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- Device popup artwork. Embedded, not Content: the shipped artefact is a
+         single .exe, and loose PNGs next to it would go missing the moment
+         someone copies just the executable. Logical names are flat
+         (Notify.Headphones.png) so the loader needs no path knowledge. -->
+    <EmbeddedResource Include="Assets\Notify\*.png">
+      <LogicalName>Notify.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <!-- Default popup sounds, same reasoning: a single-file exe carries
+         everything, flat logical names (Sound.Insert.wav). -->
+    <EmbeddedResource Include="Assets\Sounds\*.wav">
+      <LogicalName>Sound.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <!-- Bundled blocklists: one text file per category, so a fresh install can
+         block something before it has ever reached the network. -->
+    <EmbeddedResource Include="Assets\Rules\*.txt">
+      <LogicalName>Rule.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

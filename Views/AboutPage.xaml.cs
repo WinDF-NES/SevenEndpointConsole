@@ -1,0 +1,426 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using SevenEndpoint.Console.Services;
+using SevenEndpoint.Console.ViewModels;
+
+namespace SevenEndpoint.Console.Views;
+
+public sealed partial class AboutPage : Page
+{
+    public AboutPage()
+    {
+        InitializeComponent();
+
+        VersionValue.Text = "v" + AppInfo.Version;
+        RowVersion.Text = AppInfo.Version;
+        RowPoweredBy.Text = "Karlmayer · WinDF";
+        RowCopyright.Text = AppInfo.Copyright;
+
+        // Show the human-readable name (简体中文) rather than the BCP-47 id.
+        RowLanguage.Text = Localization.Languages
+            .FirstOrDefault(l => l.Id == Localization.Current)?.Name
+            ?? Localization.Current;
+
+        BuildChannelCombo();
+
+        // the echo cave is opt-in: the Settings toggle controls the card
+        CaveCard.Visibility = AppSettings.CaveVisible ? Visibility.Visible : Visibility.Collapsed;
+
+        // hardware + system block: headings now, rows as soon as the probe
+        // answers (a cold WMI query would stall the page if it ran inline)
+        HwHeader.Text = HardwareStrings.T("Hw_Section");
+        SysHeader.Text = HardwareStrings.T("Sys_Section");
+        _ = LoadSpecsAsync();
+
+        // refresh the echo-cave pool from the repo in the background; the seed
+        // pool answers until (and unless) the fetch succeeds
+        _ = LoadCavePoolAsync();
+    }
+
+    // ===================== hardware + system specs =====================
+
+    private async Task LoadSpecsAsync()
+    {
+        try
+        {
+            var (hardware, system) = await SystemSpecs.CollectAsync();
+            FillSpecs(HwRows, hardware);
+            FillSpecs(SysRows, system);
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("specs: collect failed: " + ex.Message);
+        }
+    }
+
+    private static void FillSpecs(StackPanel host, IReadOnlyList<SpecRow> rows)
+    {
+        host.Children.Clear();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            if (i > 0)
+            {
+                host.Children.Add(new Border
+                {
+                    Height = 1,
+                    Margin = new Thickness(18, 0, 18, 0),
+                    Background = Palette.Brush("Border"),
+                });
+            }
+
+            host.Children.Add(BuildSpecRow(rows[i]));
+        }
+    }
+
+    private static UIElement BuildSpecRow(SpecRow row)
+    {
+        var grid = new Grid
+        {
+            Padding = new Thickness(18, 7, 18, 7),
+            ColumnSpacing = 12,
+        };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var icon = Icons.Create(row.Icon, Palette.Brush("Muted"), 15, 1.5);
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(icon, 0);
+        grid.Children.Add(icon);
+
+        var label = new TextBlock
+        {
+            Text = row.Label,
+            FontSize = 12.5,
+            Foreground = Palette.Brush("Muted"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(label, 1);
+        grid.Children.Add(label);
+
+        var value = new TextBlock
+        {
+            Text = row.Value,
+            FontSize = 12.5,
+            Foreground = Palette.Brush("Text"),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(value, 2);
+        grid.Children.Add(value);
+
+        return grid;
+    }
+
+    private void OnRerunOobe(object sender, RoutedEventArgs e)
+        => MainWindow.Shell?.ShowOobe();
+
+    // ===================== developer mode easter egg =====================
+
+    /// <summary>Logo clicks since the last unlock. Six spins the logo open.</summary>
+    private int _devTaps;
+
+    private void OnLogoClick(object sender, RoutedEventArgs e)
+    {
+        // The logo still spins — a dead click would look broken — but a region
+        // that loses developer options never opens the page. Showing the reason
+        // beats silently dropping the taps: otherwise six clicks appear to do
+        // nothing at all.
+        if (RegionPolicy.CurrentLacks(Capability.DeveloperOptions))
+        {
+            App.DevLog("developer options blocked by region policy");
+            ShowRegionNotice();
+            return;
+        }
+
+        _devTaps++;
+        App.DevLog($"logo click {_devTaps}");
+        SpinLogo();
+
+        if (_devTaps < 6)
+        {
+            return;
+        }
+
+        _devTaps = 0;
+        MainWindow.Shell?.ShowDevPage();
+    }
+
+    /// <summary>Says why a region-restricted action did nothing.</summary>
+    private void ShowRegionNotice()
+    {
+        UpdateStatusText.Text = Localization.T("Dev_RegionBlocked");
+        UpdateStatusText.Foreground = Palette.Brush("Muted");
+        UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
+        UpdateStatusText.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>One full, silky turn per tap. Restarting the storyboard from
+    /// the transform's *current* angle means rapid taps simply stack turns
+    /// without snapping back — the rotation always continues where it is.</summary>
+    private void SpinLogo()
+    {
+        var turn = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+        {
+            From = LogoRotate.Angle,
+            To = LogoRotate.Angle + 360,
+            Duration = new Duration(TimeSpan.FromMilliseconds(700)),
+            EasingFunction = new Microsoft.UI.Xaml.Media.Animation.CircleEase
+            {
+                EasingMode = Microsoft.UI.Xaml.Media.Animation.EasingMode.EaseOut,
+            },
+        };
+
+        var story = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(turn, LogoRotate);
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(turn, "Angle");
+        story.Children.Add(turn);
+        story.Begin();
+    }
+
+    // ===================== echo cave =====================
+    //
+    // Quotes live ONLY in max257026-svg/echo-cave (main:cave.json) — fetched
+    // live, no embedded seed pool, so the repo is the single source of truth.
+    // People contribute there via PRs; merging = approved. Drawing walks a
+    // shuffled order, so nothing repeats until every text has played once.
+
+    private const string CaveUrl =
+        "https://raw.githubusercontent.com/max257026-svg/echo-cave/main/cave.json";
+
+    private const int CaveRefreshMinutes = 5;
+
+    private List<string> _cavePool = new();
+    private List<int> _caveOrder = new();
+    private int _caveOrderPos;
+    private DateTime _caveFetchedAt = DateTime.MinValue;
+    private bool _caveTyping;
+    private string _caveFull = "";
+    private int _cavePos;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _caveTimer;
+
+    private async Task LoadCavePoolAsync()
+    {
+        try
+        {
+            using var http = new HttpClient();
+            http.Timeout = TimeSpan.FromSeconds(5);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("SevenEndpoint-Console");
+
+            var json = await http.GetStringAsync(CaveUrl);
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("texts", out var arr)
+                || arr.ValueKind != JsonValueKind.Array)
+            {
+                return;
+            }
+
+            var fetched = arr.EnumerateArray()
+                .Select(e => e.GetString())
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s!)
+                .ToList();
+            if (fetched.Count > 0)
+            {
+                _cavePool = fetched;
+                _caveFetchedAt = DateTime.UtcNow;
+                ResetCaveOrder();
+            }
+        }
+        catch
+        {
+            // offline — keep whatever pool we already have (possibly none)
+        }
+    }
+
+    private void ResetCaveOrder()
+    {
+        _caveOrder = Enumerable.Range(0, _cavePool.Count).ToList();
+        // Fisher–Yates
+        for (int i = _caveOrder.Count - 1; i > 0; i--)
+        {
+            int j = Random.Shared.Next(i + 1);
+            (_caveOrder[i], _caveOrder[j]) = (_caveOrder[j], _caveOrder[i]);
+        }
+        _caveOrderPos = 0;
+    }
+
+    private async void OnCaveClick(object sender, RoutedEventArgs e)
+    {
+        // mid-type click lands the rest instantly instead of redrawing
+        if (_caveTyping)
+        {
+            _caveTimer?.Stop();
+            CaveText.Text = _caveFull;
+            _caveTyping = false;
+            return;
+        }
+
+        // live source: refresh when the pool is empty or going stale
+        if (_cavePool.Count == 0
+            || (DateTime.UtcNow - _caveFetchedAt).TotalMinutes >= CaveRefreshMinutes)
+        {
+            CaveText.Text = Localization.T("About_UpdateChecking");
+            CaveText.Foreground = Palette.Brush("Muted");
+            await LoadCavePoolAsync();
+        }
+
+        if (_cavePool.Count == 0)
+        {
+            CaveText.Text = Localization.T("Cave_Offline");
+            CaveText.Foreground = Palette.Brush("Muted");
+            return;
+        }
+
+        // every text plays once before any repeat: walk the shuffled order and
+        // only reshuffle once the previous pass is exhausted
+        if (_caveOrderPos >= _caveOrder.Count)
+        {
+            ResetCaveOrder();
+        }
+
+        var text = _cavePool[_caveOrder[_caveOrderPos++]];
+        _caveFull = text;
+        _cavePos = 0;
+        CaveText.Text = "";
+        CaveText.Foreground = Palette.Brush("Text");
+        _caveTyping = true;
+
+        var timer = Microsoft.UI.Dispatching.DispatcherQueue
+            .GetForCurrentThread().CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(26);
+        timer.Tick += (s, e2) =>
+        {
+            _cavePos++;
+            if (_cavePos >= _caveFull.Length)
+            {
+                CaveText.Text = _caveFull;
+                timer.Stop();
+                _caveTyping = false;
+                return;
+            }
+
+            CaveText.Text = _caveFull[.._cavePos] + "▌"; // typing cursor
+        };
+        timer.Start();
+        _caveTimer = timer;
+    }
+
+    // ===================== maintenance =====================
+
+    private bool _checking;
+
+    private void BuildChannelCombo()
+    {
+        ChannelCombo.Items.Clear();
+        // index order must match the UpdateChannel enum: Ga, Preview, Experimental
+        ChannelCombo.Items.Add(Localization.T("About_ChannelGA"));
+        ChannelCombo.Items.Add(Localization.T("About_ChannelPreview"));
+        ChannelCombo.Items.Add(Localization.T("About_ChannelExp"));
+        ChannelCombo.SelectedIndex = (int)AppSettings.Channel;
+    }
+
+    private void OnChannelChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ComboBox { SelectedIndex: >= 0 } combo)
+        {
+            return;
+        }
+
+        AppSettings.SetUpdateChannel((UpdateChannel)combo.SelectedIndex);
+
+        // the previous check result belonged to the old channel — drop it
+        UpdateStatusText.Visibility = Visibility.Collapsed;
+    }
+
+    private async void OnCheckUpdate(object sender, RoutedEventArgs e)
+    {
+        if (_checking)
+        {
+            return;
+        }
+
+        if (RegionPolicy.CurrentLacks(Capability.UpdateCheck))
+        {
+            // Same rule as the developer page: explain instead of doing nothing.
+            UpdateButton.IsEnabled = false;
+            UpdateStatusText.Text = Localization.T("About_UpdateBlocked");
+            UpdateStatusText.Foreground = Palette.Brush("Muted");
+            UpdateStatusText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        _checking = true;
+        UpdateButton.IsEnabled = false;
+        UpdateStatusText.Text = Localization.T("About_UpdateChecking");
+        UpdateStatusText.Foreground = Palette.Brush("Muted");
+        UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
+        UpdateStatusText.Visibility = Visibility.Visible;
+
+        var (status, version) = await UpdateService.CheckAsync(AppSettings.Channel);
+
+        UpdateStatusText.Text = status switch
+        {
+            UpdateStatus.Latest => Localization.T("About_UpdateLatest"),
+            UpdateStatus.Available => $"{Localization.T("About_UpdateFound")}  v{version}",
+            _ => Localization.T("About_UpdateFail"),
+        };
+        if (status == UpdateStatus.Available)
+        {
+            UpdateStatusText.Foreground = Palette.Brush("Accent");
+            UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        }
+
+        UpdateButton.IsEnabled = true;
+        _checking = false;
+    }
+
+    private async void OnRestoreDefaults(object sender, RoutedEventArgs e)
+    {
+        if (!await AuthDialogs.RequireAsync(XamlRoot, AccessControl.ActReset))
+        {
+            return;
+        }
+
+        var dialog = new ContentDialog
+        {
+            Title = Localization.T("About_Restore"),
+            Content = Localization.T("About_RestoreConfirm"),
+            PrimaryButtonText = Localization.T("Action_OK"),
+            SecondaryButtonText = Localization.T("Action_Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+        ShellTheme.ApplyTo(dialog);
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        // Preference-level reset only: accent, theme, language. Protection
+        // settings live on the endpoint service and are deliberately untouched.
+        AppSettings.SetAccent(AccentPalette.Default);
+        AccentPalette.Apply(AccentPalette.Default, animate: true);
+
+        AppSettings.SetTheme(ThemeMode.Follow);
+        MainWindow.Shell?.ApplyThemeMode(ThemeMode.Follow);
+
+        AppSettings.SetLanguage(Localization.DefaultId);
+        // SetLanguage fires Localization.Changed when the id actually changes,
+        // which makes MainWindow rebuild the chrome and this page — so the reset
+        // is visible at once. ReloadChrome is idempotent when it already ran.
+        Localization.SetLanguage(Localization.DefaultId);
+
+        MainWindow.Shell?.ReloadChrome();
+    }
+}

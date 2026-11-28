@@ -1,0 +1,302 @@
+﻿<Page
+    x:Class="SevenEndpoint.Console.Views.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    >
+
+    <Grid x:Name="Root" Margin="36,24,36,24">
+        <Grid.RenderTransform>
+            <CompositeTransform/>
+        </Grid.RenderTransform>
+
+        <!-- Same column rule as every other page: the card stack fills the
+             content column instead of being centred by a MaxWidth (which pushed
+             it right of the page title and read as "misaligned"). -->
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      HorizontalContentAlignment="Stretch">
+            <StackPanel HorizontalAlignment="Stretch">
+
+                <!-- ============ identity ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Padding="28,26,28,26">
+                    <StackPanel>
+                        <!-- Six clicks on the logo unlock developer mode; every
+                             click spins it one full turn (animated in
+                             code-behind). A real button rather than a tapped
+                             image, so keyboard and screen readers can reach
+                             it too. The template is the platform one — the
+                             element-level resource overrides just paint the
+                             REST state chromeless, while hover and press keep
+                             the native subtle fills from the same template. -->
+                        <Button x:Name="LogoButton" Click="OnLogoClick"
+                                AutomationProperties.AutomationId="AboutLogo"
+                                Width="76" Height="76" Padding="0"
+                                HorizontalAlignment="Left"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center">
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="ButtonBackground" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrushFocused" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}"/>
+                            </Button.Resources>
+                            <Image x:Name="Logo" Source="/Assets/SevenEndpoint.png"
+                                   Width="76" Height="76"
+                                   RenderTransformOrigin="0.5,0.5">
+                                <Image.RenderTransform>
+                                    <RotateTransform x:Name="LogoRotate" Angle="0"/>
+                                </Image.RenderTransform>
+                            </Image>
+                        </Button>
+
+                        <TextBlock Text="SevenEndpoint Security Console"
+                                   Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   Foreground="{ThemeResource Text}" Margin="0,14,0,0"/>
+
+                        <TextBlock Text="{Binding Strings.App_Subtitle}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource Muted}" Margin="0,3,0,0"/>
+
+                        <Border Style="{ThemeResource PillStyle}" Background="{ThemeResource AccentSoft}"
+                                HorizontalAlignment="Left" Margin="0,12,0,0" Padding="10,4">
+                            <TextBlock x:Name="VersionValue" Style="{ThemeResource CaptionTextBlockStyle}" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource Accent}"/>
+                        </Border>
+
+                        <TextBlock Text="{Binding Strings.About_Description}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource Muted}" TextWrapping="Wrap"
+                                   LineHeight="20" Margin="0,14,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ application ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.About_SectionApp}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,13"/>
+
+                        <Grid Padding="18,4,18,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Strings.About_Version}"
+                                       Style="{ThemeResource FieldLabelText}" Margin="0,0,0,9"/>
+                            <TextBlock Grid.Row="0" Grid.Column="1" x:Name="RowVersion" Style="{ThemeResource FieldValueText}"
+                                       Foreground="{ThemeResource Text}" Margin="0,0,0,9"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Strings.About_Developer}"
+                                       Style="{ThemeResource FieldLabelText}" Margin="0,0,0,9"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Strings.About_Studio}"
+                                       Style="{ThemeResource FieldValueText}" FontWeight="SemiBold" Margin="0,0,0,9"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding Strings.About_PoweredBy}"
+                                       Style="{ThemeResource FieldLabelText}" Margin="0,0,0,9"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="RowPoweredBy" Style="{ThemeResource FieldValueText}"
+                                       Foreground="{ThemeResource Text}" Margin="0,0,0,9"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding Strings.About_Copyright}"
+                                       Style="{ThemeResource FieldLabelText}"/>
+                            <TextBlock Grid.Row="3" Grid.Column="1" x:Name="RowCopyright" Style="{ThemeResource FieldValueText}"
+                                       Foreground="{ThemeResource Text}" TextWrapping="Wrap"/>
+                        </Grid>
+
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Oobe_WelcomeTitle}"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Oobe_WelcomeDesc}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" MaxLines="2"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="{Binding Strings.Oobe_Rerun}"
+                                        Click="OnRerunOobe" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ technical ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.About_SectionTech}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,13"/>
+
+                        <Grid Padding="18,4,18,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Strings.About_Stack}"
+                                       Style="{ThemeResource FieldLabelText}" Margin="0,0,0,9"/>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Strings.About_StackValue}" Style="{ThemeResource FieldValueText}" Margin="0,0,0,9"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Strings.About_Service}"
+                                       Style="{ThemeResource FieldLabelText}" Margin="0,0,0,9"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Strings.About_ServiceValue}" Style="{ThemeResource FieldValueText}" Margin="0,0,0,9"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding Strings.Set_Language}"
+                                       Style="{ThemeResource FieldLabelText}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="RowLanguage" Style="{ThemeResource FieldValueText}"
+                                       Foreground="{ThemeResource Text}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ echo cave ============ -->
+                <!-- Click the slab: it draws one quote from the echo-cave repo
+                     (raw.githubusercontent) and types it out character by
+                     character. Another click redraws. Hidden unless the user
+                     turns the toggle on in Settings. -->
+                <Border x:Name="CaveCard" Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.Cave_Title}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,0"/>
+                        <TextBlock Text="{Binding Strings.Cave_Desc}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource Muted}"
+                                   TextWrapping="Wrap" Margin="18,2,18,10"/>
+                        <Button x:Name="CaveButton" Click="OnCaveClick"
+                                Margin="18,0,18,16"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Padding="14,10,14,12">
+                            <TextBlock x:Name="CaveText"
+                                       Text="{Binding Strings.Cave_Hint}"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource Muted}"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Left"/>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ maintenance ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.About_SectionMaint}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,13"/>
+
+                        <!-- release channel selector: persists via AppSettings and
+                             decides which GitHub Releases entry the check reads -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.About_Channel}"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.About_ChannelDesc}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <!-- items are filled in code-behind, same pattern
+                                     as the language combo on the settings page -->
+                                <ComboBox x:Name="ChannelCombo" Grid.Column="1"
+                                          MinWidth="180"
+                                          VerticalAlignment="Center"
+                                          SelectionChanged="OnChannelChanged"/>
+                            </Grid>
+                        </Border>
+
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.About_Update}"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.About_UpdateDesc}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="UpdateStatusText" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Visibility="Collapsed"
+                                               Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" x:Name="UpdateButton"
+                                        Content="{Binding Strings.About_Update}"
+                                        Click="OnCheckUpdate" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.About_Restore}"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.About_RestoreDesc}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="{Binding Strings.About_Restore}"
+                                        Click="OnRestoreDefaults" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ hardware ============ -->
+                <!-- Rows are built in code-behind: each one carries an SVG icon
+                     from the app's own set plus a label and a value, and the
+                     values come from a real WMI/registry probe (SystemSpecs),
+                     not from a fixed table. -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock x:Name="HwHeader" Style="{ThemeResource CardHeaderText}"
+                                   Margin="18,13,18,2"/>
+                        <StackPanel x:Name="HwRows" Margin="0,0,0,10"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ system ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock x:Name="SysHeader" Style="{ThemeResource CardHeaderText}"
+                                   Margin="18,13,18,2"/>
+                        <StackPanel x:Name="SysRows" Margin="0,0,0,10"/>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

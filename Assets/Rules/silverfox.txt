@@ -1,0 +1,29 @@
+# Silver Fox (银狐) decoy domains (bundled sample)
+# One host per line. Bundled sample; use 更新 to pull the full list.
+
+chrome-update-center.com
+chrome-browser-update.com
+google-chrome-update.com
+edge-update-center.com
+microsoft-edge-update.com
+wps-update-center.com
+wps-office-update.com
+wechat-update-center.com
+telegram-desktop-cn.com
+qq-update-center.com
+dingtalk-update.com
+finance-helper-cn.com
+tax-report-helper.com
+invoice-helper-cn.com
+telegram-cn-download.com
+whatsapp-cn-download.com
+line-pc-download.com
+skype-update-center.com
+zoom-update-center.com
+tencent-meeting-update.com
+pdf-reader-update.com
+flash-player-update.com
+driver-update-center.com
+system-driver-update.com
+remote-support-tool.com
+remote-assist-cn.com

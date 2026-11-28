@@ -1,0 +1,40 @@
+<Page
+    x:Class="SevenEndpoint.Console.Views.LogsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    >
+
+    <Grid x:Name="Root" Margin="36,24,36,24">
+        <Grid.RenderTransform>
+            <CompositeTransform/>
+        </Grid.RenderTransform>
+
+        <!-- Card fills the page height: the log surface is the point of this
+             page, so it should stretch instead of floating in a short card with
+             a dead band above it. -->
+        <Border Style="{ThemeResource CardBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="{Binding Strings.Logs_Title}"
+                           Style="{ThemeResource CardHeaderText}" Margin="18,13,18,13"/>
+                <ScrollViewer Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalContentAlignment="Stretch">
+                    <!-- Radius matches the card's own 8 minus the 1px border:
+                         a larger radius made the dark surface poke out of the
+                         rounded corner and read as a square edge. -->
+                    <Border Background="{ThemeResource LogsBg}" CornerRadius="0,0,7,7"
+                            Padding="16,12,16,16">
+                        <TextBlock x:Name="LogsBox" Text="{Binding LogsText}"
+                                   Style="{ThemeResource LogText}"
+                                   VerticalAlignment="Top"/>
+                    </Border>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

@@ -1,0 +1,64 @@
+<Window
+    x:Class="SevenEndpoint.Console.Views.TrayMenuWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    >
+
+    <!-- Rows are Buttons, not MenuFlyoutItems. A MenuFlyoutItem only shows its
+         icon inside a MenuFlyoutPresenter driven by a real MenuFlyout; in this
+         plain stack the icon slot measures to nothing and the glyph disappears.
+         A Button keeps the parts that mattered — the hover and pressed fills,
+         the keyboard focus, the click — and lets the row draw its own icon and
+         label. The card carries the flyout background and padding, and the
+         borderless window lets it sit over the tray icon: Windows 11 rounds the
+         corners and draws the shadow. -->
+    <Grid x:Name="Root">
+        <Grid.Resources>
+            <!-- Platform WinUI 3 button template, with only the layout a
+                 menu row needs. Transparent + borderless is the platform's own
+                 idiom for a subtle button; the framework supplies the corner
+                 radius, focus ring and the rest / hover / pressed / disabled
+                 visual states. Hover is additionally driven from code because
+                 an unactivated borderless tray window does not always raise
+                 the platform pointer states. -->
+            <Style x:Key="TrayRowStyle" TargetType="Button"
+                   BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Padding" Value="10,0"/>
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="MinHeight" Value="0"/>
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+
+            <!-- Theme-resolved here rather than in code, so the label and glyph
+                 follow Root.RequestedTheme instead of the OS. -->
+            <DataTemplate x:Key="TrayRowTemplate">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                              FontSize="14"
+                              Width="16"
+                              Glyph="{Binding Glyph}"
+                              Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                              VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Label}"
+                               FontSize="14"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </DataTemplate>
+        </Grid.Resources>
+
+        <Border x:Name="Card"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Padding="4"
+                CornerRadius="0"
+                BorderThickness="0"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+            <StackPanel x:Name="Items"/>
+        </Border>
+    </Grid>
+</Window>

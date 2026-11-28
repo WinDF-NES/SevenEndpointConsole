@@ -1,0 +1,146 @@
+﻿<Window
+    x:Class="SevenEndpoint.Console.Views.AuthWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <!-- Its own top-level window, always on top: verification must not be a
+         dialog that can be pushed behind the page it is guarding, and it has to
+         stay reachable above the disabled screen when it is opened from there.
+
+         Drawn as the dialog it stands in for: 8 px corners (the same radius the
+         window itself is clipped to) and a 1 px card stroke.
+
+         The acrylic fill goes on the root grid, not on the border: the window
+         itself has no background of its own, so anything the border does not
+         cover — the 1 px its stroke sits in, the corners the DWM clip rounds
+         off — showed through as the system's white window colour. That white
+         ring around a dark card was the border of nothing. -->
+    <Grid x:Name="Root" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+        <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="28,22,28,22">
+            <!-- Two pages, one card: proving who you are, and the way back in
+                 when the password is gone. They share the window because the
+                 window is sized to its content and already always-on-top —
+                 a second window for the reset would have to fight for the
+                 foreground against this one. -->
+            <Grid>
+                <StackPanel x:Name="VerifyRoot" Spacing="12">
+
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Name="TitleText"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock x:Name="SubText"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <!-- Compact picker instead of the stock RadioButtons control:
+                         that one stacks 40+ px rows with its own generous padding,
+                         which made the method choice the tallest thing on a card
+                         that is otherwise all tight 13 px lines. Plain RadioButtons
+                         keep the same automation surface (RadioButton +
+                         SelectionItemPattern) at half the height. -->
+                    <StackPanel x:Name="MethodGroup" Spacing="4">
+                        <!-- Group label, not a third option: one step down in size and
+                             in colour so "验证方式" stops reading like another row of
+                             the list it introduces. -->
+                        <TextBlock x:Name="MethodsHeader"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <StackPanel x:Name="MethodsPanel"/>
+                    </StackPanel>
+
+                    <StackPanel x:Name="BodyPanel" Spacing="8"/>
+
+                    <TextBlock x:Name="ErrorText"
+                               FontSize="12"
+                               Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                               TextWrapping="Wrap"
+                               Visibility="Collapsed"/>
+
+                    <!-- Forgot-password sits on the opposite edge from OK/Cancel:
+                         it is not a third way to answer the question, it is the
+                         way out of the question entirely. Same platform template
+                         as every button — the resource overrides only make the
+                         REST state read as a link, hover/press stay native. -->
+                    <Grid Margin="0,4,0,0">
+                        <Button x:Name="ForgotButton"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Padding="0"
+                                Visibility="Collapsed">
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="ButtonBackground" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrushFocused" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}"/>
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}"/>
+                            </Button.Resources>
+                        </Button>
+
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8"
+                                    HorizontalAlignment="Right">
+                            <Button x:Name="CancelButton" MinWidth="88"/>
+                            <Button x:Name="OkButton" MinWidth="88" Style="{StaticResource AccentButtonStyle}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Page two: a new password, with the recovery drive standing in
+                     for the old one. -->
+                <StackPanel x:Name="ResetRoot" Spacing="12" Visibility="Collapsed">
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Name="ResetTitleText"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ResetHintText"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Name="ResetDriveLabel"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <StackPanel x:Name="ResetDriveHost"/>
+                    </StackPanel>
+
+                    <PasswordBox x:Name="ResetNewBox"
+                                 VerticalContentAlignment="Center"
+                                 PasswordRevealMode="Hidden"/>
+                    <PasswordBox x:Name="ResetConfirmBox"
+                                 VerticalContentAlignment="Center"
+                                 PasswordRevealMode="Hidden"/>
+
+                    <TextBlock x:Name="ResetErrorText"
+                               FontSize="12"
+                               Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                               TextWrapping="Wrap"
+                               Visibility="Collapsed"/>
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8"
+                                HorizontalAlignment="Right"
+                                Margin="0,4,0,0">
+                        <Button x:Name="ResetCancelButton" MinWidth="88"/>
+                        <Button x:Name="ResetGoButton" MinWidth="88" Style="{StaticResource AccentButtonStyle}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

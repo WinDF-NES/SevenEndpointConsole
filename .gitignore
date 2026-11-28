@@ -1,0 +1,18 @@
+# build outputs
+bin/
+obj/
+build-tmp/
+_pub_tmp/
+dist/
+
+# local test artifacts & screenshots
+shots/
+
+# sensitive local backups — never publish
+recovery-key-backup/
+
+# IDE / user files
+.vs/
+*.user
+*.suo
+*.log

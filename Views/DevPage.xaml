@@ -1,0 +1,508 @@
+﻿<Page
+    x:Class="SevenEndpoint.Console.Views.DevPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    >
+
+    <Grid x:Name="Root" Margin="36,24,36,24">
+        <Grid.RenderTransform>
+            <CompositeTransform/>
+        </Grid.RenderTransform>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      HorizontalContentAlignment="Stretch">
+            <StackPanel HorizontalAlignment="Stretch">
+
+                <!-- ============ identity ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Padding="28,24,28,24">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Glyph="&#xE943;" FontSize="22"
+                                          Foreground="{ThemeResource Accent}"/>
+                                <TextBlock Text="{Binding Strings.Dev_Title}"
+                                           FontSize="21" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource Text}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Strings.Dev_Desc}"
+                                       FontSize="12" Foreground="{ThemeResource Muted}"
+                                       TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="&#xE72B;"
+                                Click="OnBackClick"
+                                FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                Width="34" Height="34" Padding="0"
+                                VerticalAlignment="Top"
+                                ToolTipService.ToolTip="{Binding Strings.Nav_About}"/>
+                    </Grid>
+                </Border>
+
+                <!-- ============ tools ============ -->
+                <!-- The toolbox used to be a sidebar row of its own. It is a
+                     developer tool now: the cards live here, behind the same
+                     unlock that guards this page, and each one still answers to
+                     its own policy lock when it is opened. -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.Dev_ToolsSection}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,0"/>
+                        <TextBlock Text="{Binding Strings.Dev_ToolsSectionDesc}"
+                                   Style="{ThemeResource NotiMetaText}"
+                                   Foreground="{ThemeResource Muted}"
+                                   TextWrapping="Wrap" Margin="18,4,18,12"/>
+
+                        <ItemsRepeater x:Name="ToolList" Margin="18,0,18,16">
+                            <ItemsRepeater.Layout>
+                                <UniformGridLayout MinItemWidth="216"
+                                                   MinItemHeight="88"
+                                                   MinRowSpacing="12"
+                                                   MinColumnSpacing="12"
+                                                   ItemsStretch="Fill"/>
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Click="OnToolClick"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            VerticalContentAlignment="Top"
+                                            Padding="14">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="32" Height="32"
+                                                    Background="Transparent"
+                                                    VerticalAlignment="Top">
+                                                <FontIcon Glyph="{Binding Glyph}"
+                                                          FontSize="18"
+                                                          Foreground="{ThemeResource Accent}"
+                                                          HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="12,0,0,0"
+                                                        VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding Title}"
+                                                           Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                                           TextWrapping="NoWrap"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,0,10,0"/>
+                                                <TextBlock Text="{Binding Description}"
+                                                           Style="{ThemeResource NotiMetaText}"
+                                                           Foreground="{ThemeResource Muted}"
+                                                           Margin="0,5,0,0"
+                                                           MaxLines="2"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ crash test ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.Dev_Crash}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,0"/>
+                        <Grid Padding="18,4,18,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,8,16,0">
+                                <TextBlock Text="{Binding Strings.Dev_CrashDesc}"
+                                           FontSize="12" Foreground="{ThemeResource Muted}"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" x:Name="CrashButton"
+                                    Content="{Binding Strings.Dev_CrashGo}"
+                                    Click="OnTestCrash" VerticalAlignment="Center" Padding="14,5,14,7"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ console wiring (moved out of the everyday settings) ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.Set_Console}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,0"/>
+                        <!-- engine API address -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Set_ApiUrl}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Set_ApiUrlDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <TextBox Grid.Column="1" x:Name="ApiBox"
+                                         AutomationProperties.AutomationId="DevApiUrlBox"
+                                         TextChanged="OnApiUrlChanged"
+                                         Width="280" FontSize="12"
+                                         Padding="10,6,10,6"
+                                         VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <!-- refresh rate. Was an experimental-page knob; the
+                             experimental page is gone, and this belongs with the
+                             other console wiring anyway. -->
+                        <Border Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_Poll}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_PollDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel x:Name="PollPanel" Grid.Column="1"
+                                            VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ switches ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <!-- demo data: fills the console with a fixed sample while
+                             no engine answers, so the shell can be shown without one -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_Demo}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_DemoDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="DemoSwitch"
+                                              AutomationProperties.AutomationId="DevDemoSwitch"
+                                              Toggled="OnDemoToggled"
+                                              OnContent="" OffContent=""
+                                              HorizontalAlignment="Right"
+                                              MinWidth="0"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- debug mode -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_Debug}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_DebugDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="DebugSwitch"
+                                              AutomationProperties.AutomationId="DevDebugSwitch"
+                                              Toggled="OnDebugToggled"
+                                              OnContent="" OffContent=""
+                                              HorizontalAlignment="Right"
+                                              MinWidth="0" Margin="0,0,0,0"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- show developer options: the display side of the
+                             hidden page. Debug mode is about the log; this is
+                             about whether the extra rows exist in Settings. -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_ShowOptions}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_ShowOptionsDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="ShowOptionsSwitch"
+                                              AutomationProperties.AutomationId="DevShowOptionsSwitch"
+                                              Toggled="OnShowOptionsToggled"
+                                              OnContent="" OffContent=""
+                                              HorizontalAlignment="Right"
+                                              MinWidth="0"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- dynamic rainbow: its own switch. It used to ride on
+                             the display switch above, so putting unrelated
+                             developer rows away silently killed the colours. -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_Rainbow}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_RainbowDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="RainbowDevSwitch"
+                                              AutomationProperties.AutomationId="DevRainbowSwitch"
+                                              Toggled="OnRainbowDevToggled"
+                                              OnContent="" OffContent=""
+                                              HorizontalAlignment="Right"
+                                              MinWidth="0"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- single process limit -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_Single}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_SingleDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="SingleSwitch"
+                                              Toggled="OnSingleToggled"
+                                              OnContent="" OffContent=""
+                                              HorizontalAlignment="Right"
+                                              MinWidth="0"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- crash diagnostics -->
+                        <Border Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_Diag}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_DiagDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="DiagSwitch"
+                                              Toggled="OnDiagToggled"
+                                              OnContent="" OffContent=""
+                                              HorizontalAlignment="Right"
+                                              MinWidth="0"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ diagnostics tools ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.Dev_Tools}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,0"/>
+                        <!-- open config folder -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_OpenCfg}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_OpenCfgDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Click="OnOpenConfig"
+                                        AutomationProperties.AutomationId="DevOpenCfgBtn"
+                                        Content="&#xE838;"
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}" Width="34" Height="34" Padding="0"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="{Binding Strings.Dev_OpenCfg}"/>
+                            </Grid>
+                        </Border>
+                        <!-- open crash log -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_OpenLog}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_OpenLogDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Click="OnOpenLog"
+                                        AutomationProperties.AutomationId="DevOpenLogBtn"
+                                        Content="&#xE8E5;"
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}" Width="34" Height="34" Padding="0"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="{Binding Strings.Dev_OpenLog}"/>
+                            </Grid>
+                        </Border>
+                        <!-- clear logs -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_ClearLogs}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_ClearLogsDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Click="OnClearLogs"
+                                        AutomationProperties.AutomationId="DevClearLogsBtn"
+                                        Content="&#xE74D;"
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}" Width="34" Height="34" Padding="0"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="{Binding Strings.Dev_ClearLogs}"/>
+                            </Grid>
+                        </Border>
+                        <!-- reset first-run flow -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_ResetOobe}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_ResetOobeDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Click="OnResetOobe"
+                                        AutomationProperties.AutomationId="DevResetOobeBtn"
+                                        Content="&#xE7A7;"
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}" Width="34" Height="34" Padding="0"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="{Binding Strings.Dev_ResetOobe}"/>
+                            </Grid>
+                        </Border>
+                        <!-- download-scan toast preview -->
+                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,0,0,1"
+                                Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_ToastTest}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_ToastTestDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <!-- Two previews: the verdict is what the
+                                     toast mostly exists to show, and the safe
+                                     and threat states look nothing alike. -->
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                            VerticalAlignment="Center">
+                                    <Button Click="OnTestScanToastSafe"
+                                            AutomationProperties.AutomationId="DevTestToastBtn"
+                                            Content="{Binding Strings.Dev_ToastSafeGo}" Padding="14,5,14,7"/>
+                                    <Button Click="OnTestScanToastUnsafe"
+                                            AutomationProperties.AutomationId="DevTestToastUnsafeBtn"
+                                            Content="{Binding Strings.Dev_ToastUnsafeGo}" Padding="14,5,14,7"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <!-- export diagnostics -->
+                        <Border Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Dev_Export}"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Dev_ExportDesc}"
+                                               FontSize="12" Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Click="OnExportDiagnostics"
+                                        AutomationProperties.AutomationId="DevExportBtn"
+                                        Content="&#xE898;"
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}" Width="34" Height="34" Padding="0"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="{Binding Strings.Dev_Export}"/>
+                            </Grid>
+                        </Border>
+                        <TextBlock x:Name="ToolStatus"
+                                   AutomationProperties.AutomationId="DevToolStatus"
+                                   FontSize="12" Foreground="{ThemeResource Muted}"
+                                   TextWrapping="Wrap" Margin="18,0,18,12"/>
+                    </StackPanel>
+                </Border>
+
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

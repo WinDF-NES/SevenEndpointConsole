@@ -1,0 +1,377 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ============ palette ============ -->
+    <!-- Stock WinUI 3 semantic colours, one theme dictionary each. Every value
+         below is the platform value for that slot — card fill, surface stroke,
+         text ramp, system status fill, smoke — so a page that only says
+         {ThemeResource Panel} already reads as a first-party app in both
+         themes.
+
+         Kept as our own brushes instead of re-keying the Fluent resources
+         directly: a StaticResource alias inside a theme dictionary resolves
+         once, at load, and would freeze on whichever theme happened to be
+         active then. -->
+    <ResourceDictionary.ThemeDictionaries>
+
+        <ResourceDictionary x:Key="Light">
+            <!-- Transparent so the Mica backdrop shows through the shell. -->
+            <SolidColorBrush x:Key="Bg" Color="#00000000"/>
+            <!-- Opaque fallback for the "no backdrop" material choice. -->
+            <SolidColorBrush x:Key="SolidBg" Color="#FFF3F3F3"/>
+            <SolidColorBrush x:Key="Sidebar" Color="#FFF3F3F3"/>
+            <SolidColorBrush x:Key="SidebarText" Color="#E4000000"/>
+            <SolidColorBrush x:Key="SidebarOn" Color="#E4000000"/>
+            <SolidColorBrush x:Key="SidebarHover" Color="#0F000000"/>
+            <!-- CardBackgroundFillColorDefault + CardStrokeColorDefaultBrush. -->
+            <SolidColorBrush x:Key="Panel" Color="#B3FFFFFF"/>
+            <SolidColorBrush x:Key="PanelSolid" Color="#FFF9F9F9"/>
+            <SolidColorBrush x:Key="Border" Color="#0F000000"/>
+            <!-- TextFillColorPrimary / Secondary / Tertiary. -->
+            <SolidColorBrush x:Key="Text" Color="#E4000000"/>
+            <SolidColorBrush x:Key="Muted" Color="#9E000000"/>
+            <SolidColorBrush x:Key="NotiMetaFg" Color="#72000000"/>
+            <SolidColorBrush x:Key="Accent" Color="#FF1CAF52"/>
+            <SolidColorBrush x:Key="AccentSoft" Color="#1A1CAF52"/>
+            <!-- Re-key the Fluent accent brushes too, so toggles, combo selection
+                 and the nav indicator all follow the chosen accent colour. These
+                 override the same keys from XamlControlsResources. -->
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FF1CAF52"/>
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E61CAF52"/>
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#CC1CAF52"/>
+            <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#FF1CAF52"/>
+            <SolidColorBrush x:Key="AccentForegroundPrimaryBrush" Color="#FF000000"/>
+            <!-- The built-in control keys below are StaticResource aliases inside
+                 XamlControlsResources, bound to ITS brush instances at load time.
+                 Re-declaring them here (merged later, so they win) repoints them at
+                 OUR instances, so AccentPalette.Apply can recolor toggles and the
+                 nav indicator by mutating the Accent brushes in place. -->
+            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="Accent"/>
+            <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="Accent"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStroke" ResourceKey="Accent"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="Accent"/>
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="AccentButtonForeground" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="AccentButtonForegroundDisabled" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Accent"/>
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="Border"/>
+            <!-- NavigationView paints its pill indicator from this key, which
+                 the framework aliases to the SYSTEM AccentFillColorDefaultBrush at
+                 template-load time. Re-pointing it at ours puts the indicator,
+                 and every other system-accent consumer, on the app accent. -->
+            <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="AccentFillColorDefaultBrush"/>
+            <StaticResource x:Key="SystemControlForegroundAccentBrush" ResourceKey="AccentFillColorDefaultBrush"/>
+            <StaticResource x:Key="ComboBoxItemSelectedBackground" ResourceKey="AccentSoft"/>
+            <!-- System status fills (SystemFillColorSuccess / Caution / Critical). -->
+            <SolidColorBrush x:Key="Ok" Color="#FF0F7B0F"/>
+            <SolidColorBrush x:Key="Warn" Color="#FF9D5D00"/>
+            <SolidColorBrush x:Key="Bad" Color="#FFC42B1C"/>
+            <SolidColorBrush x:Key="PillTermBg" Color="#FFFDE7E9"/>
+            <SolidColorBrush x:Key="PillQuarBg" Color="#FFFFF4CE"/>
+            <SolidColorBrush x:Key="PillOkBg" Color="#FFDFF6DD"/>
+            <SolidColorBrush x:Key="PillExitBg" Color="#FFF3F3F3"/>
+            <!-- SubtleFillColorSecondary / Tertiary. -->
+            <SolidColorBrush x:Key="RowHover" Color="#0F000000"/>
+            <SolidColorBrush x:Key="ThBg" Color="#09000000"/>
+            <SolidColorBrush x:Key="NotiHover" Color="#0F000000"/>
+            <!-- Console output keeps the Windows Terminal default surface. -->
+            <SolidColorBrush x:Key="LogsBg" Color="#FF0C0C0C"/>
+            <SolidColorBrush x:Key="LogsText" Color="#FFCCCCCC"/>
+            <SolidColorBrush x:Key="ToggleOff" Color="#FF8A8A8A"/>
+            <!-- SmokeFillColorDefault. -->
+            <SolidColorBrush x:Key="Overlay" Color="#4D000000"/>
+            <SolidColorBrush x:Key="CloseBtnBg" Color="#00000000"/>
+            <SolidColorBrush x:Key="CloseBtnHover" Color="#0F000000"/>
+            <SolidColorBrush x:Key="White" Color="#FFFFFFFF"/>
+            <!-- Toast surfaces (scan toast, device popups): the card tint over
+                 the window's own acrylic, and the ProgressBar track. ~78% /
+                 ~90% alpha so the glass still reads. -->
+            <SolidColorBrush x:Key="ToastCard" Color="#E6FFFFFF"/>
+            <SolidColorBrush x:Key="ToastTrack" Color="#14000000"/>
+            <!-- Device-icon chip: the artwork is dark line art drawn for a
+                 pale card, so both themes mat it on the same chip. -->
+            <SolidColorBrush x:Key="IconChip" Color="#FFECECF0"/>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="Bg" Color="#00000000"/>
+            <SolidColorBrush x:Key="SolidBg" Color="#FF202020"/>
+            <SolidColorBrush x:Key="Sidebar" Color="#FF202020"/>
+            <SolidColorBrush x:Key="SidebarText" Color="#FFFFFFFF"/>
+            <SolidColorBrush x:Key="SidebarOn" Color="#FFFFFFFF"/>
+            <SolidColorBrush x:Key="SidebarHover" Color="#0FFFFFFF"/>
+            <SolidColorBrush x:Key="Panel" Color="#0DFFFFFF"/>
+            <SolidColorBrush x:Key="PanelSolid" Color="#FF282828"/>
+            <SolidColorBrush x:Key="Border" Color="#19FFFFFF"/>
+            <SolidColorBrush x:Key="Text" Color="#FFFFFFFF"/>
+            <SolidColorBrush x:Key="Muted" Color="#C5FFFFFF"/>
+            <SolidColorBrush x:Key="NotiMetaFg" Color="#87FFFFFF"/>
+            <SolidColorBrush x:Key="Accent" Color="#FF1ADA60"/>
+            <SolidColorBrush x:Key="AccentSoft" Color="#2E1ADA60"/>
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FF1ADA60"/>
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E61ADA60"/>
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#CC1ADA60"/>
+            <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#FF1ADA60"/>
+            <SolidColorBrush x:Key="AccentForegroundPrimaryBrush" Color="#FF000000"/>
+            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="Accent"/>
+            <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="Accent"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStroke" ResourceKey="Accent"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="Accent"/>
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="AccentButtonForeground" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="AccentButtonForegroundDisabled" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Accent"/>
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="Border"/>
+            <!-- NavigationView paints its pill indicator from this key, which
+                 the framework aliases to the SYSTEM AccentFillColorDefaultBrush at
+                 template-load time. Re-pointing it at ours puts the indicator,
+                 and every other system-accent consumer, on the app accent. -->
+            <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="AccentFillColorDefaultBrush"/>
+            <StaticResource x:Key="SystemControlForegroundAccentBrush" ResourceKey="AccentFillColorDefaultBrush"/>
+            <StaticResource x:Key="ComboBoxItemSelectedBackground" ResourceKey="AccentSoft"/>
+            <SolidColorBrush x:Key="Ok" Color="#FF6CCB5F"/>
+            <SolidColorBrush x:Key="Warn" Color="#FFFCE100"/>
+            <SolidColorBrush x:Key="Bad" Color="#FFFF99A4"/>
+            <SolidColorBrush x:Key="PillTermBg" Color="#FF442726"/>
+            <SolidColorBrush x:Key="PillQuarBg" Color="#FF433519"/>
+            <SolidColorBrush x:Key="PillOkBg" Color="#FF393D1B"/>
+            <SolidColorBrush x:Key="PillExitBg" Color="#FF3B3B3B"/>
+            <SolidColorBrush x:Key="RowHover" Color="#0FFFFFFF"/>
+            <SolidColorBrush x:Key="ThBg" Color="#0AFFFFFF"/>
+            <SolidColorBrush x:Key="NotiHover" Color="#0FFFFFFF"/>
+            <SolidColorBrush x:Key="LogsBg" Color="#FF0C0C0C"/>
+            <SolidColorBrush x:Key="LogsText" Color="#FFCCCCCC"/>
+            <SolidColorBrush x:Key="ToggleOff" Color="#FF6E6E6E"/>
+            <SolidColorBrush x:Key="Overlay" Color="#4D000000"/>
+            <SolidColorBrush x:Key="CloseBtnBg" Color="#00000000"/>
+            <SolidColorBrush x:Key="CloseBtnHover" Color="#0FFFFFFF"/>
+            <SolidColorBrush x:Key="White" Color="#FFFFFFFF"/>
+            <SolidColorBrush x:Key="ToastCard" Color="#C82C2C2C"/>
+            <SolidColorBrush x:Key="ToastTrack" Color="#29FFFFFF"/>
+            <!-- Same chip as light: the artwork never changes with the theme. -->
+            <SolidColorBrush x:Key="IconChip" Color="#FFECECF0"/>
+        </ResourceDictionary>
+
+    </ResourceDictionary.ThemeDictionaries>
+
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+
+    <!-- ============ typography ============ -->
+    <!-- Only the platform type ramp, with colour on top. No FontSize literals and
+         no CharacterSpacing: tracking between letters is a web idiom, and WinUI
+         3 text gets its rhythm from the ramp (Title / Subtitle / BodyStrong /
+         Body / Caption) instead. -->
+    <Style x:Key="PageTitleText" TargetType="TextBlock"
+           BasedOn="{StaticResource TitleTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+    </Style>
+    <Style x:Key="CardHeaderText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="StatLabelText" TargetType="TextBlock"
+           BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Muted}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="StatValueText" TargetType="TextBlock"
+           BasedOn="{StaticResource SubtitleTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+        <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style x:Key="RowTitleText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+    </Style>
+    <Style x:Key="RowDescText" TargetType="TextBlock"
+           BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Muted}"/>
+    </Style>
+    <Style x:Key="TableHeaderText" TargetType="TextBlock"
+           BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{ThemeResource Muted}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="TableCellText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="EmptyText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Muted}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <!-- Centred in the card's leftover space, not parked 34px under the
+             header: an empty table that floats near the top reads as a
+             rendering bug, one that sits mid-card reads as a state. -->
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="NotiTitleText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+    </Style>
+    <Style x:Key="NotiBodyText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Muted}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="NotiMetaText" TargetType="TextBlock"
+           BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource NotiMetaFg}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Margin" Value="0,2,0,0"/>
+    </Style>
+    <Style x:Key="SectionLabelText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Muted}"/>
+    </Style>
+    <!-- Group title inside a page (the settings page's 16px section headers).
+         16 is not a Fluent ramp step, but it is the settled Windows 11
+         settings-page convention for a group between Subtitle and Body. -->
+    <Style x:Key="SectionTitleText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+    </Style>
+    <!-- Detail-card rows (the notification overlay, the About info grid):
+         label muted, value primary, both at the Body step. -->
+    <Style x:Key="FieldLabelText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Muted}"/>
+    </Style>
+    <Style x:Key="FieldValueText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+    </Style>
+    <!-- Title of a detail card (overlay headers). BodyStrong with wrapping:
+         the old 15px hand size sat between ramp steps for no gain. -->
+    <Style x:Key="DetailTitleText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Text}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="MonoText" TargetType="TextBlock"
+           BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="FontFamily" Value="{ThemeResource MonoFont}"/>
+        <Setter Property="Foreground" Value="{ThemeResource LogsText}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="LogText" TargetType="TextBlock"
+           BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="FontFamily" Value="{ThemeResource MonoFont}"/>
+        <Setter Property="Foreground" Value="{ThemeResource LogsText}"/>
+        <Setter Property="LineHeight" Value="18"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="BrandNameText" TargetType="TextBlock"
+           BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource SidebarOn}"/>
+    </Style>
+    <Style x:Key="BrandSubText" TargetType="TextBlock"
+           BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource Muted}"/>
+    </Style>
+
+
+    <!-- ============ card & pill ============ -->
+    <!-- OverlayCornerRadius: the radius every WinUI 3 card and dialog surface
+         uses. One number for both, so a card and the dialog above it are cut
+         from the same cloth. -->
+    <Style x:Key="CardBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource Panel}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource Border}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+
+    <!-- Opaque card for surfaces stacked over something that must not show
+         through (flyouts, the detail overlay). -->
+    <Style x:Key="FlyoutBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource PanelSolid}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource Border}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+
+    <!-- ControlCornerRadius, not a pill: WinUI badges are 4px rounded
+         rectangles, and a 10px oval was the loudest "not made by Microsoft"
+         tell on every table row. -->
+    <Style x:Key="PillStyle" TargetType="Border">
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="Padding" Value="8,2"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+
+    <!-- ============ buttons ============ -->
+    <!-- Every Button in the app uses a stock WinUI 3 platform style: the
+         implicit DefaultButtonStyle for a plain button, AccentButtonStyle for
+         the primary action. There is no local ControlTemplate and no hard-coded
+         brush, corner radius or font size anywhere: the platform template
+         supplies the rest / pointer-over / pressed / focus / disabled states,
+         ControlCornerRadius, the 14px type ramp and the focus ring.
+
+         The two named keys below only add layout, because the pages reference
+         them by name. They are not skins. -->
+
+    <!-- Full-bleed clickable row. Stretch is load-bearing: without it the
+         inner Grid is measured with an unconstrained width, star columns
+         collapse to their content and TextTrimming stops working. Transparent
+         background and no border keep a list of rows reading as a list rather
+         than a stack of tiles; all interaction states still come from the
+         platform template's visual states. -->
+    <Style x:Key="RowButtonStyle" TargetType="Button"
+           BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+    </Style>
+
+    <!-- Close button in the detail overlay: a 32px square icon button.
+         Width / Height / Padding are layout; the fill, border, focus ring and
+         every interaction state are the platform's. -->
+    <Style x:Key="CloseButtonStyle" TargetType="Button"
+           BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="0"/>
+    </Style>
+
+</ResourceDictionary>

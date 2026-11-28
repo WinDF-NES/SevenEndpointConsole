@@ -1,0 +1,19 @@
+<Application
+    x:Class="SevenEndpoint.Console.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- No RequestedTheme: the app adopts whatever the OS is set to, and the
+         theme dictionaries in Theme.xaml supply the matching palette. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///Theme/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Win11 Fluent type face. XamlControlsResources defines this too, but
+                 an entry here wins (app resources override merged ones). -->
+            <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text</FontFamily>
+
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

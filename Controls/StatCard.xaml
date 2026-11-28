@@ -1,0 +1,53 @@
+<UserControl
+    x:Class="SevenEndpoint.Console.Controls.StatCard"
+    x:Name="This"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ElementName bindings: DataContext must stay free so callers can bind
+         Label / Value against the page view-model.
+
+         Layout: label top-left, value on its own line below, icon chip parked
+         on the right edge vertically centred against the pair. The chip used to
+         be top-aligned, which on a 230 px card left the glyph floating near the
+         ceiling with a band of dead space under it - centring it turns the glyph
+         into the right end of the block instead of a stray mark in the corner. -->
+    <Border Style="{ThemeResource CardBorderStyle}">
+        <Grid Margin="20,17,20,18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="{Binding Label, ElementName=This}"
+                       Style="{ThemeResource StatLabelText}"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="0,2,8,0"/>
+
+            <!-- Background is set from IconStroke in code (a 11% tint of the
+                 same colour), so the chip and the glyph always agree. -->
+            <Border x:Name="IconChip" Grid.Column="1" Grid.RowSpan="2"
+                    Width="34" Height="34" CornerRadius="8"
+                    VerticalAlignment="Center">
+                <ContentPresenter x:Name="IconHost"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+
+            <!-- FontSize / weight overridden here rather than in StatValueText so
+                 the shared style keeps its SectionHeader size for other pages.
+                 24 = the Title ramp step: 28 sat between Subtitle and Title, so
+                 the dashboard's numbers read a half-step louder than the shell. -->
+            <TextBlock Grid.Row="1" Grid.Column="0"
+                       Text="{Binding Value, ElementName=This}"
+                       Style="{ThemeResource StatValueText}"
+                       FontSize="24" FontWeight="SemiBold"
+                       Margin="0,8,14,0"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{Binding ValueBrush, ElementName=This}"/>
+        </Grid>
+    </Border>
+</UserControl>

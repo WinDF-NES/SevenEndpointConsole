@@ -36,7 +36,7 @@ public enum UpdateChannel
 public static class UpdateService
 {
     public const string ChannelUrl =
-        "https://api.github.com/repos/max257026-svg/SevenEndpointConsole/releases";
+        "https://api.github.com/repos/WinDF-NES/SevenEndpointConsole/releases";
 
     public static async Task<(UpdateStatus Status, string? Version)> CheckAsync(UpdateChannel channel)
     {

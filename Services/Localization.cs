@@ -237,6 +237,10 @@ public static class Localization
     // ============================ zh-CN ============================
     private static readonly Dictionary<string, string> ZhCN = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "查看源代码、下载发布版本与提交问题反馈",
+        ["About_GitHubOpen"] = "访问仓库",
+
         ["Nav_Boost"] = "加速",
         ["Boost_Title"] = "电脑加速",
         ["Boost_Desc"] = "把压在后台的内存还给系统，清掉解析缓存，必要时切换电源计划。每项都写清楚做了什么、有没有生效。",
@@ -807,6 +811,10 @@ public static class Localization
     // ============================ zh-TW ============================
     private static readonly Dictionary<string, string> ZhTW = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "查看原始碼、下載發布版本與提交問題回報",
+        ["About_GitHubOpen"] = "前往儲存庫",
+
         ["Nav_Boost"] = "加速",
         ["Boost_Title"] = "電腦加速",
         ["Boost_Desc"] = "把壓在後台的記憶體還給系統，清掉解析快取，必要時切換電源方案。每項都寫清楚做了什麼、有沒有生效。",
@@ -1377,6 +1385,10 @@ public static class Localization
     // ============================ en-GB ============================
     private static readonly Dictionary<string, string> EnGB = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "View the source code, download releases and report issues",
+        ["About_GitHubOpen"] = "Open repository",
+
         ["Nav_Boost"] = "Boost",
         ["Boost_Title"] = "PC Boost",
         ["Boost_Desc"] = "Give the memory the background programs are sitting on back to the system, drop the resolver cache, and switch the power plan when it helps. Every row says what it did and whether it worked.",
@@ -1947,6 +1959,10 @@ public static class Localization
     // ============================ en-US ============================
     private static readonly Dictionary<string, string> EnUS = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "View the source code, download releases and report issues",
+        ["About_GitHubOpen"] = "Open repository",
+
         ["Nav_Boost"] = "Boost",
         ["Boost_Title"] = "PC Boost",
         ["Boost_Desc"] = "Give the memory the background programs are sitting on back to the system, drop the resolver cache, and switch the power plan when it helps. Every row says what it did and whether it worked.",
@@ -2519,6 +2535,10 @@ public static class Localization
     // ============================ ja-JP ============================
     private static readonly Dictionary<string, string> JaJP = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "ソースコードの閲覧、リリースのダウンロード、問題の報告",
+        ["About_GitHubOpen"] = "リポジトリを開く",
+
         ["Nav_Boost"] = "ブースト",
         ["Boost_Title"] = "PC ブースト",
         ["Boost_Desc"] = "バックグラウンドが握っているメモリをシステムに戻し、名前解決のキャッシュを落とし、必要なら電源プランを切り替えます。どの項目も何をしたか、生效したかを表示します。",
@@ -3088,6 +3108,10 @@ public static class Localization
     // ============================ ru-RU ============================
     private static readonly Dictionary<string, string> RuRU = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Исходный код, загрузка релизов и сообщения об ошибках",
+        ["About_GitHubOpen"] = "Открыть репозиторий",
+
         ["Nav_Boost"] = "Ускорение",
         ["Boost_Title"] = "Ускорение ПК",
         ["Boost_Desc"] = "Возвращает системе память, которую держат фоновые программы, сбрасывает кэш резолвера и при необходимости меняет план питания. Каждая строка показывает, что сделано и получилось ли.",
@@ -3659,6 +3683,10 @@ public static class Localization
     // ============================ es-ES ============================
     private static readonly Dictionary<string, string> EsES = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Ver el código fuente, descargar versiones y notificar problemas",
+        ["About_GitHubOpen"] = "Abrir repositorio",
+
         ["Nav_Boost"] = "Acelerar",
         ["Boost_Title"] = "Aceleración del PC",
         ["Boost_Desc"] = "Devuelve al sistema la memoria que retienen los programas en segundo plano, vacía la caché de resolución y cambia el plan de energía cuando conviene. Cada fila dice qué hizo y si funcionó.",
@@ -4219,6 +4247,10 @@ public static class Localization
     // ============================ ko-KR ============================
     private static readonly Dictionary<string, string> KoKR = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "소스 코드 보기, 릴리스 다운로드 및 문제 보고",
+        ["About_GitHubOpen"] = "리포지토리 열기",
+
         ["Nav_Boost"] = "가속",
         ["Boost_Title"] = "PC 가속",
         ["Boost_Desc"] = "백그라운드 프로그램이 붙잡고 있는 메모리를 시스템에 돌려주고, 이름 조회 캐시를 비우고, 필요하면 전원 계획을 바꿉니다. 각 항목은 무엇을 했고 성공했는지 알려줍니다.",
@@ -4779,6 +4811,10 @@ public static class Localization
     // ============================ fr-FR ============================
     private static readonly Dictionary<string, string> FrFR = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Voir le code source, télécharger les versions et signaler des problèmes",
+        ["About_GitHubOpen"] = "Ouvrir le dépôt",
+
         ["Nav_Boost"] = "Accélération",
         ["Boost_Title"] = "Accélération du PC",
         ["Boost_Desc"] = "Rend au système la mémoire retenue par les programmes en arrière-plan, vide le cache de résolution et change le plan d'alimentation si besoin. Chaque ligne dit ce qu'elle a fait et si cela a marché.",
@@ -5339,6 +5375,10 @@ public static class Localization
     // ============================ de-DE ============================
     private static readonly Dictionary<string, string> DeDE = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Quellcode ansehen, Releases herunterladen und Probleme melden",
+        ["About_GitHubOpen"] = "Repository öffnen",
+
         ["Nav_Boost"] = "Beschleunigen",
         ["Boost_Title"] = "PC-Beschleunigung",
         ["Boost_Desc"] = "Gibt den Speicher, den Hintergrundprogramme festhalten, an das System zurück, leert den Auflösungscache und schaltet bei Bedarf den Energiesparplan. Jede Zeile sagt, was sie getan hat und ob es geklappt hat.",
@@ -5899,6 +5939,10 @@ public static class Localization
     // ============================ it-IT ============================
     private static readonly Dictionary<string, string> ItIT = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Visualizza il codice sorgente, scarica le versioni e segnala problemi",
+        ["About_GitHubOpen"] = "Apri il repository",
+
         ["Nav_Boost"] = "Accelerazione",
         ["Boost_Title"] = "Accelerazione PC",
         ["Boost_Desc"] = "Restituisce al sistema la memoria trattenuta dai programmi in background, svuota la cache di risoluzione e cambia il piano di alimentazione quando serve. Ogni riga dice cosa ha fatto e se ha funzionato.",
@@ -6459,6 +6503,10 @@ public static class Localization
     // ============================ pt-BR ============================
     private static readonly Dictionary<string, string> PtBR = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Ver o código-fonte, baixar versões e relatar problemas",
+        ["About_GitHubOpen"] = "Abrir o repositório",
+
         ["Nav_Boost"] = "Acelerar",
         ["Boost_Title"] = "Aceleração do PC",
         ["Boost_Desc"] = "Devolve ao sistema a memória que os programas em segundo plano estão segurando, limpa o cache de resolução e troca o plano de energia quando ajuda. Cada linha diz o que fez e se funcionou.",
@@ -7019,6 +7067,10 @@ public static class Localization
     // ============================ vi-VN ============================
     private static readonly Dictionary<string, string> ViVN = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Xem mã nguồn, tải bản phát hành và báo cáo lỗi",
+        ["About_GitHubOpen"] = "Mở kho lưu trữ",
+
         ["Nav_Boost"] = "Tăi tốc",
         ["Boost_Title"] = "Tăi tốc máy tính",
         ["Boost_Desc"] = "Trả lại bộ nhớ mà các tiến trình nền đang giữ cho hệ thống, xóa bộ nhớ đệm phân giải tên, và đổi kế hoạch nguồn khi cần. Mỗi dòng đều nói rõ đã làm gì và có thành công không.",
@@ -7579,6 +7631,10 @@ public static class Localization
     // ============================ th-TH ============================
     private static readonly Dictionary<string, string> ThTH = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "ดูซอร์สโค้ด ดาวน์โหลดรุ่น และรายงานปัญหา",
+        ["About_GitHubOpen"] = "เปิดที่เก็บ",
+
         ["Nav_Boost"] = "เร่งความเร็ว",
         ["Boost_Title"] = "เร่งความเร็วเครื่อง",
         ["Boost_Desc"] = "คืนหน่วยความจำที่โปรแกรมเบื้องหลังถือไว้ให้ระบบ ล้างแคชการค้นหาชื่อ และสลับแผนการใช้พลังงานเมื่อจำเป็น แต่ละรายการจะบอกว่าทำอะไรและสำเร็จหรือไม่",
@@ -8139,6 +8195,10 @@ public static class Localization
     // ============================ id-ID ============================
     private static readonly Dictionary<string, string> IdID = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Lihat kode sumber, unduh rilis, dan laporkan masalah",
+        ["About_GitHubOpen"] = "Buka repositori",
+
         ["Nav_Boost"] = "Percepat",
         ["Boost_Title"] = "Percepat PC",
         ["Boost_Desc"] = "Kembalikan memori yang dipegang program latar ke sistem, kosongkan cache resolusi, dan ganti rencana daya bila perlu. Setiap baris menyebut apa yang dilakukan dan apakah berhasil.",
@@ -8699,6 +8759,10 @@ public static class Localization
     // ============================ pl-PL ============================
     private static readonly Dictionary<string, string> PlPL = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Zobacz kod źródłowy, pobierz wersje i zgłoś problemy",
+        ["About_GitHubOpen"] = "Otwórz repozytorium",
+
         ["Nav_Boost"] = "Przyspieszanie",
         ["Boost_Title"] = "Przyspieszanie komputera",
         ["Boost_Desc"] = "Zwraca pamięć trzymaną przez procesy w tle systemowi, czyści pamięć podręczną resolvera i zmienia plan zasilania, gdy to pomaga. Każdy wiersz mówi, co zrobił i czy się udało.",
@@ -9259,6 +9323,10 @@ public static class Localization
     // ============================ tr-TR ============================
     private static readonly Dictionary<string, string> TrTR = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "Kaynak kodu görüntüleyin, sürümleri indirin ve sorun bildirin",
+        ["About_GitHubOpen"] = "Depoyu aç",
+
         ["Nav_Boost"] = "Hızlandır",
         ["Boost_Title"] = "Bilgisayar Hızlandırma",
         ["Boost_Desc"] = "Arka plan programlarının tuttuğu belleği sisteme geri verir, çözümleyici önbelleğini boşaltır ve gerektiğinde güç planını değiştirir. Her satır ne yaptığını ve işe yarayıp yaramadığını söyler.",
@@ -9819,6 +9887,10 @@ public static class Localization
     // ============================ ar-SA ============================
     private static readonly Dictionary<string, string> ArSA = new()
     {
+        ["About_GitHub"] = "GitHub",
+        ["About_GitHubDesc"] = "عرض الكود المصدري وتنزيل الإصدارات والإبلاغ عن المشكلات",
+        ["About_GitHubOpen"] = "فتح المستودع",
+
         ["Nav_Boost"] = "تسريع",
         ["Boost_Title"] = "تسريع الكمبيوتر",
         ["Boost_Desc"] = "يعيد الذاكرة التي تحتجزها البرامج في الخلفية إلى النظام، ويمسح ذاكرة التخزين المؤقت للتحليل، ويبدّل خطة الطاقة عند الحاجة. يخبر كل صف بما فعله وهل نجح.",

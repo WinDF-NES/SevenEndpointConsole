@@ -195,6 +195,9 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string About_ChannelGA => T("About_ChannelGA");
     public string About_ChannelPreview => T("About_ChannelPreview");
     public string About_ChannelExp => T("About_ChannelExp");
+    public string About_GitHub => T("About_GitHub");
+    public string About_GitHubDesc => T("About_GitHubDesc");
+    public string About_GitHubOpen => T("About_GitHubOpen");
     public string About_Description => T("About_Description");
     public string About_Developer => T("About_Developer");
     public string About_PoweredBy => T("About_PoweredBy");

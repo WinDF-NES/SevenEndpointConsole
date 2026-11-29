@@ -51,4 +51,13 @@ public sealed partial class DashboardPage : Page
             MainWindow.Shell!.ShowNotificationDetail(row);
         }
     }
+
+    /// <summary>Shortcut cards open the same page the sidebar item does.</summary>
+    private void OnQuickClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag })
+        {
+            MainWindow.Shell?.OpenTag(tag);
+        }
+    }
 }

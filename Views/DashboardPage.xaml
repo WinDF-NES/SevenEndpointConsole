@@ -19,6 +19,12 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <!-- The two list cards used to take every remaining pixel and,
+                 with nothing to show, turned half the window into two empty
+                 slabs. They now have a fixed, honest height; the space they
+                 give back goes to the shortcuts below, which are useful
+                 whether the lists are full or empty. -->
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -106,7 +112,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- recent notifications -->
-            <Border Grid.Column="0" Style="{ThemeResource CardBorderStyle}">
+            <Border Grid.Column="0" Style="{ThemeResource CardBorderStyle}" Height="264">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -177,15 +183,20 @@
                             </ItemsControl>
                             </StackPanel>
                         </ScrollViewer>
-                        <TextBlock x:Name="RecentNotiEmpty"
-                                   Text="{Binding Strings.Dash_NoNotifications}"
-                                   Style="{ThemeResource EmptyText}"/>
+                        <StackPanel x:Name="RecentNotiEmpty" Visibility="Collapsed"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Spacing="10">
+                            <FontIcon Glyph="&#xE946;" FontSize="28"
+                                      Foreground="{ThemeResource Muted}"/>
+                            <TextBlock Text="{Binding Strings.Dash_NoNotifications}"
+                                       Style="{ThemeResource EmptyText}"/>
+                        </StackPanel>
                     </Grid>
                 </Grid>
             </Border>
 
             <!-- recent interceptions -->
-            <Border Grid.Column="2" Style="{ThemeResource CardBorderStyle}">
+            <Border Grid.Column="2" Style="{ThemeResource CardBorderStyle}" Height="264">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -274,13 +285,93 @@
                             </ItemsControl>
                             </StackPanel>
                         </ScrollViewer>
-                        <TextBlock x:Name="RecentInterEmpty"
-                                   Text="{Binding Strings.Dash_NoInterceptions}"
-                                   Style="{ThemeResource EmptyText}"/>
+                        <StackPanel x:Name="RecentInterEmpty" Visibility="Collapsed"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Spacing="10">
+                            <FontIcon Glyph="&#xEA18;" FontSize="28"
+                                      Foreground="{ThemeResource Muted}"/>
+                            <TextBlock Text="{Binding Strings.Dash_NoInterceptions}"
+                                       Style="{ThemeResource EmptyText}"/>
+                        </StackPanel>
                     </Grid>
                 </Grid>
             </Border>
 
+        </Grid>
+
+        <!-- ============ shortcuts ============ -->
+        <!-- What the lists gave back. The same two pages the sidebar offers,
+             but on the first screen and one click away — a console's home
+             page should do something even on a quiet day. Native buttons
+             only; the card look comes from the shared row style. -->
+        <Grid Grid.Row="4" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Tag="cleanup" Click="OnQuickClick"
+                    Style="{ThemeResource RowButtonStyle}"
+                    Padding="20,16,20,16"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                    AutomationProperties.Name="dashboard-cleanup">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="46" Height="46" CornerRadius="12"
+                            Background="{ThemeResource ThBg}">
+                        <FontIcon Glyph="&#xE74D;" FontSize="22"
+                                  Foreground="{ThemeResource Accent}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Strings.Nav_Cleanup}" FontSize="15"
+                                   FontWeight="SemiBold" Foreground="{ThemeResource Text}"/>
+                        <TextBlock Text="{Binding Strings.Clean_Desc}" FontSize="12"
+                                   Foreground="{ThemeResource Muted}" TextWrapping="Wrap"
+                                   MaxLines="2" TextTrimming="CharacterEllipsis"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="14"
+                              Foreground="{ThemeResource Muted}" VerticalAlignment="Center"/>
+                </Grid>
+            </Button>
+
+            <Button Grid.Column="2" Tag="boost" Click="OnQuickClick"
+                    Style="{ThemeResource RowButtonStyle}"
+                    Padding="20,16,20,16"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                    AutomationProperties.Name="dashboard-boost">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="46" Height="46" CornerRadius="12"
+                            Background="{ThemeResource ThBg}">
+                        <FontIcon Glyph="&#xE945;" FontSize="22"
+                                  Foreground="{ThemeResource Accent}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Strings.Nav_Boost}" FontSize="15"
+                                   FontWeight="SemiBold" Foreground="{ThemeResource Text}"/>
+                        <TextBlock Text="{Binding Strings.Boost_Desc}" FontSize="12"
+                                   Foreground="{ThemeResource Muted}" TextWrapping="Wrap"
+                                   MaxLines="2" TextTrimming="CharacterEllipsis"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="14"
+                              Foreground="{ThemeResource Muted}" VerticalAlignment="Center"/>
+                </Grid>
+            </Button>
         </Grid>
     </Grid>
 </Page>

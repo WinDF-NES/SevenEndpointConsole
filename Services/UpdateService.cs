@@ -72,6 +72,45 @@ public static class UpdateService
     public static async Task<(UpdateStatus Status, string? Version)> CheckAsync(UpdateChannel channel)
     {
         LastSource = null;
+
+        var (tag2, source) = await RaceTagAsync(channel).ConfigureAwait(false);
+        if (source is not null)
+        {
+            // Only the winning source leaves a name behind; mirrors mark
+            // themselves, the official API stays anonymous.
+            LastSource = source == Sources[0].Name ? null : source;
+        }
+
+        if (string.IsNullOrWhiteSpace(tag2))
+        {
+            return (UpdateStatus.Unreachable, null);
+        }
+
+        var version = tag2.TrimStart('v', 'V');
+        return Compare(version, AppInfo.Version) > 0
+            ? (UpdateStatus.Available, version)
+            : (UpdateStatus.Latest, null);
+    }
+
+    /// <summary>
+    /// The version the channel actually carries right now, without comparing
+    /// it to the running build. The About page uses this so its version row
+    /// follows the Release channel instead of the compiled assembly; null
+    /// means no source answered and the caller keeps what it already has.
+    /// </summary>
+    public static async Task<(string? Version, string? Source)> PeekLatestAsync(UpdateChannel channel)
+    {
+        var (tag, source) = await RaceTagAsync(channel).ConfigureAwait(false);
+        return (tag?.TrimStart('v', 'V'), source);
+    }
+
+    /// <summary>
+    /// Races every metadata source and resolves the channel's newest tag.
+    /// Returns the tag and the winning source's name (null when nothing
+    /// answered within the shared budget).
+    /// </summary>
+    private static async Task<(string? Tag, string? Source)> RaceTagAsync(UpdateChannel channel)
+    {
         using var cts = new CancellationTokenSource(RaceBudget);
 
         // Every source runs at once; the first one that produces a parseable
@@ -87,9 +126,6 @@ public static class UpdateService
                 if (releases is not null &&
                     winner.TrySetResult((source.Name, releases)))
                 {
-                    // Only the winning source leaves a name behind; mirrors
-                    // mark themselves, the official API stays anonymous.
-                    LastSource = source.Name == Sources[0].Name ? null : source.Name;
                     await cts.CancelAsync().ConfigureAwait(false);
                 }
             }
@@ -107,7 +143,7 @@ public static class UpdateService
         var done = await Task.WhenAny(winner.Task, Task.WhenAll(racers)).ConfigureAwait(false);
         if (done != winner.Task || !winner.Task.IsCompletedSuccessfully)
         {
-            return (UpdateStatus.Unreachable, null);
+            return (null, null);
         }
 
         var releases = winner.Task.Result.Releases;
@@ -125,15 +161,7 @@ public static class UpdateService
             _ => releases.Find(r => !r.Prerelease).Tag,
         };
 
-        if (string.IsNullOrWhiteSpace(tag2))
-        {
-            return (UpdateStatus.Unreachable, null);
-        }
-
-        var version = tag2.TrimStart('v', 'V');
-        return Compare(version, AppInfo.Version) > 0
-            ? (UpdateStatus.Available, version)
-            : (UpdateStatus.Latest, null);
+        return (tag2, winner.Task.Result.Name);
     }
 
     /// <summary>

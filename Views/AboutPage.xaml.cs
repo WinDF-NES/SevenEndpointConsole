@@ -19,10 +19,14 @@ public sealed partial class AboutPage : Page
     {
         InitializeComponent();
 
-        VersionValue.Text = "v" + AppInfo.Version;
         RowVersion.Text = AppInfo.Version;
         RowPoweredBy.Text = "Karlmayer · WinDF";
         RowCopyright.Text = AppInfo.Copyright;
+
+        // The version row follows the Release channel: the assembly version
+        // answers until the channel itself responds, then its tag wins — so
+        // publishing a new Release updates what users see without a rebuild.
+        _ = FollowReleaseVersionAsync();
 
         // Show the human-readable name (简体中文) rather than the BCP-47 id.
         RowLanguage.Text = Localization.Languages
@@ -46,6 +50,25 @@ public sealed partial class AboutPage : Page
     }
 
     // ===================== hardware + system specs =====================
+
+    /// <summary>Swaps the version row over to what the Release channel carries.
+    /// Offline or throttled, the assembly version simply stays — the row never
+    /// goes blank over a failed fetch.</summary>
+    private async Task FollowReleaseVersionAsync()
+    {
+        try
+        {
+            var (version, _) = await UpdateService.PeekLatestAsync(AppSettings.Channel);
+            if (!string.IsNullOrWhiteSpace(version))
+            {
+                RowVersion.Text = version;
+            }
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("about: release version peek failed: " + ex.Message);
+        }
+    }
 
     private async Task LoadSpecsAsync()
     {

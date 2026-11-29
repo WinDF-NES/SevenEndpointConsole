@@ -62,6 +62,11 @@ public sealed class CleanupItem : INotifyPropertyChanged
     /// <summary>Last-write time, for the table.</summary>
     public string ModifiedLabel =>
         Modified == default ? "" : Modified.ToString("yyyy-MM-dd HH:mm");
+
+    /// <summary>Label for the row's open-in-Explorer link. Item templates bind
+    /// against the item, not the page, so the page-level Strings source is out
+    /// of reach and the label travels with the row.</summary>
+    public string OpenLocationLabel => Localization.T("Clean_OpenLocation");
 }
 
 /// <summary>One cleanup category: a family of files that can go together.</summary>

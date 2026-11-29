@@ -356,6 +356,10 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Clean_ColSize => T("Clean_ColSize");
     public string Clean_ColModified => T("Clean_ColModified");
     public string Clean_BigEmpty => T("Clean_BigEmpty");
+    public string Clean_OpenLocation => T("Clean_OpenLocation");
+    public string Clean_ResultFmt => T("Clean_ResultFmt");
+    public string Clean_ResultFailFmt => T("Clean_ResultFailFmt");
+    public string Clean_ClearSel => T("Clean_ClearSel");
     public string Clean_SelectedNone => T("Clean_SelectedNone");
     public string Clean_SelectedHint => T("Clean_SelectedHint");
     public string Clean_CleanSelected => T("Clean_CleanSelected");

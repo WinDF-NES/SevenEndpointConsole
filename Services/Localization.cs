@@ -237,6 +237,11 @@ public static class Localization
     // ============================ zh-CN ============================
     private static readonly Dictionary<string, string> ZhCN = new()
     {
+        ["Clean_OpenLocation"] = "打开位置",
+        ["Clean_ResultFmt"] = "已清理 {0} 个文件，释放 {1}",
+        ["Clean_ResultFailFmt"] = "已清理 {0} 个文件，释放 {1}；{2} 项被占用，未能删除",
+        ["Clean_ClearSel"] = "清空勾选",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "查看源代码、下载发布版本与提交问题反馈",
         ["About_GitHubOpen"] = "访问仓库",
@@ -811,6 +816,11 @@ public static class Localization
     // ============================ zh-TW ============================
     private static readonly Dictionary<string, string> ZhTW = new()
     {
+        ["Clean_OpenLocation"] = "開啟位置",
+        ["Clean_ResultFmt"] = "已清理 {0} 個檔案，釋放 {1}",
+        ["Clean_ResultFailFmt"] = "已清理 {0} 個檔案，釋放 {1}；{2} 項被佔用，未能刪除",
+        ["Clean_ClearSel"] = "清空勾選",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "查看原始碼、下載發布版本與提交問題回報",
         ["About_GitHubOpen"] = "前往儲存庫",
@@ -1385,6 +1395,11 @@ public static class Localization
     // ============================ en-GB ============================
     private static readonly Dictionary<string, string> EnGB = new()
     {
+        ["Clean_OpenLocation"] = "Open location",
+        ["Clean_ResultFmt"] = "Cleaned {0} files, freed {1}",
+        ["Clean_ResultFailFmt"] = "Cleaned {0} files, freed {1}; {2} in use, not removed",
+        ["Clean_ClearSel"] = "Clear selection",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "View the source code, download releases and report issues",
         ["About_GitHubOpen"] = "Open repository",
@@ -1959,6 +1974,11 @@ public static class Localization
     // ============================ en-US ============================
     private static readonly Dictionary<string, string> EnUS = new()
     {
+        ["Clean_OpenLocation"] = "Open location",
+        ["Clean_ResultFmt"] = "Cleaned {0} files, freed {1}",
+        ["Clean_ResultFailFmt"] = "Cleaned {0} files, freed {1}; {2} in use, not removed",
+        ["Clean_ClearSel"] = "Clear selection",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "View the source code, download releases and report issues",
         ["About_GitHubOpen"] = "Open repository",
@@ -2535,6 +2555,11 @@ public static class Localization
     // ============================ ja-JP ============================
     private static readonly Dictionary<string, string> JaJP = new()
     {
+        ["Clean_OpenLocation"] = "場所を開く",
+        ["Clean_ResultFmt"] = "{0} 個のファイルを消去し、{1} を解放しました",
+        ["Clean_ResultFailFmt"] = "{0} 個のファイルを消去し、{1} を解放。{2} 件は使用中で削除できません",
+        ["Clean_ClearSel"] = "選択を解除",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "ソースコードの閲覧、リリースのダウンロード、問題の報告",
         ["About_GitHubOpen"] = "リポジトリを開く",
@@ -3108,6 +3133,11 @@ public static class Localization
     // ============================ ru-RU ============================
     private static readonly Dictionary<string, string> RuRU = new()
     {
+        ["Clean_OpenLocation"] = "Открыть расположение",
+        ["Clean_ResultFmt"] = "Очищено файлов: {0}, освобождено {1}",
+        ["Clean_ResultFailFmt"] = "Очищено файлов: {0}, освобождено {1}; {2} не удалены (заняты)",
+        ["Clean_ClearSel"] = "Снять выделение",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Исходный код, загрузка релизов и сообщения об ошибках",
         ["About_GitHubOpen"] = "Открыть репозиторий",
@@ -3683,6 +3713,11 @@ public static class Localization
     // ============================ es-ES ============================
     private static readonly Dictionary<string, string> EsES = new()
     {
+        ["Clean_OpenLocation"] = "Abrir ubicación",
+        ["Clean_ResultFmt"] = "Se limpiaron {0} archivos y se liberaron {1}",
+        ["Clean_ResultFailFmt"] = "Se limpiaron {0} archivos y se liberaron {1}; {2} en uso, no eliminados",
+        ["Clean_ClearSel"] = "Quitar selección",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Ver el código fuente, descargar versiones y notificar problemas",
         ["About_GitHubOpen"] = "Abrir repositorio",
@@ -4247,6 +4282,11 @@ public static class Localization
     // ============================ ko-KR ============================
     private static readonly Dictionary<string, string> KoKR = new()
     {
+        ["Clean_OpenLocation"] = "위치 열기",
+        ["Clean_ResultFmt"] = "파일 {0}개를 정리해 {1} 확보했습니다",
+        ["Clean_ResultFailFmt"] = "파일 {0}개를 정리해 {1} 확보; {2}개는 사용 중이라 삭제하지 못했습니다",
+        ["Clean_ClearSel"] = "선택 해제",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "소스 코드 보기, 릴리스 다운로드 및 문제 보고",
         ["About_GitHubOpen"] = "리포지토리 열기",
@@ -4811,6 +4851,11 @@ public static class Localization
     // ============================ fr-FR ============================
     private static readonly Dictionary<string, string> FrFR = new()
     {
+        ["Clean_OpenLocation"] = "Ouvrir l'emplacement",
+        ["Clean_ResultFmt"] = "{0} fichiers nettoyés, {1} libérés",
+        ["Clean_ResultFailFmt"] = "{0} fichiers nettoyés, {1} libérés ; {2} utilisés, non supprimés",
+        ["Clean_ClearSel"] = "Tout décocher",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Voir le code source, télécharger les versions et signaler des problèmes",
         ["About_GitHubOpen"] = "Ouvrir le dépôt",
@@ -5375,6 +5420,11 @@ public static class Localization
     // ============================ de-DE ============================
     private static readonly Dictionary<string, string> DeDE = new()
     {
+        ["Clean_OpenLocation"] = "Speicherort öffnen",
+        ["Clean_ResultFmt"] = "{0} Dateien bereinigt, {1} freigegeben",
+        ["Clean_ResultFailFmt"] = "{0} Dateien bereinigt, {1} freigegeben; {2} in Benutzung, nicht gelöscht",
+        ["Clean_ClearSel"] = "Auswahl aufheben",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Quellcode ansehen, Releases herunterladen und Probleme melden",
         ["About_GitHubOpen"] = "Repository öffnen",
@@ -5939,6 +5989,11 @@ public static class Localization
     // ============================ it-IT ============================
     private static readonly Dictionary<string, string> ItIT = new()
     {
+        ["Clean_OpenLocation"] = "Apri posizione",
+        ["Clean_ResultFmt"] = "Puliti {0} file, liberati {1}",
+        ["Clean_ResultFailFmt"] = "Puliti {0} file, liberati {1}; {2} in uso, non eliminati",
+        ["Clean_ClearSel"] = "Deseleziona tutto",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Visualizza il codice sorgente, scarica le versioni e segnala problemi",
         ["About_GitHubOpen"] = "Apri il repository",
@@ -6503,6 +6558,11 @@ public static class Localization
     // ============================ pt-BR ============================
     private static readonly Dictionary<string, string> PtBR = new()
     {
+        ["Clean_OpenLocation"] = "Abrir local",
+        ["Clean_ResultFmt"] = "{0} arquivos limpos, {1} liberados",
+        ["Clean_ResultFailFmt"] = "{0} arquivos limpos, {1} liberados; {2} em uso, não excluídos",
+        ["Clean_ClearSel"] = "Limpar seleção",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Ver o código-fonte, baixar versões e relatar problemas",
         ["About_GitHubOpen"] = "Abrir o repositório",
@@ -7067,6 +7127,11 @@ public static class Localization
     // ============================ vi-VN ============================
     private static readonly Dictionary<string, string> ViVN = new()
     {
+        ["Clean_OpenLocation"] = "Mở vị trí",
+        ["Clean_ResultFmt"] = "Đã dọn {0} tệp, giải phóng {1}",
+        ["Clean_ResultFailFmt"] = "Đã dọn {0} tệp, giải phóng {1}; {2} mục đang dùng, chưa xóa được",
+        ["Clean_ClearSel"] = "Bỏ chọn",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Xem mã nguồn, tải bản phát hành và báo cáo lỗi",
         ["About_GitHubOpen"] = "Mở kho lưu trữ",
@@ -7631,6 +7696,11 @@ public static class Localization
     // ============================ th-TH ============================
     private static readonly Dictionary<string, string> ThTH = new()
     {
+        ["Clean_OpenLocation"] = "เปิดตำแหน่ง",
+        ["Clean_ResultFmt"] = "ล้าง {0} ไฟล์ คืนพื้นที่ {1}",
+        ["Clean_ResultFailFmt"] = "ล้าง {0} ไฟล์ คืนพื้นที่ {1}; อีก {2} รายการถูกใช้งานอยู่จึงลบไม่ได้",
+        ["Clean_ClearSel"] = "ยกเลิกการเลือก",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "ดูซอร์สโค้ด ดาวน์โหลดรุ่น และรายงานปัญหา",
         ["About_GitHubOpen"] = "เปิดที่เก็บ",
@@ -8195,6 +8265,11 @@ public static class Localization
     // ============================ id-ID ============================
     private static readonly Dictionary<string, string> IdID = new()
     {
+        ["Clean_OpenLocation"] = "Buka lokasi",
+        ["Clean_ResultFmt"] = "{0} file dibersihkan, {1} dibebaskan",
+        ["Clean_ResultFailFmt"] = "{0} file dibersihkan, {1} dibebaskan; {2} sedang dipakai, tak terhapus",
+        ["Clean_ClearSel"] = "Hapus pilihan",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Lihat kode sumber, unduh rilis, dan laporkan masalah",
         ["About_GitHubOpen"] = "Buka repositori",
@@ -8759,6 +8834,11 @@ public static class Localization
     // ============================ pl-PL ============================
     private static readonly Dictionary<string, string> PlPL = new()
     {
+        ["Clean_OpenLocation"] = "Otwórz lokalizację",
+        ["Clean_ResultFmt"] = "Wyczyszczono {0} plików, zwolniono {1}",
+        ["Clean_ResultFailFmt"] = "Wyczyszczono {0} plików, zwolniono {1}; {2} w użyciu, nie usunięto",
+        ["Clean_ClearSel"] = "Wyczyść zaznaczenie",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Zobacz kod źródłowy, pobierz wersje i zgłoś problemy",
         ["About_GitHubOpen"] = "Otwórz repozytorium",
@@ -9323,6 +9403,11 @@ public static class Localization
     // ============================ tr-TR ============================
     private static readonly Dictionary<string, string> TrTR = new()
     {
+        ["Clean_OpenLocation"] = "Konumu aç",
+        ["Clean_ResultFmt"] = "{0} dosya temizlendi, {1} boşaltıldı",
+        ["Clean_ResultFailFmt"] = "{0} dosya temizlendi, {1} boşaltıldı; {2} kullanımda, silinemedi",
+        ["Clean_ClearSel"] = "Seçimi temizle",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "Kaynak kodu görüntüleyin, sürümleri indirin ve sorun bildirin",
         ["About_GitHubOpen"] = "Depoyu aç",
@@ -9887,6 +9972,11 @@ public static class Localization
     // ============================ ar-SA ============================
     private static readonly Dictionary<string, string> ArSA = new()
     {
+        ["Clean_OpenLocation"] = "فتح الموقع",
+        ["Clean_ResultFmt"] = "تم تنظيف {0} ملفًا وتحرير {1}",
+        ["Clean_ResultFailFmt"] = "تم تنظيف {0} ملفًا وتحرير {1}؛ تعذر حذف {2} عنصرًا (قيد الاستخدام)",
+        ["Clean_ClearSel"] = "إلغاء التحديد",
+
         ["About_GitHub"] = "GitHub",
         ["About_GitHubDesc"] = "عرض الكود المصدري وتنزيل الإصدارات والإبلاغ عن المشكلات",
         ["About_GitHubOpen"] = "فتح المستودع",

@@ -1,11 +1,15 @@
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using SevenEndpoint.Console.Services;
+using SevenEndpoint.Console.ViewModels;
 
 namespace SevenEndpoint.Console.Views;
 
@@ -149,10 +153,13 @@ public sealed partial class CleanupPage : Page
         var (bytes, count) = Selected();
 
         CleanButton.IsEnabled = count > 0;
+        ClearSelButton.IsEnabled = _scan is not null && _scan.Categories.Any(c => c.Selected) ||
+                                   _scan is not null && _scan.BigFiles.Any(f => f.Selected);
 
         SelText.Text = count > 0
             ? string.Format(Localization.T("Clean_SelectedFmt"), count, FormatBytes(bytes))
             : Localization.T("Clean_SelectedNone");
+        SelText.Foreground = Palette.Brush("Text");
 
         SelHint.Text = Localization.T("Clean_SelectedHint");
     }
@@ -163,6 +170,70 @@ public sealed partial class CleanupPage : Page
         if (bytes >= 1048576) return $"{bytes / 1048576.0:0.#} MB";
         if (bytes >= 1024) return $"{bytes / 1024.0:0} KB";
         return $"{bytes} B";
+    }
+
+    // ===================== card tap / clear / open location =====================
+
+    /// <summary>
+    /// The whole category card toggles its tick. A tap that started on the
+    /// CheckBox itself is skipped — the box already flipped its own state and
+    /// letting the event bubble would flip it right back.
+    /// </summary>
+    private void OnCardTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: CleanupCategory cat })
+        {
+            return;
+        }
+
+        for (DependencyObject? d = e.OriginalSource as DependencyObject;
+             d is not null; d = VisualTreeHelper.GetParent(d))
+        {
+            if (d is CheckBox)
+            {
+                return;
+            }
+        }
+
+        cat.Selected = !cat.Selected;
+    }
+
+    /// <summary>Clears every tick — one click back to the safe state.</summary>
+    private void OnClearSelClick(object sender, RoutedEventArgs e)
+    {
+        if (_scan is null) return;
+
+        foreach (var cat in _scan.Categories.Where(c => c.Selected))
+        {
+            cat.Selected = false;
+        }
+
+        foreach (var file in _scan.BigFiles.Where(f => f.Selected))
+        {
+            file.Selected = false;
+        }
+    }
+
+    /// <summary>
+    /// Jumps to the big file in Explorer with it selected. Deleting is not the
+    /// only thing a person wants to do with a 2 GB file they just discovered.
+    /// </summary>
+    private void OnOpenLocation(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: CleanupItem row } ||
+            string.IsNullOrWhiteSpace(row.Path))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start("explorer.exe", $"/select,\"{row.Path}\"");
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("cleanup: open location failed — " + ex.Message);
+        }
     }
 
     // ===================== clean =====================
@@ -207,8 +278,11 @@ public sealed partial class CleanupPage : Page
                        $"{outcome.FailedFiles} failed");
 
             // The scan is stale the moment the first file goes, so the numbers
-            // on screen are taken again rather than patched.
+            // on screen are taken again rather than patched; afterwards the
+            // pinned bar says what the clean actually did — a clean that
+            // ends in a silent re-scan reads as "nothing happened".
             await ScanAsync();
+            ShowCleanOutcome(outcome);
         }
         catch (Exception ex)
         {
@@ -219,7 +293,17 @@ public sealed partial class CleanupPage : Page
         finally
         {
             ScanButton.IsEnabled = true;
-            UpdateSelection();
         }
+    }
+
+    /// <summary>Writes the result of the last clean into the pinned bar.</summary>
+    private void ShowCleanOutcome(CleanupOutcome outcome)
+    {
+        SelText.Text = outcome.FailedFiles > 0
+            ? string.Format(Localization.T("Clean_ResultFailFmt"),
+                outcome.RemovedFiles, FormatBytes(outcome.FreedBytes), outcome.FailedFiles)
+            : string.Format(Localization.T("Clean_ResultFmt"),
+                outcome.RemovedFiles, FormatBytes(outcome.FreedBytes));
+        SelText.Foreground = Palette.Brush("Accent");
     }
 }

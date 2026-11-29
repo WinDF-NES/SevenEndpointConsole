@@ -6,12 +6,15 @@
 
     <!-- Storage cleanup. The page does the finding itself: it walks the
          machine, groups what it found into categories, and shows the size of
-         each one before anything is touched. -->
+         each one before anything is touched. The action bar is pinned to the
+         bottom of the page — the selection total and the clean button stay
+         reachable wherever the user has scrolled to. -->
     <Grid x:Name="Root" Margin="36,24,36,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- ============ header ============ -->
@@ -110,9 +113,14 @@
                                            ItemsStretch="Fill"/>
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{ThemeResource CardBorderStyle}"
-                                    Padding="16,14,16,14">
+                    <DataTemplate>
+                        <!-- The whole card toggles: the tick is the state, but
+                             the tap target is the entire card, not the 28px
+                             box. Checkbox taps are filtered out in the
+                             handler so they do not double-toggle. -->
+                        <Border Style="{ThemeResource CardBorderStyle}"
+                                Padding="16,14,16,14"
+                                Tapped="OnCardTapped">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -187,6 +195,7 @@
                                 <ColumnDefinition Width="150"/>
                                 <ColumnDefinition Width="96"/>
                                 <ColumnDefinition Width="136"/>
+                                <ColumnDefinition Width="110"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text=""
                                        Style="{ThemeResource TableHeaderText}"/>
@@ -197,6 +206,8 @@
                             <TextBlock Grid.Column="3" Text="{Binding Strings.Clean_ColSize}"
                                        Style="{ThemeResource TableHeaderText}"/>
                             <TextBlock Grid.Column="4" Text="{Binding Strings.Clean_ColModified}"
+                                       Style="{ThemeResource TableHeaderText}"/>
+                            <TextBlock Grid.Column="5" Text=""
                                        Style="{ThemeResource TableHeaderText}"/>
                         </Grid>
 
@@ -215,6 +226,7 @@
                                                         <ColumnDefinition Width="150"/>
                                                         <ColumnDefinition Width="96"/>
                                                         <ColumnDefinition Width="136"/>
+                                                        <ColumnDefinition Width="110"/>
                                                     </Grid.ColumnDefinitions>
                                                     <CheckBox Grid.Column="0"
                                                               IsChecked="{Binding Selected, Mode=TwoWay}"
@@ -237,6 +249,17 @@
                                                     <TextBlock Grid.Column="4" Text="{Binding ModifiedLabel}"
                                                                Style="{ThemeResource TableCellText}"
                                                                TextWrapping="NoWrap"/>
+                                                    <!-- Seeing a 2 GB file is not
+                                                         the same as being able
+                                                         to look at it: jump to
+                                                         it in Explorer instead
+                                                         of only offering delete. -->
+                                                    <HyperlinkButton Grid.Column="5"
+                                                                     Content="{Binding OpenLocationLabel}"
+                                                                     Click="OnOpenLocation"
+                                                                     Padding="0" Margin="0"
+                                                                     VerticalAlignment="Center"
+                                                                     HorizontalAlignment="Right"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -249,30 +272,39 @@
                     </Grid>
                 </Border>
 
-                <!-- action bar -->
-                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0"
-                        Padding="18,14,18,14">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock x:Name="SelText" Text="{Binding Strings.Clean_SelectedNone}"
-                                       FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{ThemeResource Text}"/>
-                            <TextBlock x:Name="SelHint" Text="{Binding Strings.Clean_SelectedHint}"
-                                       FontSize="11" Foreground="{ThemeResource Muted}"
-                                       TextWrapping="Wrap" Margin="0,3,0,0"/>
-                        </StackPanel>
-                        <Button Grid.Column="1" x:Name="CleanButton"
-                                AutomationProperties.AutomationId="CleanupCleanBtn"
-                                Content="{Binding Strings.Clean_CleanSelected}"
-                                Click="OnCleanClick" VerticalAlignment="Center" Padding="18,6,18,8" IsEnabled="False" Style="{StaticResource AccentButtonStyle}"/>
-                    </Grid>
-                </Border>
-
             </StackPanel>
         </ScrollViewer>
+
+        <!-- ============ action bar (pinned) ============ -->
+        <!-- Lives outside the ScrollViewer on purpose: wherever the user has
+             scrolled — category cards on top, the big-file table below — the
+             running total and the clean button stay on screen. -->
+        <Border Grid.Row="3" Style="{ThemeResource CardBorderStyle}" Margin="0,14,0,0"
+                Padding="18,12,18,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock x:Name="SelText" Text="{Binding Strings.Clean_SelectedNone}"
+                               FontSize="13" FontWeight="SemiBold"
+                               Foreground="{ThemeResource Text}"/>
+                    <TextBlock x:Name="SelHint" Text="{Binding Strings.Clean_SelectedHint}"
+                               FontSize="11" Foreground="{ThemeResource Muted}"
+                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                            VerticalAlignment="Center">
+                    <Button x:Name="ClearSelButton"
+                            Content="{Binding Strings.Clean_ClearSel}"
+                            Click="OnClearSelClick" VerticalAlignment="Center"/>
+                    <Button x:Name="CleanButton"
+                            AutomationProperties.AutomationId="CleanupCleanBtn"
+                            Content="{Binding Strings.Clean_CleanSelected}"
+                            Click="OnCleanClick" VerticalAlignment="Center" Padding="18,6,18,8" IsEnabled="False" Style="{StaticResource AccentButtonStyle}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Page>

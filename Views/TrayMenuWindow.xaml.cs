@@ -47,18 +47,9 @@ public sealed partial class TrayMenuWindow : Window
     private int _widthPx;
     private int _cursorX;
     private int _cursorY;
-    private bool _useIcon;
     private double _menuHeightDip;
     /// <summary>Floor on a measured card height, from the row arithmetic.</summary>
     private double _minPlausibleHeight;
-    /// <summary>
-    /// Whether the icon rect the shell reported may still be trusted as the
-    /// anchor. It is captured when the icon is added and goes stale after the
-    /// taskbar re-lays itself out — measured on this machine: the rect said
-    /// x2060 while the icon was sitting at x1789, 271px apart. The cursor is
-    /// where the user actually right-clicked, so it decides.
-    /// </summary>
-    private bool _anchorOnIcon;
 
     /// <summary>True once the window has really held the foreground.</summary>
     private bool _hadFocus;
@@ -339,16 +330,7 @@ public sealed partial class TrayMenuWindow : Window
         _widthPx = (int)Math.Round(MenuWidth * _scale);
         _cursorX = cursorX;
         _cursorY = cursorY;
-        _useIcon = iconRight > iconLeft && iconBottom > iconTop;
         _iconRect = new RECT { Left = iconLeft, Top = iconTop, Right = iconRight, Bottom = iconBottom };
-
-        // The rect only anchors the menu while the cursor actually sits on it.
-        // A stale rect (icon moved by a taskbar re-layout) makes the menu open
-        // over empty taskbar instead of over the icon, which reads as a bug in
-        // the menu rather than in the rect.
-        _anchorOnIcon = _useIcon &&
-            cursorX >= _iconRect.Left - AnchorPad && cursorX <= _iconRect.Right + AnchorPad &&
-            cursorY >= _iconRect.Top - AnchorPad && cursorY <= _iconRect.Bottom + AnchorPad;
 
         Items.Width = MenuWidth;
 
@@ -462,20 +444,14 @@ public sealed partial class TrayMenuWindow : Window
     {
         var heightPx = (int)Math.Ceiling(heightDip * _scale);
 
-        int anchorX, anchorY;
-        if (_useIcon && _anchorOnIcon)
-        {
-            // centred above the icon, which is what the shell's own menus do
-            anchorX = (int)(_iconRect.Left + (_iconRect.Right - _iconRect.Left) / 2.0);
-            anchorY = _iconRect.Top;
-        }
-        else
-        {
-            // The shell's rect is stale (or empty): the cursor is where the user
-            // actually right-clicked, which is on the icon by definition.
-            anchorX = _cursorX;
-            anchorY = _cursorY;
-        }
+        // Anchor at the mouse, always: the cursor is where the user actually
+        // right-clicked, and the shell's icon rect goes stale after a taskbar
+        // re-layout (measured 271px off on this machine), so it never decides
+        // placement. The menu's bottom edge sits just above the cursor — the
+        // shell's own tray menus do the same — and the clamp below keeps it
+        // on the monitor the pointer is on.
+        int anchorX = _cursorX;
+        int anchorY = _cursorY;
 
         int x = anchorX - _widthPx / 2;
         int y = anchorY - heightPx - (int)(EdgeGap * _scale);

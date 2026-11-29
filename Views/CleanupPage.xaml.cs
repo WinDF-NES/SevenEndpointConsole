@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
@@ -30,6 +31,12 @@ public sealed partial class CleanupPage : Page
     private CancellationTokenSource? _cts;
     private bool _running;
 
+    // Installed programs live in the same page now; the registry read is
+    // independent of the disk scan, so it starts alongside it rather than
+    // making the user wait for one before seeing the other.
+    private List<InstalledApp> _apps = new();
+    private bool _appsLoading;
+
     public CleanupPage()
     {
         InitializeComponent();
@@ -40,6 +47,7 @@ public sealed partial class CleanupPage : Page
         // for a page the user only opened to look at the numbers.
         Loaded += async (_, _) =>
         {
+            _ = LoadAppsAsync();
             if (_scan is null)
             {
                 await ScanAsync();
@@ -305,5 +313,120 @@ public sealed partial class CleanupPage : Page
             : string.Format(Localization.T("Clean_ResultFmt"),
                 outcome.RemovedFiles, FormatBytes(outcome.FreedBytes));
         SelText.Foreground = Palette.Brush("Accent");
+    }
+
+    // ===================== installed programs =====================
+
+    private async Task LoadAppsAsync()
+    {
+        if (_appsLoading) return;
+        _appsLoading = true;
+
+        try
+        {
+            _apps = await Task.Run(InstalledApps.Read);
+            ApplyAppFilter(AppSearchBox.Text);
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("cleanup uninstall: reload failed — " + ex.Message);
+            AppStatusText.Text = ex.Message;
+            AppStatusText.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            _appsLoading = false;
+        }
+    }
+
+    private void OnAppSearchChanged(object sender, TextChangedEventArgs e)
+        => ApplyAppFilter(AppSearchBox.Text);
+
+    private void ApplyAppFilter(string? query)
+    {
+        var text = (query ?? "").Trim();
+
+        var rows = text.Length == 0
+            ? _apps
+            : _apps.Where(a => a.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+                            || a.Publisher.Contains(text, StringComparison.CurrentCultureIgnoreCase)).ToList();
+
+        AppList.ItemsSource = rows;
+        AppCountText.Text = string.Format(Localization.T("Un_Count"), rows.Count);
+
+        AppStatusText.Text = rows.Count == 0 ? Localization.T("Un_Empty") : "";
+        AppStatusText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnUninstallClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: InstalledApp app }) return;
+
+        var error = InstalledApps.LaunchUninstall(app);
+        if (error is null) return;
+
+        App.DevLog($"cleanup uninstall: '{app.Name}' could not start — {error}");
+        AppStatusText.Text = string.Format(Localization.T("Un_Failed"), error);
+        AppStatusText.Visibility = Visibility.Visible;
+    }
+
+    private async void OnForceClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: InstalledApp app }) return;
+
+        if (!await ConfirmForceAsync(app)) return;
+
+        AppStatusText.Text = Localization.T("Un_Scanning");
+        AppStatusText.Visibility = Visibility.Visible;
+
+        var error = await Task.Run(() => InstalledApps.ForceRemove(app));
+
+        if (error is not null)
+        {
+            App.DevLog($"cleanup uninstall: force '{app.Name}' failed — {error}");
+            AppStatusText.Text = string.Format(Localization.T("Un_Failed"), error);
+            AppStatusText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        App.DevLog($"cleanup uninstall: force-removed '{app.Name}'");
+        await LoadAppsAsync();
+        AppStatusText.Text = string.Format(Localization.T("Un_Done"), app.Name);
+        AppStatusText.Visibility = Visibility.Visible;
+    }
+
+    private async Task<bool> ConfirmForceAsync(InstalledApp app)
+    {
+        var body = string.Format(Localization.T("Un_ForceConfirm"), app.Name);
+        if (app.InstallLocation.Length > 0)
+        {
+            body += "\n\n" + app.InstallLocation;
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = Localization.T("Un_Force"),
+            Content = new TextBlock
+            {
+                Text = body,
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 13,
+                IsTextSelectionEnabled = true,
+            },
+            PrimaryButtonText = Localization.T("Un_Force"),
+            CloseButtonText = Localization.T("Action_Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        ShellTheme.ApplyTo(dialog);
+
+        try
+        {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

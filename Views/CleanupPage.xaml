@@ -272,6 +272,94 @@
                     </Grid>
                 </Border>
 
+                <!-- ============ software uninstall ============ -->
+                <!-- The other half of making room: installed programs come from
+                     the same Add/Remove Programs list the developer page used,
+                     but they belong here next to the files and caches that are
+                     being cleared. Vendor uninstaller and forced removal stay
+                     two separate, clearly labelled buttons. -->
+                <TextBlock Text="{Binding Strings.Tool_UninstallTitle}"
+                           Style="{ThemeResource CardHeaderText}" Margin="0,22,0,0"/>
+                <TextBlock Text="{Binding Strings.Tool_UninstallDesc}"
+                           Style="{ThemeResource NotiMetaText}"
+                           Foreground="{ThemeResource Muted}"
+                           TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                <Grid ColumnSpacing="10" Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="AppSearchBox"
+                             PlaceholderText="{Binding Strings.Un_Search}"
+                             TextChanged="OnAppSearchChanged"
+                             FontSize="12" MinHeight="30" Padding="9,4"
+                             AutomationProperties.Name="cleanup-uninstall-search"/>
+                    <TextBlock x:Name="AppCountText" Grid.Column="1"
+                               Style="{ThemeResource TableCellText}"
+                               Foreground="{ThemeResource Muted}"
+                               VerticalAlignment="Center"/>
+                </Grid>
+
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,12,0,0">
+                    <Grid>
+                        <ListView x:Name="AppList" SelectionMode="None" MaxHeight="360"
+                                  Padding="0,4,0,8"
+                                  AutomationProperties.Name="cleanup-uninstall-list">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="Padding" Value="18,2,18,2"/>
+                                    <Setter Property="MinHeight" Value="0"/>
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Padding="0,8,0,8" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}"
+                                                       Style="{ThemeResource RowTitleText}"
+                                                       TextWrapping="NoWrap"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Subtitle}"
+                                                       Style="{ThemeResource TableCellText}"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource Muted}"
+                                                       TextWrapping="NoWrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding SizeLabel}"
+                                                   Style="{ThemeResource TableCellText}"
+                                                   Foreground="{ThemeResource Muted}"
+                                                   VerticalAlignment="Center"/>
+                                        <Button Grid.Column="2" Click="OnUninstallClick"
+                                                Content="{Binding Strings.Un_Normal}"
+                                                Padding="11,2" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="3" Click="OnForceClick"
+                                                Content="{Binding Strings.Un_Force}"
+                                                Padding="11,2" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <TextBlock x:Name="AppStatusText"
+                                   Text="{Binding Strings.Un_Scanning}"
+                                   Style="{ThemeResource TableCellText}"
+                                   Foreground="{ThemeResource Muted}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center"
+                                   IsHitTestVisible="False"/>
+                    </Grid>
+                </Border>
+
             </StackPanel>
         </ScrollViewer>
 

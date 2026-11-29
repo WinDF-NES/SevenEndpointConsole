@@ -368,12 +368,15 @@ public sealed partial class AboutPage : Page
 
         var (status, version) = await UpdateService.CheckAsync(AppSettings.Channel);
 
-        UpdateStatusText.Text = status switch
+        // A mirror winning the race leaves its host name behind; append it so
+        // the status line shows which route actually served the check.
+        var route = UpdateService.LastSource is { } src ? $" · {src}" : "";
+        UpdateStatusText.Text = (status switch
         {
             UpdateStatus.Latest => Localization.T("About_UpdateLatest"),
             UpdateStatus.Available => $"{Localization.T("About_UpdateFound")}  v{version}",
             _ => Localization.T("About_UpdateFail"),
-        };
+        }) + route;
         if (status == UpdateStatus.Available)
         {
             UpdateStatusText.Foreground = Palette.Brush("Accent");

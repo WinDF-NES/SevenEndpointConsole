@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SevenEndpoint.Console.Services;
@@ -29,82 +31,154 @@ public enum UpdateChannel
 }
 
 /// <summary>
-/// Checks the selected release channel for a newer build. The channel is GitHub
-/// Releases for now. A dedicated manifest endpoint can replace the URL without
-/// touching callers.
+/// Checks the selected release channel for a newer build. The release list is
+/// raced across several sources at once — the official GitHub API plus
+/// community mirrors that forward api.github.com — and the fastest source that
+/// returns a valid list wins, so the check is as quick as the best route the
+/// network can offer and still works when GitHub itself is throttled.
+/// A dedicated manifest endpoint can replace the URL table without touching
+/// callers.
 /// </summary>
 public static class UpdateService
 {
+    /// <summary>
+    /// Official API endpoint (also used by the check when no mirror wins).
+    /// </summary>
     public const string ChannelUrl =
         "https://api.github.com/repos/WinDF-NES/SevenEndpointConsole/releases";
 
+    /// <summary>
+    /// Metadata sources raced in parallel. Entries after the first are
+    /// community mirrors proven to forward api.github.com release JSON
+    /// verbatim; they carry the check when GitHub is slow or blocked.
+    /// </summary>
+    private static readonly (string Name, string Url)[] Sources =
+    {
+        ("api.github.com", ChannelUrl),
+        ("gh-proxy.com", "https://gh-proxy.com/https://api.github.com/repos/WinDF-NES/SevenEndpointConsole/releases"),
+        ("gh.qninq.cn", "https://gh.qninq.cn/https://api.github.com/repos/WinDF-NES/SevenEndpointConsole/releases"),
+    };
+
+    /// <summary>
+    /// Mirror host that won the last race, or null when the official API won
+    /// (or nothing has been checked yet). Diagnostic only — the About page
+    /// appends it to the status line so the winning route is visible.
+    /// </summary>
+    public static string? LastSource { get; private set; }
+
+    /// <summary>Shared race budget across every source.</summary>
+    private static readonly TimeSpan RaceBudget = TimeSpan.FromSeconds(6);
+
     public static async Task<(UpdateStatus Status, string? Version)> CheckAsync(UpdateChannel channel)
     {
-        try
+        LastSource = null;
+        using var cts = new CancellationTokenSource(RaceBudget);
+
+        // Every source runs at once; the first one that produces a parseable
+        // release list wins the race and the rest are cancelled mid-flight.
+        var winner = new TaskCompletionSource<(string Name, List<(string Tag, bool Prerelease)> Releases)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var racers = Sources.Select(source => Task.Run(async () =>
         {
-            using var http = new HttpClient();
-            http.Timeout = TimeSpan.FromSeconds(6);
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("SevenEndpoint-Console");
-            http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-
-            using var response = await http.GetAsync($"{ChannelUrl}?per_page=20");
-            if (!response.IsSuccessStatusCode)
+            try
             {
-                return (UpdateStatus.Unreachable, null);
-            }
-
-            var json = await response.Content.ReadAsStringAsync();
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Array)
-            {
-                return (UpdateStatus.Unreachable, null);
-            }
-
-            // The API returns releases newest-first; drafts are never included.
-            var releases = new List<(string Tag, bool Prerelease)>();
-            foreach (var el in doc.RootElement.EnumerateArray())
-            {
-                var tag = el.TryGetProperty("tag_name", out var value) ? value.GetString() : null;
-                if (string.IsNullOrWhiteSpace(tag))
+                var releases = await FetchReleasesAsync(source.Url, cts.Token).ConfigureAwait(false);
+                if (releases is not null &&
+                    winner.TrySetResult((source.Name, releases)))
                 {
-                    continue;
+                    // Only the winning source leaves a name behind; mirrors
+                    // mark themselves, the official API stays anonymous.
+                    LastSource = source.Name == Sources[0].Name ? null : source.Name;
+                    await cts.CancelAsync().ConfigureAwait(false);
                 }
-
-                var pre = el.TryGetProperty("prerelease", out var preVal)
-                          && preVal.ValueKind == JsonValueKind.True;
-                releases.Add((tag, pre));
             }
-
-            string? tag2 = channel switch
+            catch
             {
-                // newest prerelease; without any, degrade to stable rather than
-                // dead-ending the button on a repo that has no previews yet
-                UpdateChannel.Preview => releases.Find(r => r.Prerelease).Tag
-                                         ?? releases.Find(r => !r.Prerelease).Tag,
-                // newest of anything, preferring tags that self-identify as "exp"
-                UpdateChannel.Experimental => releases.Find(r =>
-                                                  r.Tag.Contains("exp", StringComparison.OrdinalIgnoreCase)).Tag
-                                              ?? (releases.Count > 0 ? releases[0].Tag : null),
-                // General Availability: stable builds only
-                _ => releases.Find(r => !r.Prerelease).Tag,
-            };
-
-            if (string.IsNullOrWhiteSpace(tag2))
-            {
-                return (UpdateStatus.Unreachable, null);
+                // this source lost the race: network error, bad payload or
+                // cancelled after someone else won
             }
+        }));
 
-            var version = tag2.TrimStart('v', 'V');
-            return Compare(version, AppInfo.Version) > 0
-                ? (UpdateStatus.Available, version)
-                : (UpdateStatus.Latest, null);
-        }
-        catch
+        _ = Task.WhenAll(racers); // every racer catches its own failures
+
+        // Either a winner emerges or every source has failed; the shared
+        // token also aborts the whole race at the budget.
+        var done = await Task.WhenAny(winner.Task, Task.WhenAll(racers)).ConfigureAwait(false);
+        if (done != winner.Task || !winner.Task.IsCompletedSuccessfully)
         {
-            // offline, DNS failure, 404, bad JSON — all read as "cannot check",
-            // never as "you are up to date".
             return (UpdateStatus.Unreachable, null);
         }
+
+        var releases = winner.Task.Result.Releases;
+        string? tag2 = channel switch
+        {
+            // newest prerelease; without any, degrade to stable rather than
+            // dead-ending the button on a repo that has no previews yet
+            UpdateChannel.Preview => releases.Find(r => r.Prerelease).Tag
+                                     ?? releases.Find(r => !r.Prerelease).Tag,
+            // newest of anything, preferring tags that self-identify as "exp"
+            UpdateChannel.Experimental => releases.Find(r =>
+                                              r.Tag.Contains("exp", StringComparison.OrdinalIgnoreCase)).Tag
+                                          ?? (releases.Count > 0 ? releases[0].Tag : null),
+            // General Availability: stable builds only
+            _ => releases.Find(r => !r.Prerelease).Tag,
+        };
+
+        if (string.IsNullOrWhiteSpace(tag2))
+        {
+            return (UpdateStatus.Unreachable, null);
+        }
+
+        var version = tag2.TrimStart('v', 'V');
+        return Compare(version, AppInfo.Version) > 0
+            ? (UpdateStatus.Available, version)
+            : (UpdateStatus.Latest, null);
+    }
+
+    /// <summary>
+    /// Fetches and parses the release list from one source. Returns null on
+    /// anything that is not a genuine GitHub release array — mirrors are
+    /// community infrastructure, so a wrong-content answer must never win.
+    /// </summary>
+    private static async Task<List<(string Tag, bool Prerelease)>?> FetchReleasesAsync(
+        string url, CancellationToken token)
+    {
+        using var http = new HttpClient();
+        // the shared race token is the real deadline; per-client timeout off
+        http.Timeout = Timeout.InfiniteTimeSpan;
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("SevenEndpoint-Console");
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+
+        using var response = await http.GetAsync($"{url}?per_page=20", token).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        var json = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array || !doc.RootElement.EnumerateArray().Any())
+        {
+            return null;
+        }
+
+        // The API returns releases newest-first; drafts are never included.
+        var releases = new List<(string Tag, bool Prerelease)>();
+        foreach (var el in doc.RootElement.EnumerateArray())
+        {
+            var tag = el.TryGetProperty("tag_name", out var value) ? value.GetString() : null;
+            if (string.IsNullOrWhiteSpace(tag))
+            {
+                continue;
+            }
+
+            var pre = el.TryGetProperty("prerelease", out var preVal)
+                      && preVal.ValueKind == JsonValueKind.True;
+            releases.Add((tag, pre));
+        }
+
+        return releases.Count > 0 ? releases : null;
     }
 
     private static int Compare(string? left, string? right)

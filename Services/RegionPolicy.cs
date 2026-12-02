@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -92,6 +92,24 @@ public static class RegionPolicy
         ["SD"] = NetworkOnly(),
         ["NI"] = NetworkOnly(),
         ["ZW"] = NetworkOnly(),
+        ["LA"] = NetworkOnly(),
+        ["MN"] = NetworkOnly(),
+        ["TZ"] = NetworkOnly(),
+        ["UG"] = NetworkOnly(),
+        ["ZM"] = NetworkOnly(),
+        ["IQ"] = Blocked(),
+        ["LY"] = Blocked(),
+        ["YE"] = Blocked(),
+
+        // --- cloud verdicts off, but update checks still available ---
+        ["TR"] = CloudOnly(),
+        ["ID"] = CloudOnly(),
+        ["VN"] = CloudOnly(),
+
+        // --- local use allowed, developer surface withheld ---
+        ["PK"] = DeveloperOff(),
+        ["NG"] = DeveloperOff(),
+        ["BD"] = DeveloperOff(),
     };
 
     private static Capability[] Blocked() => new[]
@@ -107,6 +125,18 @@ public static class RegionPolicy
     {
         Capability.UpdateCheck,
         Capability.CloudScan,
+        Capability.DiagnosticsUpload,
+    };
+
+    private static Capability[] CloudOnly() => new[]
+    {
+        Capability.CloudScan,
+        Capability.DiagnosticsUpload,
+    };
+
+    private static Capability[] DeveloperOff() => new[]
+    {
+        Capability.DeveloperOptions,
         Capability.DiagnosticsUpload,
     };
 

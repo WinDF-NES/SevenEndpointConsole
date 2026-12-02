@@ -235,6 +235,7 @@ public sealed partial class SettingsPage : Page
             }
 
             onPicked?.Invoke();
+            _ = MainWindow.Shell?.ShowRestartNoticeAsync();
         };
 
         return box;
@@ -561,6 +562,7 @@ public sealed partial class SettingsPage : Page
         // Fires Localization.Changed, which makes MainWindow rebuild this page —
         // and rewrites the Explorer entry, whose label is the menu's language.
         Localization.SetLanguage(id);
+        _ = MainWindow.Shell?.ShowRestartNoticeAsync();
     }
 
     private void OnThemePicked(int index)

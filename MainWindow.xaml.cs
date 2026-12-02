@@ -109,6 +109,18 @@ public sealed partial class MainWindow : Window
             Vm.SimulatePhase(sim);
         }
 
+        // Regression hook for the language/region restart notice.
+        if (System.Environment.GetCommandLineArgs().Any(
+                a => string.Equals(a, "--test-restart-notice", StringComparison.OrdinalIgnoreCase)))
+        {
+            void OnLoadedOnce(object sender, RoutedEventArgs e)
+            {
+                RootGrid.Loaded -= OnLoadedOnce;
+                _ = ShowRestartNoticeAsync();
+            }
+            RootGrid.Loaded += OnLoadedOnce;
+        }
+
         // Behaviour-consent engine: watchers raise requests on worker threads;
         // the dialog (and every Window) must be created on the UI thread, so
         // the event is marshalled through the dispatcher before queueing.
@@ -944,6 +956,25 @@ public sealed partial class MainWindow : Window
 
     private bool _themeSwitching;
     private ThemeMode? _queuedTheme;
+
+    /// <summary>Language and region changes are written immediately, but
+    /// cached pages and native popups keep their old resources until the next
+    /// process start. Offer the restart from the shell so the dialog survives
+    /// the settings page being rebuilt by Localization.Changed.</summary>
+    public async System.Threading.Tasks.Task ShowRestartNoticeAsync()
+    {
+        var dialog = new ContentDialog
+        {
+            Title = Services.Localization.T("Restart_Title"),
+            Content = Services.Localization.T("Restart_Message"),
+            PrimaryButtonText = Services.Localization.T("Restart_Now"),
+            CloseButtonText = Services.Localization.T("Restart_Later"),
+            XamlRoot = RootGrid.XamlRoot,
+            RequestedTheme = ShellTheme.Resolve(AppSettings.Theme),
+        };
+        var result = await dialog.ShowAsync();
+        if (result == ContentDialogResult.Primary) App.Restart();
+    }
 
     /// <summary>Applies the saved / chosen light-dark mode to the whole shell.
     /// Once the window is up, the palette swap is hidden behind a short

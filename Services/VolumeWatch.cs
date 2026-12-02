@@ -59,12 +59,24 @@ public static class VolumeWatch
 
         _ = Task.Run(async () =>
         {
-            await Task.Delay(MountDelay);
-            var snapshot = Snapshot();
-            var added = snapshot.Where(d => !_seen.Contains(d)).ToList();
-            _seen = snapshot;
-            _pending = false;
-            DevicePopupHost.Post(() => Show(added));
+            try
+            {
+                await Task.Delay(MountDelay);
+                var snapshot = Snapshot();
+                var added = snapshot.Where(d => !_seen.Contains(d)).ToList();
+                _seen = snapshot;
+                DevicePopupHost.Post(() => Show(added));
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("volume: mount snapshot failed — " + ex.Message);
+            }
+            finally
+            {
+                // Without this, one failed snapshot leaves _pending true and
+                // every later plug-in is silently ignored for the session.
+                _pending = false;
+            }
         });
     }
 

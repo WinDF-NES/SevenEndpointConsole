@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.UI;
@@ -103,7 +103,11 @@ public sealed partial class TrayMenuWindow : Window
 
         // No chrome at all: this window is a floating card, not a window.
         ExtendsContentIntoTitleBar = true;
-        SystemBackdrop = null;
+        // Material follows the saved backdrop choice (Mica / Mica Alt /
+        // Acrylic / Solid) via the shared helper. ShowMenu paints an opaque
+        // fill only when no material applies, so the card never sits on bare
+        // desktop pixels.
+        ShellMaterial.TryApply(this);
         var presenter = AppWindow.Presenter as Microsoft.UI.Windowing.OverlappedPresenter;
         if (presenter is not null)
         {
@@ -310,21 +314,35 @@ public sealed partial class TrayMenuWindow : Window
             _ => ElementTheme.Default,
         };
 
-        // Paint the window opaque first: the card is a translucent layer and this
-        // window carries no backdrop, so without it the card blends with the
-        // unpainted window behind it and goes grey even in light mode.
+        // With a live material the window background stays transparent and the
+        // translucent card sits on the material. Without one, paint opaque:
+        // the card is a translucent layer and would otherwise blend with the
+        // unpainted window behind it and go grey even in light mode.
         var dark = AppSettings.Theme == ThemeMode.Dark ||
                    (AppSettings.Theme == ThemeMode.Follow &&
                     Microsoft.UI.Xaml.Application.Current.RequestedTheme == ApplicationTheme.Dark);
-        var fill = OpaqueMenuFill(dark);
+        Brush fill;
+        if (SystemBackdrop is not null)
+        {
+            fill = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        }
+        else
+        {
+            fill = OpaqueMenuFill(dark);
+        }
         Root.Background = fill;
 
-        // Belt and braces: also ask DWM to paint its frame in the card's colour.
-        // On builds that support it the edge is gone without touching the window
-        // styles; on ones that do not, the call is simply ignored.
-        var frame = fill.Color;
-        var colour = frame.R | (frame.G << 8) | (frame.B << 16);   // COLORREF
-        DwmSetWindowAttribute(_hwnd, DWMWA_BORDER_COLOR, ref colour, sizeof(int));
+        // Belt and braces: also ask DWM to paint its frame in the card's colour
+        // (solid path only — a transparent fill over a material would paint a
+        // black rim). On builds that support it the edge is gone without
+        // touching the window styles; on ones that do not, the call is simply
+        // ignored.
+        if (fill is SolidColorBrush scb && scb.Color.A > 0)
+        {
+            var frame = scb.Color;
+            var colour = frame.R | (frame.G << 8) | (frame.B << 16);   // COLORREF
+            DwmSetWindowAttribute(_hwnd, DWMWA_BORDER_COLOR, ref colour, sizeof(int));
+        }
 
         _scale = DpiScale();
         _widthPx = (int)Math.Round(MenuWidth * _scale);
@@ -380,7 +398,8 @@ public sealed partial class TrayMenuWindow : Window
         // Measure runs before their templates exist. Deliberately not on
         // LayoutUpdated: measuring there starts a layout cycle.
         Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().TryEnqueue(
-            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FitToContent);
+            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+            () => UiSafe.Run("TrayMenuWindow:400", FitToContent));
 
         // Flyout entrance: fade in while sliding up out of the tray and popping
         // to full size, the way the shell's own menus arrive. The window is

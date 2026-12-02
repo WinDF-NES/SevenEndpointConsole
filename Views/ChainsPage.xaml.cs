@@ -21,7 +21,11 @@ public sealed partial class ChainsPage : Page
 
     private void UpdateEmpty()
     {
-        ChainEmpty.Visibility = _vm.Chains.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var empty = _vm.Chains.Count == 0;
+        ChainEmpty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        // With no rows the tall centred empty state would overlap the header,
+        // so the header only shows once there is something to list.
+        ChainHeader.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // The row template is a plain Grid, so the hover fill is toggled here instead of

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.UI.Dispatching;
@@ -139,6 +139,8 @@ public static class AccentPalette
         timer.Interval = TimeSpan.FromMilliseconds(16);
         timer.Tick += (s, e) =>
         {
+            try
+            {
             // Cubic ease-out: fast at first, settling gently on the target.
             double t = Math.Min(1.0, watch.Elapsed.TotalMilliseconds / Duration.TotalMilliseconds);
             double k = 1 - Math.Pow(1 - t, 3);
@@ -155,6 +157,13 @@ public static class AccentPalette
             {
                 _transition = null;
                 timer.Stop();
+            }
+            }
+            catch (Exception ex)
+            {
+                _transition = null;
+                timer.Stop();
+                App.DevLog("accent transition tick: " + ex.Message);
             }
         };
         _transition = timer;
@@ -236,7 +245,8 @@ public static class AccentPalette
         timer.Interval = TimeSpan.FromMilliseconds(33);
         timer.Tick += (s, e) =>
         {
-            _hue = (_hue + watch.Elapsed.TotalSeconds * degreesPerSecond) % 360;
+try
+            {            _hue = (_hue + watch.Elapsed.TotalSeconds * degreesPerSecond) % 360;
             watch.Restart();
             PaintRainbow();
             if (++tick % 30 == 0)
@@ -252,6 +262,13 @@ public static class AccentPalette
                     hex = $"#{b.Color.R:X2}{b.Color.G:X2}{b.Color.B:X2}";
                 }
                 App.DevLog($"rainbow tick {tick} hue={_hue:0} accent={hex}");
+            }}
+            catch (Exception ex)
+            {
+                timer.Stop();
+                _rainbow = null;
+                AppSettings.SetAccentRainbow(false);
+                App.DevLog("rainbow tick stopped: " + ex.Message);
             }
         };
         _rainbow = timer;

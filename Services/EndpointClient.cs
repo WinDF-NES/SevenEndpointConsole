@@ -35,6 +35,14 @@ public sealed class EndpointClient : IDisposable
     /// loop does not pay for ten failed requests every 1.5 seconds.
     /// </para>
     /// </summary>
+    /// <summary>Shared probe client. Discovery can run every ten seconds for
+    /// the lifetime of the process; a fresh HttpClient per sweep burned a
+    /// connection pool (and its sockets) each time for no benefit.</summary>
+    private static readonly HttpClient ProbeHttp = new()
+    {
+        Timeout = TimeSpan.FromMilliseconds(900),
+    };
+
     public static async Task<string?> DiscoverAsync(string? preferred = null)
     {
         var candidates = new List<string>();
@@ -43,13 +51,11 @@ public sealed class EndpointClient : IDisposable
         // The legacy port, in case an older engine build is still around.
         candidates.Add("http://127.0.0.1:8787");
 
-        using var probe = new HttpClient { Timeout = TimeSpan.FromMilliseconds(900) };
-
         foreach (var url in candidates)
         {
             try
             {
-                using var resp = await probe.GetAsync(url + "/api/state");
+                using var resp = await ProbeHttp.GetAsync(url + "/api/state");
                 if (!resp.IsSuccessStatusCode) continue;
 
                 await using var stream = await resp.Content.ReadAsStreamAsync();

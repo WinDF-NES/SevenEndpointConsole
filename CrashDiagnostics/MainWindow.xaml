@@ -30,63 +30,94 @@
                       SelectionChanged="OnLanguageChanged"/>
         </Grid>
 
-        <!-- Body: headline + description + crash log pointer + actions -->
-        <StackPanel Grid.Row="1"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Center"
-                    MaxWidth="560"
-                    Spacing="0">
-            <FontIcon Glyph="&#xE783;"
-                      FontSize="44"
-                      Margin="0,0,0,10"
-                      Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                      HorizontalAlignment="Center"/>
-            <TextBlock x:Name="TitleText"
-                       Text="App Crash!"
-                       FontSize="30"
-                       FontWeight="SemiBold"
-                       HorizontalAlignment="Center"/>
-            <TextBlock x:Name="DescText"
-                       FontSize="14"
-                       TextWrapping="Wrap"
-                       TextAlignment="Center"
-                       Margin="0,10,0,0"
-                       HorizontalAlignment="Center"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            <TextBlock x:Name="DetailLabel"
-                       FontSize="12"
-                       TextWrapping="Wrap"
-                       TextAlignment="Center"
-                       Margin="0,18,0,2"
-                       HorizontalAlignment="Center"
-                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-            <TextBlock x:Name="DetailPath"
-                       FontSize="12"
-                       IsTextSelectionEnabled="True"
-                       TextWrapping="Wrap"
-                       TextAlignment="Center"
-                       HorizontalAlignment="Center"
-                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+        <!-- Body: one centred column — verdict, details, actions, status.
+             Fixed widths keep the three actions aligned at any DPI. -->
+        <Grid Grid.Row="1" MaxWidth="560" HorizontalAlignment="Center"
+              VerticalAlignment="Center">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-            <StackPanel Orientation="Horizontal"
-                        Spacing="12"
-                        HorizontalAlignment="Center"
-                        Margin="0,30,0,0">
-                <Button x:Name="RestoreButton" Click="OnRestoreClick" MinWidth="170"/>
-                <Button x:Name="RepairButton" Click="OnRepairClick" MinWidth="150"/>
-                <Button x:Name="RestartButton" Click="OnRestartClick" MinWidth="120"
-                        Style="{ThemeResource AccentButtonStyle}"/>
+            <!-- verdict -->
+            <StackPanel Grid.Row="0" HorizontalAlignment="Center">
+                <FontIcon Glyph="&#xE783;"
+                          FontSize="44"
+                          Margin="0,0,0,10"
+                          Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                          HorizontalAlignment="Center"/>
+                <TextBlock x:Name="TitleText"
+                           Text="App Crash!"
+                           FontSize="30"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"/>
+                <TextBlock x:Name="DescText"
+                           FontSize="14"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Margin="0,10,0,0"
+                           HorizontalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
 
-            <TextBlock x:Name="StatusText"
-                       FontSize="13"
-                       TextWrapping="Wrap"
-                       TextAlignment="Center"
-                       Margin="0,18,0,0"
-                       HorizontalAlignment="Center"
-                       Visibility="Collapsed"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-        </StackPanel>
+            <!-- technical details: a quiet card, path + open button -->
+            <Border x:Name="DetailCard" Grid.Row="1" Margin="0,18,0,0" Padding="14,12"
+                    CornerRadius="8" Visibility="Collapsed"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock x:Name="DetailLabel"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <TextBlock x:Name="DetailPath"
+                                   FontSize="12"
+                                   IsTextSelectionEnabled="True"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                    <HyperlinkButton x:Name="OpenLogButton" Grid.Column="1"
+                                     Margin="12,0,0,0" VerticalAlignment="Center"
+                                     Click="OnOpenLogClick"
+                                     AutomationProperties.Name="diag-open-log"/>
+                </Grid>
+            </Border>
+
+            <!-- actions: equal thirds, no fixed-width drift -->
+            <Grid Grid.Row="2" Margin="0,20,0,0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="RestoreButton" Grid.Column="0"
+                        Click="OnRestoreClick" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="diag-restore"/>
+                <Button x:Name="RepairButton" Grid.Column="1"
+                        Click="OnRepairClick" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="diag-repair"/>
+                <Button x:Name="RestartButton" Grid.Column="2"
+                        Click="OnRestartClick" HorizontalAlignment="Stretch"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        AutomationProperties.Name="diag-restart"/>
+            </Grid>
+
+            <!-- native status bar replaces the old bare text line -->
+            <InfoBar x:Name="StatusInfo" Grid.Row="3"
+                     Margin="0,14,0,0"
+                     IsOpen="False" IsClosable="False"
+                     HorizontalAlignment="Stretch"
+                     Severity="Informational"/>
+        </Grid>
 
         <!-- Footer: the little diagnostic-mode caption -->
         <TextBlock x:Name="FooterText"

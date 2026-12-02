@@ -120,18 +120,10 @@ public sealed class DevicePopupWindow : Window
 
         // Native material under every card this window will ever show. Pooled
         // windows are created once, so the backdrop is assigned exactly here,
-        // before the first Configure().
-        try
-        {
-            if (Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported())
-            {
-                SystemBackdrop = new Microsoft.UI.Xaml.Media.DesktopAcrylicBackdrop();
-            }
-        }
-        catch
-        {
-            // the card tint falls back to the opaque Theme.xaml surface
-        }
+        // before the first Configure(). Follows the saved backdrop choice and
+        // the OS transparency switch; the card tint falls back to the opaque
+        // Theme.xaml surface when no material applies.
+        ShellMaterial.TryApply(this);
 
         _scale = GetDpiForWindow(_hwnd) / 96.0;
         _appWindow.Resize(new SizeInt32(WidthPx(), HeightPx()));

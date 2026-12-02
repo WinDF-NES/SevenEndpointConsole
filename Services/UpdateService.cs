@@ -41,6 +41,21 @@ public enum UpdateChannel
 /// </summary>
 public static class UpdateService
 {
+    /// <summary>One client for every mirror in the race. Creating a fresh
+    /// HttpClient per source leaves sockets in TIME_WAIT and eventually starves
+    /// the port pool after enough update checks in one session.</summary>
+    private static readonly HttpClient SharedHttp = CreateHttp();
+
+    private static HttpClient CreateHttp()
+    {
+        var http = new HttpClient();
+        // The shared race token is the real deadline; per-client timeout off.
+        http.Timeout = Timeout.InfiniteTimeSpan;
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("SevenEndpoint-Console");
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return http;
+    }
+
     /// <summary>
     /// Official API endpoint (also used by the check when no mirror wins).
     /// </summary>
@@ -172,13 +187,7 @@ public static class UpdateService
     private static async Task<List<(string Tag, bool Prerelease)>?> FetchReleasesAsync(
         string url, CancellationToken token)
     {
-        using var http = new HttpClient();
-        // the shared race token is the real deadline; per-client timeout off
-        http.Timeout = Timeout.InfiniteTimeSpan;
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("SevenEndpoint-Console");
-        http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-
-        using var response = await http.GetAsync($"{url}?per_page=20", token).ConfigureAwait(false);
+        using var response = await SharedHttp.GetAsync($"{url}?per_page=20", token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             return null;

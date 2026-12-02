@@ -103,6 +103,21 @@ public sealed partial class AuthWindow : Window
         _resetStandalone = resetOnly;
 
         Title = "SevenEndpoint";
+
+        // The whole window hangs off one root: stamping the theme here makes
+        // every ThemeResource brush in both pages — verify and reset — follow
+        // the saved shell theme instead of the OS. Without it, an OS dark and
+        // shell light gave a dark acrylic fill under light text.
+        Root.RequestedTheme = ShellTheme.Resolve(AppSettings.Theme);
+
+        // Material follows the saved backdrop choice like every other window.
+        // The XAML root paints the in-app acrylic brush; with a live system
+        // backdrop underneath that double layer reads muddy, so drop the brush
+        // and let the material carry the surface. Solid mode keeps the brush.
+        if (ShellMaterial.TryApply(this))
+        {
+            Root.Background = null;
+        }
         TitleText.Text = AuthStrings.T("AuthVerifyTitle");
         SubText.Text = AuthStrings.T("AuthWindowHint");
         CancelButton.Content = Localization.T("Action_Cancel");

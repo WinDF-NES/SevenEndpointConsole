@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -230,10 +230,10 @@ public static class DeviceWatcher
             var ui = DevicePopupHost.Ui;
             if (ui is null) return;
             ui.TryEnqueue(() =>
-            {
+            UiSafe.Run("DeviceWatcher.cs:232", () => {
                 if (arrival) HandlePath(path, device);
                 else HandleRemoval(path, device);
-            });
+            }));
         });
     }
 
@@ -389,7 +389,7 @@ public static class DeviceWatcher
             var ui = DevicePopupHost.Ui;
             if (ui is null) return;
             ui.TryEnqueue(() =>
-            {
+            UiSafe.Run("DeviceWatcher.cs:391", () => {
                 var filled = 0;
                 foreach (var entry in found)
                 {
@@ -410,7 +410,7 @@ public static class DeviceWatcher
                 {
                     App.DevLog($"device: warmed {sample.Value.Kind} '{sample.Value.Name}'");
                 }
-            });
+            }));
         });
     }
 

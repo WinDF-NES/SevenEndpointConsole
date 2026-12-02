@@ -16,3 +16,7 @@ recovery-key-backup/
 *.user
 *.suo
 *.log
+
+# local scratch files from UI probes
+_patch_*.py
+_pub_*/

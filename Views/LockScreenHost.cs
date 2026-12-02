@@ -94,17 +94,28 @@ public static class LockScreenHost
                 }
                 // The screen is only as unescapable as the shortcuts around it:
                 // Win, Alt+Tab, Alt+F4, Task Manager via Ctrl+Esc all die here.
-                KeyboardBlock.Start();
+                // Each piece honours its settings rule so an owner who wants a
+                // lighter lock can shed exactly one layer.
+                if (AppSettings.Flag("rule_keyboard", true))
+                {
+                    KeyboardBlock.Start();
+                }
                 // Everything else too. "Every key except the escape hatches" is
                 // still a keyboard that does things; a disabled PC types nowhere.
                 // The verification window re-opens the gate for itself only.
                 KeyboardBlock.Hard = true;
                 // And the process itself: an unelevated Task Manager gets
                 // access denied instead of a kill button.
-                SelfProtection.Shield();
+                if (AppSettings.Flag("rule_selfprotect", true))
+                {
+                    SelfProtection.Shield();
+                }
                 // Policy hardening needs an elevated process; it engages when
                 // the console runs elevated and logs a miss otherwise.
-                LockHardening.Engage();
+                if (AppSettings.Flag("rule_lockharden", true))
+                {
+                    LockHardening.Engage();
+                }
                 // A window that was already pinned would float over the screen.
                 TopmostSanction.ClearOthers();
                 _sanctionTick = 0;

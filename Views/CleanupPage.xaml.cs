@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -74,7 +74,7 @@ public sealed partial class CleanupPage : Page
         try
         {
             var progress = new Progress<string>(key =>
-                DispatcherQueue.TryEnqueue(() => ProgressText.Text = Localization.T(key)));
+                DispatcherQueue.TryEnqueue(() => UiSafe.Run("CleanupPage.xaml.cs:77", () => ProgressText.Text = Localization.T(key))));
 
             var started = DateTime.UtcNow;
             var scan = await CleanupScanner.ScanAsync(_cts.Token, progress);
@@ -263,7 +263,6 @@ public sealed partial class CleanupPage : Page
             XamlRoot = XamlRoot,
         };
         ShellTheme.ApplyTo(dialog);
-
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
         {
             return;
@@ -277,7 +276,7 @@ public sealed partial class CleanupPage : Page
         try
         {
             var progress = new Progress<string>(key =>
-                DispatcherQueue.TryEnqueue(() => ProgressText.Text = Localization.T(key)));
+                DispatcherQueue.TryEnqueue(() => UiSafe.Run("CleanupPage.xaml.cs:279", () => ProgressText.Text = Localization.T(key))));
 
             var outcome = await CleanupScanner.CleanAsync(
                 _scan.Categories, _scan.BigFiles, _cts?.Token ?? CancellationToken.None, progress);
@@ -339,8 +338,28 @@ public sealed partial class CleanupPage : Page
         }
     }
 
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _appSearchDebounce;
+
     private void OnAppSearchChanged(object sender, TextChangedEventArgs e)
-        => ApplyAppFilter(AppSearchBox.Text);
+    {
+        // Debounce: one filter pass per typing pause, not per keystroke —
+        // every pass swaps ItemsSource and re-realizes the visible rows.
+        // Loading the list programmatically still filters immediately.
+        _appSearchDebounce ??= CreateDebounce(200, () => ApplyAppFilter(AppSearchBox.Text));
+        _appSearchDebounce.Stop();
+        _appSearchDebounce.Start();
+    }
+
+    /// <summary>One-shot dispatcher timer used as a type-ahead debounce.</summary>
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer CreateDebounce(
+        int ms, Action action)
+    {
+        var t = DispatcherQueue.CreateTimer();
+        t.Interval = TimeSpan.FromMilliseconds(ms);
+        t.IsRepeating = false;
+        t.Tick += (s, e) => action();
+        return t;
+    }
 
     private void ApplyAppFilter(string? query)
     {
@@ -370,7 +389,10 @@ public sealed partial class CleanupPage : Page
         AppStatusText.Visibility = Visibility.Visible;
     }
 
-    private async void OnForceClick(object sender, RoutedEventArgs e)
+    private void OnForceClick(object sender, RoutedEventArgs e)
+        => App.Guard("cleanup.force", () => ForceClickCore(sender));
+
+    private async Task ForceClickCore(object sender)
     {
         if (sender is not FrameworkElement { DataContext: InstalledApp app }) return;
 

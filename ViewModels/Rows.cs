@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
@@ -17,6 +18,10 @@ public static class Palette
 
     /// <summary>Whether the code-behind palette is currently resolving dark values.</summary>
     public static bool IsDarkNow => IsDark();
+
+    /// <summary>Dark-mode decision made once per repaint batch. UISettings is a
+    /// WinRT round trip; asking it per brush turned a theme flip into dozens.</summary>
+    private static bool? _darkOverride;
 
     private static bool IsDark()
     {
@@ -41,10 +46,17 @@ public static class Palette
     /// Theme.xaml is pulled in via MergedDictionaries, so its ThemeDictionaries
     /// are NOT visible on Application.Resources.ThemeDictionaries (that stays
     /// empty). Code-behind lookups have to go through the merged dictionary that
-    /// actually owns the palettes.
+    /// actually owns the palettes. Resolved once and cached — the merged
+    /// dictionary list never changes after App start.
     /// </summary>
+    private static ResourceDictionary? _paletteOwner;
+    private static bool _ownerResolved;
+
     public static ResourceDictionary? FindPaletteOwner()
     {
+        if (_ownerResolved) return _paletteOwner;
+        _ownerResolved = true;
+
         var merged = Application.Current?.Resources?.MergedDictionaries;
         if (merged is null)
         {
@@ -64,23 +76,82 @@ public static class Palette
             // key only it defines. Matching on "Light" alone picks the wrong one.
             if (light.ContainsKey("Bg"))
             {
-                return dict;
+                _paletteOwner = dict;
+                break;
             }
         }
 
-        return null;
+        return _paletteOwner;
     }
 
-    /// <summary>Fetches a brush defined in Theme/Theme.xaml (single source of truth).</summary>
-    public static Brush Brush(string key)
+    /// <summary>
+    /// Fetches a brush defined in Theme/Theme.xaml (single source of truth).
+    /// <para>
+    /// The returned brush is a SHARED, theme-tracking instance: when the shell
+    /// flips light/dark, <see cref="NotifyThemeChanged"/> re-pins its colour, so
+    /// every element holding it repaints without rebuilding. Handing out the raw
+    /// dictionary brush here was the root cause of "colours stuck in the old
+    /// theme" — a dictionary swap never mutates the object a page already
+    /// assigned. Nothing in the app mutates or compares these brushes, so sharing
+    /// is safe, and roughly a hundred call sites get correct theme behaviour
+    /// without touching them.
+    /// </para>
+    /// </summary>
+    public static Brush Brush(string key) => DynamicBrush(key);
+
+    private static Brush Fallback =>
+        new SolidColorBrush(Microsoft.UI.Colors.Magenta); // loud on purpose: never expected
+
+    /// <summary>
+    /// Brushes assigned from code do not follow a theme flip: a plain lookup
+    /// hands out the raw SolidColorBrush from one of the ThemeDictionaries, and
+    /// an element keeps that exact object after the dictionary in use changes.
+    /// A dynamic brush is a single shared instance per key whose Color is
+    /// re-pinned on <see cref="NotifyThemeChanged"/>. Sharing keeps lists cheap:
+    /// a hundred verdict rows hold one brush, not a hundred subscriptions.
+    /// </summary>
+    private static readonly Dictionary<string, SolidColorBrush> DynamicBrushes = new();
+
+    public static Brush DynamicBrush(string key)
+    {
+        lock (DynamicBrushes)
+        {
+            if (DynamicBrushes.TryGetValue(key, out var existing)) return existing;
+            var brush = new SolidColorBrush();
+            Repin(brush, key);
+            DynamicBrushes[key] = brush;
+            return brush;
+        }
+    }
+
+    /// <summary>Re-pins every dynamic brush after a light/dark change. Called
+    /// from the shell's theme hooks, on the UI thread.</summary>
+    public static void NotifyThemeChanged()
+    {
+        lock (DynamicBrushes)
+        {
+            // One dark-decision for the whole batch: the OS colour query is not
+            // free, and every brush in this pass must agree on the theme anyway.
+            _darkOverride = IsDark();
+            foreach (var pair in DynamicBrushes) Repin(pair.Value, pair.Key);
+            _darkOverride = null;
+        }
+    }
+
+    private static void Repin(SolidColorBrush brush, string key)
     {
         var owner = FindPaletteOwner();
+        var dark = _darkOverride ?? IsDark();
         if (owner?.ThemeDictionaries is { } themes &&
-            themes.TryGetValue(IsDark() ? "Dark" : "Light", out var dictObj) &&
+            themes.TryGetValue(dark ? "Dark" : "Light", out var dictObj) &&
             dictObj is ResourceDictionary dict &&
             dict.TryGetValue(key, out var v) && v is Brush b)
         {
-            return b;
+            if (b is SolidColorBrush s)
+            {
+                brush.Color = s.Color;
+                return;
+            }
         }
 
         // Anything defined outside the theme dictionaries (icons, fonts, styles).
@@ -88,14 +159,12 @@ public static class Palette
         // not the element's, so it is only safe as a last resort.
         if (Application.Current?.Resources.TryGetValue(key, out var flat) == true && flat is Brush fb)
         {
-            return fb;
+            if (fb is SolidColorBrush fs) brush.Color = fs.Color;
+            return;
         }
 
-        return Fallback;
+        brush.Color = Microsoft.UI.Colors.Magenta;
     }
-
-    private static Brush Fallback =>
-        new SolidColorBrush(Microsoft.UI.Colors.Magenta); // loud on purpose: never expected
 
     public static Geometry Geometry(string key)
     {
@@ -497,12 +566,14 @@ public sealed class CloudRecordRow
         _ => Localization.T("Cloud_Scanning"),
     };
 
+    // Dynamic: the record table is built once per page visit and must still
+    // repaint when the shell flips light/dark underneath it.
     public Brush VerdictBrush => Rec.Verdict switch
     {
-        "clean" => Palette.Brush("Ok"),
-        "malware" => Palette.Brush("Bad"),
-        "error" => Palette.Brush("Warn"),
-        _ => Palette.Brush("Muted"),
+        "clean" => Palette.DynamicBrush("Ok"),
+        "malware" => Palette.DynamicBrush("Bad"),
+        "error" => Palette.DynamicBrush("Warn"),
+        _ => Palette.DynamicBrush("Muted"),
     };
 
     public string ActionText => Rec.Action switch

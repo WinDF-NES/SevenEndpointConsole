@@ -35,15 +35,29 @@
         </Grid>
 
         <!-- ============ native NavigationView shell ============ -->
+        <!-- Collapse through IsPaneOpen (not PaneDisplayMode): the platform
+             animates the pane slide in/out on IsPaneOpen changes, whereas a
+             PaneDisplayMode switch snaps instantly. The built-in toggle button
+             drives it, so it sits at the top of the pane where it belongs —
+             never overlapping the win32 caption buttons on the title bar. -->
         <NavigationView x:Name="NavView" Grid.Row="1"
-                        PaneDisplayMode="Left"
+                        PaneDisplayMode="LeftCompact"
                         OpenPaneLength="218"
+                        IsPaneOpen="True"
+                        IsPaneToggleButtonVisible="True"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
                         IsTitleBarAutoPaddingEnabled="False"
-                        SelectionChanged="OnNavSelectionChanged">
+                        SelectionChanged="OnNavSelectionChanged"
+                        PaneOpened="OnPaneOpened"
+                        PaneClosed="OnPaneClosed">
 
             <NavigationView.MenuItems>
+                <!-- Monitoring group: what is happening right now. Everything
+                     an operator may *do* (scan, cleanup, permissions, boost)
+                     lives in Settings under "Security tools" — this rail stays
+                     a status surface instead of a launchpad. -->
+                <NavigationViewItemHeader x:Name="NavMonitorHeader" Content="{Binding Strings.Nav_GroupMonitor}"/>
                 <NavigationViewItem Content="{Binding Strings.Nav_Dashboard}" Tag="dash">
                     <NavigationViewItem.Icon>
                         <SymbolIcon Symbol="Home"/>
@@ -91,44 +105,52 @@
                         <SymbolIcon Symbol="Document"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <!-- Cloud scan (Beta): cloud glyph. -->
-                <NavigationViewItem Content="{Binding Strings.Nav_CloudScan}" Tag="cloud">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE753;"/>
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <!-- Storage cleanup: finds the big files, the system caches and
-                     the leftover junk on this machine and clears what the user
-                     ticks. The bin glyph (E74D) — the classic Windows delete
-                     can, the one thing the page is about. -->
-                <NavigationViewItem Content="{Binding Strings.Nav_Cleanup}" Tag="cleanup">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE74D;"/>
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
 
-                <!-- Boost: give the machine back the memory and the disk
-                     attention it is sitting on. The rocket is Microsoft's
-                     official Fluent System Icons "rocket_24_regular" stroke
-                     path — the same Fluent 2 design language Segoe Fluent
-                     Icons glyphs come from, so it lines up with the bin and
-                     the archive box beside it instead of looking like a
-                     solid outsider. SegoeIcons.ttf itself has no rocket
-                     (verified across the whole cmap, not just E700-EBFF),
-                     so the shipped path is embedded here as-is on its 24
-                     grid; code-behind only scales it into the 16 px slot. -->
-                <NavigationViewItem x:Name="NavBoostItem"
-                                    Content="{Binding Strings.Nav_Boost}" Tag="boost">
+                <!-- Security tools: a native collapsible group. The rail shows
+                     one "tools" row; tapping it expands the five action pages
+                     underneath. They stay one click away instead of being
+                     buried in Settings, and collapse back out of the way. -->
+                <NavigationViewItem x:Name="ToolsGroupItem"
+                                    Content="{Binding Strings.Nav_GroupTools}"
+                                    Tag="tools-group"
+                                    SelectsOnInvoked="False"
+                                    IsExpanded="False">
                     <NavigationViewItem.Icon>
-                        <PathIcon x:Name="NavBoostIcon"
-                                  Data="F1 M13.0572 7.43077C14.0335 6.45446 15.6164 6.45446 16.5927 7.43077C17.569 8.40708 17.569 9.98999 16.5927 10.9663C15.6164 11.9426 14.0335 11.9426 13.0572 10.9663C12.0809 9.98999 12.0809 8.40708 13.0572 7.43077ZM15.532 8.49143C15.1415 8.10091 14.5084 8.1009 14.1178 8.49143C13.7273 8.88195 13.7273 9.51512 14.1178 9.90564C14.5084 10.2962 15.1415 10.2962 15.532 9.90564C15.9226 9.51512 15.9226 8.88195 15.532 8.49143ZM21.5086 4.32216C21.2398 3.45736 20.5625 2.78032 19.6976 2.5119L19.0355 2.30643C16.642 1.5636 14.034 2.20802 12.2618 3.98013L11.266 4.97601C9.89622 3.94737 7.94316 4.05621 6.69685 5.30253L5.45432 6.54506C5.16142 6.83795 5.16142 7.31283 5.45432 7.60572L7.04529 9.19669L6.86548 9.3765C6.18206 10.0599 6.18206 11.168 6.86548 11.8514L7.36083 12.3467L5.96527 13.1427C5.76212 13.2585 5.62465 13.4625 5.59352 13.6943C5.56238 13.9261 5.64115 14.1591 5.80651 14.3245L9.69562 18.2136C9.86086 18.3788 10.0937 18.4576 10.3253 18.4267C10.557 18.3957 10.7609 18.2585 10.877 18.0557L11.6749 16.6608L12.1721 17.1579C12.8555 17.8414 13.9635 17.8414 14.6469 17.1579L14.8237 16.9812L16.4133 18.5708C16.7062 18.8636 17.1811 18.8636 17.474 18.5708L18.7165 17.3282C19.9623 16.0824 20.0716 14.1303 19.0442 12.7607L20.0421 11.7627C21.8149 9.98994 22.4591 7.38062 21.715 4.98647L21.5086 4.32216ZM19.253 3.94449C19.6461 4.0665 19.954 4.37425 20.0762 4.76734L20.2826 5.43165C20.8613 7.29377 20.3603 9.32324 18.9815 10.7021L13.5863 16.0973C13.4886 16.1949 13.3303 16.1949 13.2327 16.0973L7.92614 10.7907C7.82851 10.6931 7.82851 10.5348 7.92614 10.4372L13.3225 5.04079C14.7008 3.66249 16.7293 3.16127 18.5909 3.73902L19.253 3.94449ZM17.9641 13.8408C18.4166 14.6065 18.3139 15.6095 17.6558 16.2676L16.9436 16.9798L15.8844 15.9205L17.9641 13.8408ZM7.75751 6.36319C8.41602 5.70468 9.42005 5.60227 10.186 6.05596L8.10595 8.13603L7.04531 7.07539L7.75751 6.36319ZM10.5756 15.5615L10.0623 16.4589L7.56209 13.9588L8.46047 13.4464L10.5756 15.5615ZM6.68987 18.3942C6.98276 18.1013 6.98276 17.6264 6.68987 17.3335C6.39697 17.0406 5.9221 17.0406 5.62921 17.3335L3.15433 19.8084C2.86144 20.1013 2.86144 20.5762 3.15433 20.8691C3.44723 21.162 3.9221 21.162 4.21499 20.8691L6.68987 18.3942ZM4.74529 15.389C5.03818 15.6819 5.03818 16.1568 4.74529 16.4497L3.68463 17.5103C3.39173 17.8032 2.91686 17.8032 2.62397 17.5103C2.33107 17.2174 2.33107 16.7425 2.62397 16.4497L3.68463 15.389C3.97752 15.0961 4.45239 15.0961 4.74529 15.389ZM8.63238 20.3408C8.92528 20.0479 8.92528 19.5731 8.63239 19.2802C8.33951 18.9873 7.86463 18.9873 7.57173 19.2802L6.51313 20.3387C6.22023 20.6316 6.22023 21.1065 6.51312 21.3994C6.80601 21.6923 7.28088 21.6923 7.57378 21.3994L8.63238 20.3408Z"/>
+                        <FontIcon Glyph="&#xE15E;" FontFamily="Segoe Fluent Icons"/>
                     </NavigationViewItem.Icon>
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem Content="{Binding Strings.Nav_Scan}" Tag="scan">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE945;" FontFamily="Segoe Fluent Icons"/>
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem Content="{Binding Strings.Nav_CloudScan}" Tag="cloud">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE753;" FontFamily="Segoe Fluent Icons"/>
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem Content="{Binding Strings.Nav_Perm}" Tag="perm">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE72E;" FontFamily="Segoe Fluent Icons"/>
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem Content="{Binding Strings.Nav_Cleanup}" Tag="cleanup">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE74D;" FontFamily="Segoe Fluent Icons"/>
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem Content="{Binding Strings.Nav_Boost}" Tag="boost">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE9F5;" FontFamily="Segoe Fluent Icons"/>
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                    </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
 
-            <!-- Settings and About are pinned to the bottom of the pane, settings
-                 first. About uses the Fluent "info" glyph (E946) rather than the
-                 question-mark Help symbol, which reads as a support link. -->
+            <!-- Pinned to the bottom: settings first, then about. About uses the
+                 Fluent info glyph (E946), not the question-mark Help symbol,
+                 which reads as a support link rather than an identity page. -->
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem Content="{Binding Strings.Nav_Settings}" Tag="set">
                     <NavigationViewItem.Icon>
@@ -414,10 +436,10 @@
                  the default browser, which took the user out of the console for
                  a two-click read. Same overlay, third card, real WebView2. -->
             <Border x:Name="ChainCard" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Width="1020" MaxWidth="1200" Height="680" MaxHeight="820"
+                    Width="1040" MaxWidth="1240" Height="700" MaxHeight="840"
                     Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                    CornerRadius="8"
+                    CornerRadius="12"
                     Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform>
                     <CompositeTransform/>
@@ -428,25 +450,25 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <Grid Padding="16,16,16,14">
+                    <Grid Padding="18,14,14,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="ChainChip" Width="34" Height="34" CornerRadius="8"
+                        <Border x:Name="ChainChip" Width="40" Height="40" CornerRadius="10"
                                 VerticalAlignment="Center"
                                 Background="{ThemeResource AccentSoft}">
-                            <ContentPresenter x:Name="ChainIconHost" Width="18" Height="18"/>
+                            <ContentPresenter x:Name="ChainIconHost" Width="20" Height="20"/>
                         </Border>
-                        <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center" Spacing="1">
                             <TextBlock x:Name="ChainTitle" Style="{ThemeResource DetailTitleText}"
                                        Foreground="{ThemeResource Text}"
                                        TextTrimming="CharacterEllipsis"
                                        TextWrapping="NoWrap"/>
                             <TextBlock x:Name="ChainSubtitle" Style="{ThemeResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource Muted}" Margin="0,2,0,0"/>
+                                       Foreground="{ThemeResource Muted}"/>
                         </StackPanel>
                         <Button Grid.Column="2" Content="{Binding Strings.Chain_OpenBrowser}"
                                 Click="OnChainOpenBrowser"
@@ -456,13 +478,20 @@
                             <FontIcon Glyph="&#xE711;" FontSize="12"/>
                         </Button>
                     </Grid>
-
+                    <!-- hairline divider: separates the header from the report body -->
+                    <Border Grid.Row="0" VerticalAlignment="Bottom" Height="1"
+                            Margin="18,0,18,0"
+                            Background="{ThemeResource CardStrokeColorDefaultBrush}" Opacity="0.7"/>
                     <Grid Grid.Row="1" Margin="1,0,1,1">
                         <WebView2 x:Name="ChainView"
                                   NavigationCompleted="OnChainNavigationCompleted"/>
                         <StackPanel x:Name="ChainState" VerticalAlignment="Center"
-                                    HorizontalAlignment="Center" Spacing="12">
-                            <ProgressRing x:Name="ChainSpin" Width="28" Height="28" IsActive="True"/>
+                                    HorizontalAlignment="Center" Spacing="14">
+                            <ProgressRing x:Name="ChainSpin" Width="32" Height="32" IsActive="True"/>
+                            <TextBlock x:Name="ChainLoadText" Style="{ThemeResource CaptionTextBlockStyle}"
+                                       TextAlignment="Center"
+                                       Text="{Binding Strings.Chain_Loading}"
+                                       Foreground="{ThemeResource Muted}"/>
                             <TextBlock x:Name="ChainError" Style="{ThemeResource CaptionTextBlockStyle}" MaxWidth="460"
                                        TextAlignment="Center" TextWrapping="Wrap"
                                        Foreground="{ThemeResource Muted}" Visibility="Collapsed"/>
@@ -472,5 +501,15 @@
             </Border>
         </Grid>
 
+        <!-- Theme crossfade. The mode switch repaints dozens of ThemeResource
+             brushes in one frame; without a veil that reads as a hard white
+             flash. A short neutral fade hides the repaint and settles back to
+             the new palette. Hit testing is off, so it never eats a click. -->
+        <Border x:Name="ThemeVeil"
+                Grid.RowSpan="2"
+                Background="{ThemeResource SolidBg}"
+                Opacity="0"
+                IsHitTestVisible="False"
+                Canvas.ZIndex="10000"/>
     </Grid>
 </Window>

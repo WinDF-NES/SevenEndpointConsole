@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -21,7 +21,7 @@ public sealed partial class QuarantinePage : Page
 
     private void OnStoreChanged()
     {
-        DispatcherQueue?.TryEnqueue(UpdateRows);
+        DispatcherQueue?.TryEnqueue(() => UiSafe.Run("QuarantinePage:24", UpdateRows));
     }
 
     private void UpdateRows()
@@ -68,7 +68,10 @@ public sealed partial class QuarantinePage : Page
         }
     }
 
-    private async void OnRestoreClick(object sender, RoutedEventArgs e)
+    private void OnRestoreClick(object sender, RoutedEventArgs e)
+        => App.Guard("quar.restore", RestoreCore);
+
+    private async Task RestoreCore()
     {
         if (QuarList.ItemsSource is not System.Collections.Generic.List<QuarantineRow> rows) return;
 

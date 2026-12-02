@@ -58,6 +58,26 @@ public static class DownloadGuard
     /// cooldown breaks it.</summary>
     private static readonly Dictionary<string, DateTime> RestoredAt = new();
     private static readonly TimeSpan RestoreCooldown = TimeSpan.FromSeconds(60);
+    private const int MaxRestoredTracking = 2048;
+    private const int MaxExemptPaths = 4096;
+
+    /// <summary>Called under Gate. Keeps the two long-lived sets bounded so a
+    /// session that restores thousands of files does not grow them forever.
+    /// Exempt paths are a user decision and outrank the cap, so when full we
+    /// drop the oldest restored timestamps first (they are only a 60 s cache).</summary>
+    private static void TrimTrackingNoLock()
+    {
+        if (RestoredAt.Count > MaxRestoredTracking)
+        {
+            var cutoff = DateTime.UtcNow - RestoreCooldown * 2;
+            foreach (var k in RestoredAt.Where(kv => kv.Value < cutoff).Select(kv => kv.Key).ToList())
+                RestoredAt.Remove(k);
+            if (RestoredAt.Count > MaxRestoredTracking)
+                foreach (var k in RestoredAt.Keys.Take(RestoredAt.Count - MaxRestoredTracking).ToList())
+                    RestoredAt.Remove(k);
+        }
+        // Exempted is intentionally not trimmed here — see ExemptPath.
+    }
 
     /// <summary>Paths the user explicitly took out of quarantine. They must
     /// never be re-scanned, or the guard would quarantine again the very file
@@ -537,7 +557,16 @@ public static class DownloadGuard
     {
         try
         {
-            lock (Gate) Exempted.Add(Path.GetFullPath(path));
+            lock (Gate)
+            {
+                var full = Path.GetFullPath(path);
+                // A user "keep this file" is durable: never evict an existing
+                // decision. Only refuse to grow past a pathological cap.
+                if (Exempted.Count < MaxExemptPaths || Exempted.Contains(full))
+                    Exempted.Add(full);
+                else
+                    App.DevLog("downloadguard: exempt set full, not tracking " + full);
+            }
         }
         catch
         {
@@ -594,7 +623,11 @@ public static class DownloadGuard
             if (File.Exists(lockedPath) && !File.Exists(original))
             {
                 File.Move(lockedPath, original);
-                lock (Gate) RestoredAt[original] = DateTime.UtcNow;
+                lock (Gate)
+                {
+                    RestoredAt[original] = DateTime.UtcNow;
+                    TrimTrackingNoLock();
+                }
             }
         }
         catch

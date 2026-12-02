@@ -442,8 +442,14 @@ public static class WebGuard
             {
                 client = await listener.AcceptTcpClientAsync(token);
             }
-            catch
+            catch (Exception ex)
             {
+                // Cancellation is the normal shutdown path; anything else is
+                // a real listener fault — drop Serving so the UI stops claiming
+                // the filter is running when the port is actually dead.
+                if (token.IsCancellationRequested) return;
+                App.DevLog("webguard: accept loop died — " + ex.Message);
+                Serving = false;
                 return;
             }
 

@@ -18,13 +18,41 @@ public sealed partial class DashboardPage : Page
 
         _vm.RecentNotifications.CollectionChanged += (s, e) => UpdateEmpty();
         _vm.RecentInterceptions.CollectionChanged += (s, e) => UpdateEmpty();
-        Loaded += (s, e) => { UpdateEmpty(); UpdateRegionBar(); };
+        Loaded += (s, e) => { UpdateEmpty(); UpdateRegionBar(); RunEntrance(); };
+    }
+
+    /// <summary>
+    /// Staggered card cascade on first arrival: the stat cards rise in one
+    /// after another, then the two notification stacks follow. Composition
+    /// animations, so it stays smooth over a live Mica backdrop. Runs once per
+    /// page lifetime — the page is cached, and re-running the cascade on every
+    /// navigation back would read as noise, not arrival.
+    /// </summary>
+    private bool _entered;
+
+    private void RunEntrance()
+    {
+        if (_entered) return;
+        _entered = true;
+        var cards = new System.Collections.Generic.List<UIElement>();
+        foreach (var child in LogicChildren()) cards.Add(child);
+        Comp.StaggerEntrance(cards);
+    }
+
+    /// <summary>Direct card children of the page root, in XAML order.</summary>
+    private System.Collections.Generic.IEnumerable<UIElement> LogicChildren()
+    {
+        // Named cards only: walking the raw tree would sweep in the teaching
+        // tip and the region banner.
+        foreach (var fe in Root.Children)
+            yield return fe;
     }
 
     private void UpdateEmpty()
     {
         RecentNotiEmpty.Visibility = _vm.RecentNotifications.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        RecentInterEmpty.Visibility = _vm.RecentInterceptions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RecentInterEmpty.Visibility = _vm.RecentInterceptions.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>
@@ -60,4 +88,16 @@ public sealed partial class DashboardPage : Page
             MainWindow.Shell?.OpenTag(tag);
         }
     }
+
+    /// <summary>Kaspersky-style module tiles open the page that owns them.</summary>
+    private void OnModuleClick(object sender, RoutedEventArgs e) => OnQuickClick(sender, e);
+
+    /// <summary>The primary action on the home screen is a real cloud scan, not
+    /// a decorative button: it opens the same page the sidebar cloud item does.
+    /// </summary>
+    private void OnScanClick(object sender, RoutedEventArgs e)
+        => MainWindow.Shell?.OpenTag("cloud");
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+        => MainWindow.Shell?.OpenTag("set");
 }

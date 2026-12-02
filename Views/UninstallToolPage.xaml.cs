@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -54,7 +54,28 @@ public sealed partial class UninstallToolPage : Page
         }
     }
 
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => ApplyFilter(SearchBox.Text);
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _searchDebounce;
+
+    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    {
+        // Debounce: one filter pass per typing pause, not per keystroke —
+        // every pass swaps ItemsSource and re-realizes the visible rows.
+        // Loading the list programmatically still filters immediately.
+        _searchDebounce ??= CreateDebounce(200, () => ApplyFilter(SearchBox.Text));
+        _searchDebounce.Stop();
+        _searchDebounce.Start();
+    }
+
+    /// <summary>One-shot dispatcher timer used as a type-ahead debounce.</summary>
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer CreateDebounce(
+        int ms, Action action)
+    {
+        var t = DispatcherQueue.CreateTimer();
+        t.Interval = TimeSpan.FromMilliseconds(ms);
+        t.IsRepeating = false;
+        t.Tick += (s, e) => action();
+        return t;
+    }
 
     private void ApplyFilter(string? query)
     {
@@ -84,7 +105,10 @@ public sealed partial class UninstallToolPage : Page
         StatusText.Visibility = Visibility.Visible;
     }
 
-    private async void OnForceClick(object sender, RoutedEventArgs e)
+    private void OnForceClick(object sender, RoutedEventArgs e)
+        => App.Guard("uninstall.force", () => ForceClickCore(sender));
+
+    private async Task ForceClickCore(object sender)
     {
         if (sender is not FrameworkElement { DataContext: InstalledApp app }) return;
 

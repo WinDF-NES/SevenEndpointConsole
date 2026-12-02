@@ -83,16 +83,18 @@ public static class CrashLoc
     {
         ["Crash_Desc"] = "SevenEndpoint Security Console has stopped working unexpectedly.",
         ["Crash_Detail"] = "Technical details have been saved to:",
+        ["Btn_OpenLog"] = "Open log",
         ["Btn_Restore"] = "Restore all settings",
         ["Btn_Repair"] = "Try to repair",
         ["Btn_Restart"] = "Restart",
         ["Diag_Footer"] = "Diagnostic Mode",
         ["St_Restore"] = "All settings have been restored to defaults.",
         ["St_RestoreNone"] = "No settings file found — already at defaults.",
-        ["St_RepairFixed"] = "Corrupted settings were repaired.",
-        ["St_RepairOk"] = "No problems found — settings are intact.",
+        ["St_RepairFixed"] = "Repairs completed:",
+        ["St_RepairOk"] = "Nothing needed repairs — everything checked is intact.",
         ["St_Restart"] = "Restarting the app…",
         ["St_NoExe"] = "Could not locate the main app executable.",
+        ["St_NoLog"] = "No crash log was found on disk.",
         ["St_Error"] = "Action failed:",
     };
 
@@ -103,16 +105,18 @@ public static class CrashLoc
     {
         ["Crash_Desc"] = "SevenEndpoint 安全控制台意外停止工作。",
         ["Crash_Detail"] = "技术详情已保存至：",
+        ["Btn_OpenLog"] = "打开日志",
         ["Btn_Restore"] = "还原所有设置",
         ["Btn_Repair"] = "尝试修复",
         ["Btn_Restart"] = "重启",
         ["Diag_Footer"] = "诊断模式",
         ["St_Restore"] = "所有设置已还原为默认值。",
         ["St_RestoreNone"] = "未找到设置文件——本来就是默认状态。",
-        ["St_RepairFixed"] = "已修复损坏的设置。",
-        ["St_RepairOk"] = "未发现问题，设置完好。",
+        ["St_RepairFixed"] = "修复完成：",
+        ["St_RepairOk"] = "没有需要修复的项目——所有检查项均正常。",
         ["St_Restart"] = "正在重启应用…",
         ["St_NoExe"] = "无法找到主程序可执行文件。",
+        ["St_NoLog"] = "磁盘上未找到崩溃日志。",
         ["St_Error"] = "操作失败：",
     };
 
@@ -121,16 +125,18 @@ public static class CrashLoc
     {
         ["Crash_Desc"] = "SevenEndpoint 安全主控台意外停止運作。",
         ["Crash_Detail"] = "技術詳細資訊已儲存至：",
+        ["Btn_OpenLog"] = "開啟記錄檔",
         ["Btn_Restore"] = "還原所有設定",
         ["Btn_Repair"] = "嘗試修復",
         ["Btn_Restart"] = "重新啟動",
         ["Diag_Footer"] = "診斷模式",
         ["St_Restore"] = "所有設定已還原為預設值。",
         ["St_RestoreNone"] = "找不到設定檔——本來就是預設狀態。",
-        ["St_RepairFixed"] = "已修復損毀的設定。",
-        ["St_RepairOk"] = "未發現問題，設定完好。",
+        ["St_RepairFixed"] = "修復完成：",
+        ["St_RepairOk"] = "沒有需要修復的項目——所有檢查項均正常。",
         ["St_Restart"] = "正在重新啟動應用程式…",
         ["St_NoExe"] = "找不到主程式可執行檔。",
+        ["St_NoLog"] = "磁碟上找不到崩潰記錄檔。",
         ["St_Error"] = "操作失敗：",
     };
 
@@ -145,11 +151,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "診断モード",
         ["St_Restore"] = "すべての設定を既定値に戻しました。",
         ["St_RestoreNone"] = "設定ファイルが見つかりません——既に既定の状態です。",
-        ["St_RepairFixed"] = "破損した設定を修復しました。",
-        ["St_RepairOk"] = "問題は見つかりませんでした。設定は正常です。",
+        ["St_RepairFixed"] = "修復が完了しました：",
+        ["St_RepairOk"] = "修復が必要な項目はありません。すべて正常です。",
         ["St_Restart"] = "アプリを再起動しています…",
         ["St_NoExe"] = "メイン アプリの実行ファイルが見つかりません。",
         ["St_Error"] = "操作に失敗しました：",
+        ["Btn_OpenLog"] = "ログを開く",
+        ["St_NoLog"] = "ディスクにクラッシュ ログが見つかりません。",
     };
 
     // ============================ ru-RU ============================
@@ -163,11 +171,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Режим диагностики",
         ["St_Restore"] = "Все настройки восстановлены по умолчанию.",
         ["St_RestoreNone"] = "Файл настроек не найден — уже заводское состояние.",
-        ["St_RepairFixed"] = "Повреждённые настройки исправлены.",
-        ["St_RepairOk"] = "Проблем не обнаружено — настройки в порядке.",
+        ["St_RepairFixed"] = "Исправления завершены:",
+        ["St_RepairOk"] = "Ничего не требовало исправления — все проверки в порядке.",
         ["St_Restart"] = "Перезапуск приложения…",
         ["St_NoExe"] = "Не удалось найти исполняемый файл приложения.",
         ["St_Error"] = "Действие не удалось:",
+        ["Btn_OpenLog"] = "Открыть журнал",
+        ["St_NoLog"] = "На диске не найден журнал сбоев.",
     };
 
     // ============================ es-ES ============================
@@ -181,11 +191,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Modo de diagnóstico",
         ["St_Restore"] = "Todos los valores se restauraron a los predeterminados.",
         ["St_RestoreNone"] = "No se encontró el archivo de configuración; ya está por defecto.",
-        ["St_RepairFixed"] = "Se reparó la configuración dañada.",
-        ["St_RepairOk"] = "No se encontraron problemas; la configuración es correcta.",
+        ["St_RepairFixed"] = "Reparaciones completadas:",
+        ["St_RepairOk"] = "Nada necesitaba reparación — todo está en orden.",
         ["St_Restart"] = "Reiniciando la aplicación…",
         ["St_NoExe"] = "No se encontró el ejecutable de la aplicación principal.",
         ["St_Error"] = "La acción falló:",
+        ["Btn_OpenLog"] = "Abrir registro",
+        ["St_NoLog"] = "No se encontró ningún registro de errores en el disco.",
     };
 
     // ============================ ko-KR ============================
@@ -199,11 +211,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "진단 모드",
         ["St_Restore"] = "모든 설정이 기본값으로 복원되었습니다.",
         ["St_RestoreNone"] = "설정 파일을 찾을 수 없습니다. 이미 기본 상태입니다.",
-        ["St_RepairFixed"] = "손상된 설정을 복구했습니다.",
-        ["St_RepairOk"] = "문제가 발견되지 않았습니다. 설정이 정상입니다.",
+        ["St_RepairFixed"] = "복구 완료:",
+        ["St_RepairOk"] = "복구가 필요한 항목이 없습니다. 모두 정상입니다.",
         ["St_Restart"] = "앱을 다시 시작하는 중…",
         ["St_NoExe"] = "기본 앱 실행 파일을 찾을 수 없습니다.",
         ["St_Error"] = "작업 실패:",
+        ["Btn_OpenLog"] = "로그 열기",
+        ["St_NoLog"] = "디스크에서 충돌 로그를 찾을 수 없습니다.",
     };
 
     // ============================ fr-FR ============================
@@ -217,11 +231,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Mode diagnostic",
         ["St_Restore"] = "Tous les paramètres ont été restaurés par défaut.",
         ["St_RestoreNone"] = "Fichier de paramètres introuvable — déjà à l'état d'usine.",
-        ["St_RepairFixed"] = "Les paramètres endommagés ont été réparés.",
-        ["St_RepairOk"] = "Aucun problème détecté — les paramètres sont intacts.",
+        ["St_RepairFixed"] = "Réparations terminées :",
+        ["St_RepairOk"] = "Rien à réparer — tout est intact.",
         ["St_Restart"] = "Redémarrage de l'application…",
         ["St_NoExe"] = "Impossible de localiser l'exécutable de l'application principale.",
         ["St_Error"] = "Échec de l'action :",
+        ["Btn_OpenLog"] = "Ouvrir le journal",
+        ["St_NoLog"] = "Aucun journal d'incident trouvé sur le disque.",
     };
 
     // ============================ de-DE ============================
@@ -235,11 +251,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Diagnosemodus",
         ["St_Restore"] = "Alle Einstellungen wurden auf die Standardeinstellungen zurückgesetzt.",
         ["St_RestoreNone"] = "Keine Einstellungsdatei gefunden – bereits Werkseinstellung.",
-        ["St_RepairFixed"] = "Beschädigte Einstellungen wurden repariert.",
-        ["St_RepairOk"] = "Keine Probleme gefunden – die Einstellungen sind in Ordnung.",
+        ["St_RepairFixed"] = "Reparaturen abgeschlossen:",
+        ["St_RepairOk"] = "Nichts zu reparieren — alles ist in Ordnung.",
         ["St_Restart"] = "Die App wird neu gestartet…",
         ["St_NoExe"] = "Die Programmdatei der Haupt-App wurde nicht gefunden.",
         ["St_Error"] = "Aktion fehlgeschlagen:",
+        ["Btn_OpenLog"] = "Protokoll öffnen",
+        ["St_NoLog"] = "Auf der Festplatte wurde kein Absturzprotokoll gefunden.",
     };
 
     // ============================ it-IT ============================
@@ -253,11 +271,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Modalità diagnostica",
         ["St_Restore"] = "Tutte le impostazioni sono state ripristinate ai valori predefiniti.",
         ["St_RestoreNone"] = "File di impostazioni non trovato: già allo stato predefinito.",
-        ["St_RepairFixed"] = "Le impostazioni danneggiate sono state riparate.",
-        ["St_RepairOk"] = "Nessun problema rilevato: le impostazioni sono integre.",
+        ["St_RepairFixed"] = "Riparazioni completate:",
+        ["St_RepairOk"] = "Niente da riparare — tutto è in ordine.",
         ["St_Restart"] = "Riavvio dell'applicazione…",
         ["St_NoExe"] = "Impossibile trovare il file eseguibile dell'app principale.",
         ["St_Error"] = "Azione non riuscita:",
+        ["Btn_OpenLog"] = "Apri registro",
+        ["St_NoLog"] = "Nessun registro degli errori trovato sul disco.",
     };
 
     // ============================ pt-BR ============================
@@ -271,11 +291,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Modo de diagnóstico",
         ["St_Restore"] = "Todas as configurações foram restauradas para o padrão.",
         ["St_RestoreNone"] = "Arquivo de configurações não encontrado — já está no padrão.",
-        ["St_RepairFixed"] = "As configurações corrompidas foram reparadas.",
-        ["St_RepairOk"] = "Nenhum problema encontrado — as configurações estão intactas.",
+        ["St_RepairFixed"] = "Reparos concluídos:",
+        ["St_RepairOk"] = "Nada precisou de reparo — tudo está em ordem.",
         ["St_Restart"] = "Reiniciando o aplicativo…",
         ["St_NoExe"] = "Não foi possível localizar o executável do aplicativo principal.",
         ["St_Error"] = "Falha na ação:",
+        ["Btn_OpenLog"] = "Abrir log",
+        ["St_NoLog"] = "Nenhum log de falha encontrado no disco.",
     };
 
     // ============================ vi-VN ============================
@@ -289,11 +311,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Chế độ chẩn đoán",
         ["St_Restore"] = "Đã khôi phục tất cả cài đặt về mặc định.",
         ["St_RestoreNone"] = "Không tìm thấy tệp cài đặt — vốn đã ở trạng thái mặc định.",
-        ["St_RepairFixed"] = "Đã sửa chữa cài đặt bị hỏng.",
-        ["St_RepairOk"] = "Không phát hiện vấn đề — cài đặt vẫn nguyên vẹn.",
+        ["St_RepairFixed"] = "Đã sửa chữa xong:",
+        ["St_RepairOk"] = "Không có gì cần sửa chữa — mọi thứ đều nguyên vẹn.",
         ["St_Restart"] = "Đang khởi động lại ứng dụng…",
         ["St_NoExe"] = "Không tìm thấy tệp thực thi của ứng dụng chính.",
         ["St_Error"] = "Thao tác thất bại:",
+        ["Btn_OpenLog"] = "Mở nhật ký",
+        ["St_NoLog"] = "Không tìm thấy nhật ký lỗi trên đĩa.",
     };
 
     // ============================ th-TH ============================
@@ -307,11 +331,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "โหมดวินิจฉัย",
         ["St_Restore"] = "คืนค่าการตั้งค่าทั้งหมดเป็นค่าเริ่มต้นแล้ว",
         ["St_RestoreNone"] = "ไม่พบไฟล์การตั้งค่า — เป็นค่าเริ่มต้นอยู่แล้ว",
-        ["St_RepairFixed"] = "ซ่อมแซมการตั้งค่าที่เสียหายแล้ว",
-        ["St_RepairOk"] = "ไม่พบปัญหา การตั้งค่าอยู่ในสภาพปกติ",
+        ["St_RepairFixed"] = "ซ่อมแซมเสร็จสิ้น:",
+        ["St_RepairOk"] = "ไม่มีสิ่งใดที่ต้องซ่อมแซม — ทุกอย่างอยู่ในสภาพปกติ",
         ["St_Restart"] = "กำลังรีสตาร์ทแอป…",
         ["St_NoExe"] = "ไม่พบไฟล์เรียกทำงานของแอปหลัก",
         ["St_Error"] = "การดำเนินการล้มเหลว:",
+        ["Btn_OpenLog"] = "เปิดบันทึก",
+        ["St_NoLog"] = "ไม่พบบันทึกข้อขัดข้องบนดิสก์",
     };
 
     // ============================ id-ID ============================
@@ -325,11 +351,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Mode diagnostik",
         ["St_Restore"] = "Semua pengaturan telah dipulihkan ke bawaan.",
         ["St_RestoreNone"] = "Berkas pengaturan tidak ditemukan — sudah dalam kondisi bawaan.",
-        ["St_RepairFixed"] = "Pengaturan yang rusak telah diperbaiki.",
-        ["St_RepairOk"] = "Tidak ditemukan masalah — pengaturan masih baik.",
+        ["St_RepairFixed"] = "Perbaikan selesai:",
+        ["St_RepairOk"] = "Tidak ada yang perlu diperbaiki — semuanya dalam kondisi baik.",
         ["St_Restart"] = "Memulai ulang aplikasi…",
         ["St_NoExe"] = "Tidak dapat menemukan berkas eksekusi aplikasi utama.",
         ["St_Error"] = "Tindakan gagal:",
+        ["Btn_OpenLog"] = "Buka log",
+        ["St_NoLog"] = "Tidak ada log kerusakan yang ditemukan di disk.",
     };
 
     // ============================ pl-PL ============================
@@ -343,11 +371,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Tryb diagnostyczny",
         ["St_Restore"] = "Wszystkie ustawienia przywrócono do domyślnych.",
         ["St_RestoreNone"] = "Nie znaleziono pliku ustawień — już ustawienia fabryczne.",
-        ["St_RepairFixed"] = "Uszkodzone ustawienia zostały naprawione.",
-        ["St_RepairOk"] = "Nie wykryto problemów — ustawienia są nienaruszone.",
+        ["St_RepairFixed"] = "Naprawy zakończone:",
+        ["St_RepairOk"] = "Nic nie wymagało naprawy — wszystko jest w porządku.",
         ["St_Restart"] = "Ponowne uruchamianie aplikacji…",
         ["St_NoExe"] = "Nie można odnaleźć pliku wykonywalnego głównej aplikacji.",
         ["St_Error"] = "Akcja nie powiodła się:",
+        ["Btn_OpenLog"] = "Otwórz dziennik",
+        ["St_NoLog"] = "Na dysku nie znaleziono dziennika awarii.",
     };
 
     // ============================ tr-TR ============================
@@ -361,11 +391,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "Tanılama modu",
         ["St_Restore"] = "Tüm ayarlar varsayılan değerlere geri yüklendi.",
         ["St_RestoreNone"] = "Ayarlar dosyası bulunamadı — zaten varsayılan durumda.",
-        ["St_RepairFixed"] = "Bozuk ayarlar onarıldı.",
-        ["St_RepairOk"] = "Sorun bulunamadı — ayarlar sağlam.",
+        ["St_RepairFixed"] = "Onarımlar tamamlandı:",
+        ["St_RepairOk"] = "Onarım gerektiren bir şey yok — her şey sağlam.",
         ["St_Restart"] = "Uygulama yeniden başlatılıyor…",
         ["St_NoExe"] = "Ana uygulamanın yürütülebilir dosyası bulunamadı.",
         ["St_Error"] = "İşlem başarısız oldu:",
+        ["Btn_OpenLog"] = "Günlüğü aç",
+        ["St_NoLog"] = "Diskte kilit günlüğü bulunamadı.",
     };
 
     // ============================ ar-SA ============================
@@ -379,11 +411,13 @@ public static class CrashLoc
         ["Diag_Footer"] = "وضع التشخيص",
         ["St_Restore"] = "تمت استعادة جميع الإعدادات إلى الوضع الافتراضي.",
         ["St_RestoreNone"] = "لم يتم العثور على ملف الإعدادات — الحالة الافتراضية أصلاً.",
-        ["St_RepairFixed"] = "تم إصلاح الإعدادات التالفة.",
-        ["St_RepairOk"] = "لم يتم العثور على مشكلات — الإعدادات سليمة.",
+        ["St_RepairFixed"] = "تمت الإصلاحات:",
+        ["St_RepairOk"] = "لا شيء يحتاج إلى إصلاح — كل شيء سليم.",
         ["St_Restart"] = "جارٍ إعادة تشغيل التطبيق…",
         ["St_NoExe"] = "تعذر العثور على الملف القابل للتنفيذ للتطبيق الرئيسي.",
         ["St_Error"] = "فشل الإجراء:",
+        ["Btn_OpenLog"] = "فتح السجل",
+        ["St_NoLog"] = "لم يتم العثور على سجل أعطال على القرص.",
     };
 
     private static readonly Dictionary<string, Dictionary<string, string>> Tables = new()

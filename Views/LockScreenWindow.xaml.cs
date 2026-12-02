@@ -670,13 +670,13 @@ public sealed partial class LockScreenWindow : Window
         // second ask runs after that pass and wins.
         Root.DispatcherQueue?.TryEnqueue(
             Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
-            () =>
+            () => UiSafe.Run("LockScreenWindow:671", () =>
             {
                 if (RecoverPickPage.Visibility == Visibility.Visible)
                 {
                     landing.Focus(FocusState.Programmatic);
                 }
-            });
+            }));
         StartDriveWatch();
     }
 

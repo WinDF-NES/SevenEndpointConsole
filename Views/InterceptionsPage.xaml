@@ -1,5 +1,6 @@
-<Page
+﻿<Page
     x:Class="SevenEndpoint.Console.Views.InterceptionsPage"
+    NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     >
@@ -44,70 +45,83 @@
                                Style="{ThemeResource TableHeaderText}"/>
                 </Grid>
                 <Grid Grid.Row="2">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
-                        <ItemsControl x:Name="InterList" ItemsSource="{Binding Interceptions}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Style="{ThemeResource RowButtonStyle}" Padding="18,9,18,9"
-                                            AutomationProperties.AutomationId="InterRow"
-                                            Click="OnInterClick">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="156"/>
-                                                <ColumnDefinition Width="72"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="1.35*"/>
-                                                <ColumnDefinition Width="92"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding Time}"
-                                                       Style="{ThemeResource TableCellText}"
-                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                                       Margin="0,0,10,0"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Type}"
-                                                       Style="{ThemeResource TableCellText}"
-                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                                       Margin="0,0,10,0"/>
-                                            <!-- NoWrap is load-bearing, not decoration:
-                                                 TableCellText inherits Wrap from
-                                                 BodyTextBlockStyle, and a wrapped
-                                                 cell silently wins over
-                                                 TextTrimming — trimming only
-                                                 applies to a single line. Without
-                                                 it the threat names broke mid-word
-                                                 and every row grew to its own
-                                                 height. -->
-                                            <TextBlock Grid.Column="2" Text="{Binding Name}"
-                                                       Style="{ThemeResource TableCellText}"
-                                                       TextWrapping="NoWrap"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Margin="0,0,12,0"/>
-                                            <TextBlock Grid.Column="3" Text="{Binding Path}"
-                                                       Style="{ThemeResource TableCellText}"
-                                                       TextWrapping="NoWrap"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Margin="0,0,12,0"/>
-                                            <TextBlock Grid.Column="4" Text="{Binding ThreatLine}"
-                                                       Style="{ThemeResource TableCellText}"
-                                                       TextWrapping="NoWrap"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Margin="0,0,12,0"/>
-                                            <Border Grid.Column="5" Style="{ThemeResource PillStyle}"
-                                                    HorizontalAlignment="Left"
-                                                    Background="{Binding ActionBackground}">
-                                                <TextBlock Text="{Binding ActionLabel}" FontSize="12"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="{Binding ActionForeground}"/>
-                                            </Border>
-                                        </Grid>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    </ScrollViewer>
+                    <!-- Virtualized: 100 interception rows used to be rebuilt
+                         as full visuals on every data change; the ListView
+                         recycles containers and only realizes the visible band. -->
+                    <ListView x:Name="InterList"
+                              ItemsSource="{Binding Interceptions}"
+                              SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0"/>
+                                <Setter Property="MinWidth" Value="0"/>
+                                <Setter Property="MinHeight" Value="0"/>
+                                <Setter Property="CornerRadius" Value="0"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                                <Setter Property="IsTabStop" Value="False"/>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{ThemeResource RowButtonStyle}" Padding="18,9,18,9"
+                                        AutomationProperties.AutomationId="InterRow"
+                                        Click="OnInterClick">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="156"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="1.35*"/>
+                                            <ColumnDefinition Width="92"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Time}"
+                                                   Style="{ThemeResource TableCellText}"
+                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                   Margin="0,0,10,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Type}"
+                                                   Style="{ThemeResource TableCellText}"
+                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                   Margin="0,0,10,0"/>
+                                        <!-- NoWrap is load-bearing, not decoration:
+                                             TableCellText inherits Wrap from
+                                             BodyTextBlockStyle, and a wrapped
+                                             cell silently wins over
+                                             TextTrimming — trimming only
+                                             applies to a single line. Without
+                                             it the threat names broke mid-word
+                                             and every row grew to its own
+                                             height. -->
+                                        <TextBlock Grid.Column="2" Text="{Binding Name}"
+                                                   Style="{ThemeResource TableCellText}"
+                                                   TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Margin="0,0,12,0"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding Path}"
+                                                   Style="{ThemeResource TableCellText}"
+                                                   TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Margin="0,0,12,0"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding ThreatLine}"
+                                                   Style="{ThemeResource TableCellText}"
+                                                   TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Margin="0,0,12,0"/>
+                                        <Border Grid.Column="5" Style="{ThemeResource PillStyle}"
+                                                HorizontalAlignment="Left"
+                                                Background="{Binding ActionBackground}">
+                                            <TextBlock Text="{Binding ActionLabel}" FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{Binding ActionForeground}"/>
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
                     <TextBlock x:Name="InterEmpty" Text="{Binding Strings.Inter_Empty}"
                                Style="{ThemeResource EmptyText}"/>
                 </Grid>

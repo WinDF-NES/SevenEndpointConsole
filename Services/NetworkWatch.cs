@@ -43,6 +43,7 @@ public static class NetworkWatch
 
     private static BtWatcher? _bluetooth;
     private static bool _bluetoothReady;
+    private static long _lastBtRestart;
 
     public static void Start()
     {
@@ -169,6 +170,12 @@ public static class NetworkWatch
             try
             {
                 _bluetoothReady = false;
+                // A system-level pause (battery saver, permission change) can
+                // fire Stopped in a tight loop; without a cooldown we would
+                // restart the watcher continuously and burn a core.
+                var now = Environment.TickCount64;
+                if (now - _lastBtRestart < 5000) return;
+                _lastBtRestart = now;
                 _bluetooth?.Start();
             }
             catch (Exception ex)

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -13,9 +14,11 @@ public sealed partial class MainWindow : Window
     private string _mainExe = string.Empty;
     private string _logPath = string.Empty;
 
-    /// <summary>Key of the status line currently on screen, so switching the
-    /// language re-translates it instead of leaving it in the old language.</summary>
+    /// <summary>Key + detail of the status bar currently on screen, so
+    /// switching the language re-translates both instead of dropping the
+    /// exception text or the repaired-item list.</summary>
     private string _statusKey = string.Empty;
+    private string? _statusDetail;
 
     public MainWindow()
     {
@@ -65,7 +68,7 @@ public sealed partial class MainWindow : Window
         }
 
         LangCombo.ItemsSource = CrashLoc.Languages.Select(l => l.Name).ToList();
-        LangCombo.SelectedIndex = CrashLoc.IndexOf(CrashLoc.DefaultId);
+        LangCombo.SelectedIndex = InitialLanguageIndex();
         ApplyTexts();
         ApplyAccentButtonForeground();
 
@@ -79,6 +82,56 @@ public sealed partial class MainWindow : Window
             scale = 1.0;
         }
         AppWindow.Resize(new SizeInt32((int)(660 * scale), (int)(500 * scale)));
+        CenterOnScreen();
+
+        ApplyTaskbarIcon();
+    }
+
+    /// <summary>Forces the recovery glyph as the running window's icon so the
+    /// taskbar and window icon match the exe file icon: extract the embedded
+    /// .ico to a temp file and hand it to AppWindow. The crash symbol inside
+    /// the window is separate and stays a red exclamation.</summary>
+    private void ApplyTaskbarIcon()
+    {
+        try
+        {
+            const string resourceName = "SevenEndpoint.Crash.Assets.CrashRecovery.ico";
+            using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream(resourceName);
+            if (stream is null)
+            {
+                return; // keep the product icon — cosmetic fallback
+            }
+
+            var path = Path.Combine(Path.GetTempPath(), "SevenEndpointCrashRecovery.ico");
+            using (var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read))
+            {
+                stream.CopyTo(file);
+            }
+            AppWindow.SetIcon(path);
+        }
+        catch
+        {
+            // icon swap is cosmetic — never let it break the recovery window
+        }
+    }
+
+    /// <summary>Puts the window in the middle of the monitor's work area
+    /// (taskbar excluded). Runs after Resize, which sizes in physical pixels
+    /// — the work-area rect is physical too, so the maths stays consistent.</summary>
+    private void CenterOnScreen()
+    {
+        try
+        {
+            var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
+                AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
+            var x = area.WorkArea.X + Math.Max(0, (area.WorkArea.Width - AppWindow.Size.Width) / 2);
+            var y = area.WorkArea.Y + Math.Max(0, (area.WorkArea.Height - AppWindow.Size.Height) / 2);
+            AppWindow.Move(new PointInt32(x, y));
+        }
+        catch
+        {
+            // no display area — leave the OS default placement
+        }
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -185,6 +238,53 @@ public sealed partial class MainWindow : Window
 
     private static string T(string key) => CrashLoc.T(key);
 
+    /// <summary>Start in the OS display language when we have a translation,
+    /// otherwise English. This reads Windows' language list — never the
+    /// user's settings.json, which may be the very thing that crashed.</summary>
+    private static int InitialLanguageIndex()
+    {
+        try
+        {
+            // GlobalizationPreferences reads the user's OS language list
+            // directly. ApplicationLanguages would be capped to en-US by the
+            // manifest's DefaultLanguage, which defeats auto-detection.
+            foreach (var tag in Windows.System.UserProfile.GlobalizationPreferences.Languages)
+            {
+                // Windows reports zh-Hans-CN / zh-Hant-TW while our tables use
+                // zh-CN / zh-TW. Match the two-letter language plus script
+                // hint before the exact tag, then fall through to en-US.
+                for (var i = 0; i < CrashLoc.Languages.Count; i++)
+                {
+                    var id = CrashLoc.Languages[i].Id;
+                    if (string.Equals(id, tag, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return i;
+                    }
+                }
+
+                var normalized = tag.ToLowerInvariant();
+                if (normalized.StartsWith("zh-hans")) return CrashLoc.IndexOf("zh-CN");
+                if (normalized.StartsWith("zh-hant")) return CrashLoc.IndexOf("zh-TW");
+                if (normalized.StartsWith("zh")) return CrashLoc.IndexOf("zh-CN");
+
+                var prefix = normalized.Split('-')[0];
+                for (var i = 0; i < CrashLoc.Languages.Count; i++)
+                {
+                    if (string.Equals(CrashLoc.Languages[i].Id.Split('-')[0], prefix,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        return i;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // language list unavailable — English default below
+        }
+        return CrashLoc.IndexOf(CrashLoc.DefaultId);
+    }
+
     /// <summary>Folder of the real executable. A single-file publish unpacks to
     /// %TEMP% — which is what AppContext.BaseDirectory reports — so sibling
     /// lookups must go through the process path instead.</summary>
@@ -194,18 +294,41 @@ public sealed partial class MainWindow : Window
     private void ApplyTexts()
     {
         DescText.Text = T("Crash_Desc");
-        DetailLabel.Text = File.Exists(_logPath) ? T("Crash_Detail") : string.Empty;
-        DetailPath.Text = File.Exists(_logPath) ? _logPath : string.Empty;
+        var hasLog = File.Exists(_logPath);
+        DetailCard.Visibility = hasLog ? Visibility.Visible : Visibility.Collapsed;
+        DetailLabel.Text = hasLog ? T("Crash_Detail") : string.Empty;
+        DetailPath.Text = hasLog ? _logPath : string.Empty;
+        OpenLogButton.Content = T("Btn_OpenLog");
+        OpenLogButton.Visibility = hasLog ? Visibility.Visible : Visibility.Collapsed;
         RestoreButton.Content = T("Btn_Restore");
         RepairButton.Content = T("Btn_Repair");
         RestartButton.Content = T("Btn_Restart");
         FooterText.Text = T("Diag_Footer");
         Root.FlowDirection = CrashLoc.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        RefreshStatus();
+    }
 
-        if (_statusKey.Length > 0)
+    /// <summary>Re-renders the status bar from the stored key + detail, used
+    /// by SetStatus and by language changes so neither piece is lost.</summary>
+    private void RefreshStatus()
+    {
+        if (_statusKey.Length == 0)
         {
-            StatusText.Text = T(_statusKey);
+            StatusInfo.IsOpen = false;
+            return;
         }
+
+        StatusInfo.Message = _statusDetail is null
+            ? T(_statusKey)
+            : $"{T(_statusKey)} {_statusDetail}";
+        StatusInfo.Severity = _statusKey switch
+        {
+            "St_Error" or "St_NoExe" => Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error,
+            "St_RepairFixed" or "St_Restore" or "St_RestoreNone" or "St_RepairOk" or "St_Restart"
+                => Microsoft.UI.Xaml.Controls.InfoBarSeverity.Success,
+            _ => Microsoft.UI.Xaml.Controls.InfoBarSeverity.Informational,
+        };
+        StatusInfo.IsOpen = true;
     }
 
     private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
@@ -222,13 +345,36 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Shows a status line by localization key; <paramref name="detail"/>
-    /// carries the exception text after the translated prefix.</summary>
+    /// <summary>Shows a status bar by localization key; <paramref name="detail"/>
+    /// carries the exception text or repaired-item list after the prefix.</summary>
     private void SetStatus(string key, string? detail = null)
     {
         _statusKey = key;
-        StatusText.Text = detail is null ? T(key) : $"{T(key)} {detail}";
-        StatusText.Visibility = Visibility.Visible;
+        _statusDetail = detail;
+        RefreshStatus();
+    }
+
+    /// <summary>Opens the crash log in Notepad so the reported location is
+    /// actually reachable from the window instead of a dead text path.</summary>
+    private void OnOpenLogClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!File.Exists(_logPath))
+            {
+                SetStatus("St_NoLog");
+                return;
+            }
+            Process.Start(new ProcessStartInfo("notepad.exe")
+            {
+                UseShellExecute = false,
+                ArgumentList = { _logPath },
+            });
+        }
+        catch (Exception ex)
+        {
+            SetStatus("St_Error", ex.Message);
+        }
     }
 
     private static string SettingsDir =>
@@ -262,57 +408,366 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Validates settings.json; if it does not parse, restores the
-    /// newest backup or, failing that, removes the corrupt file. Also clears
-    /// the legacy temp crash log.</summary>
+    /// newest backup or, failing that, removes the corrupt file. Beyond the
+    /// settings file this sweep clears everything a killed run can leave
+    /// behind: the lock-hardening policy values, a stale lock deadline, a
+    /// stale or wrong autorun entry, a corrupt WebView2 profile, oversized
+    /// logs and the legacy temp crash log. Every item reports itself, and the
+    /// status line lists exactly what changed.</summary>
     private void OnRepairClick(object sender, RoutedEventArgs e)
     {
         try
         {
-            var repaired = false;
+            var fixedItems = new List<string>();
 
-            if (File.Exists(SettingsFile))
+            RepairSettingsJson(fixedItems);
+            RepairLockHardening(fixedItems);
+            RepairLockDeadline(fixedItems);
+            RepairAutorun(fixedItems);
+            RepairWebView2Profile(fixedItems);
+            RotateOversizedLogs(fixedItems);
+            RemoveLegacyTempLog(fixedItems);
+
+            if (fixedItems.Count > 0)
             {
-                try
-                {
-                    using (JsonDocument.Parse(File.ReadAllText(SettingsFile)))
-                    {
-                        // parsed fine — nothing to do
-                    }
-                }
-                catch (JsonException)
-                {
-                    var backups = Directory.Exists(SettingsDir)
-                        ? Directory.GetFiles(SettingsDir, "settings.json.bak-*")
-                            .OrderByDescending(static f => f, StringComparer.Ordinal)
-                            .ToArray()
-                        : Array.Empty<string>();
-
-                    if (backups.Length > 0)
-                    {
-                        File.Copy(backups[0], SettingsFile, overwrite: true);
-                    }
-                    else
-                    {
-                        File.Delete(SettingsFile);
-                    }
-                    repaired = true;
-                }
+                SetStatus("St_RepairFixed", string.Join(", ", fixedItems));
             }
-
-            // legacy crash log from earlier builds lived in %TEMP%
-            var legacy = Path.Combine(Path.GetTempPath(), "se_crash.txt");
-            if (File.Exists(legacy))
+            else
             {
-                File.Delete(legacy);
+                SetStatus("St_RepairOk");
             }
-
-            SetStatus(repaired ? "St_RepairFixed" : "St_RepairOk");
         }
         catch (Exception ex)
         {
             SetStatus("St_Error", ex.Message);
         }
     }
+
+    /// <summary>settings.json: restored from the newest backup when it does
+    /// not parse, deleted when there is no backup to restore.</summary>
+    private void RepairSettingsJson(List<string> fixedItems)
+    {
+        if (!File.Exists(SettingsFile)) return;
+
+        try
+        {
+            using (JsonDocument.Parse(File.ReadAllText(SettingsFile)))
+            {
+                return; // parsed fine — nothing to do
+            }
+        }
+        catch (JsonException)
+        {
+            var backups = Directory.Exists(SettingsDir)
+                ? Directory.GetFiles(SettingsDir, "settings.json.bak-*")
+                    .OrderBy(static f => f, StringComparer.Ordinal)
+                    .ToArray()
+                : Array.Empty<string>();
+
+            if (backups.Length > 0)
+            {
+                File.Copy(backups[^1], SettingsFile, overwrite: true);
+            }
+            else
+            {
+                File.Delete(SettingsFile);
+            }
+            fixedItems.Add("settings.json");
+        }
+    }
+
+    /// <summary>Lock-hardening policy values a killed lockout leaves behind.
+    /// Only values that read exactly 1 are touched: a machine with genuine
+    /// group policies configured keeps them.</summary>
+    private void RepairLockHardening(List<string> fixedItems)
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Policies\System", writable: true);
+            if (key is null) return;
+
+            var removed = false;
+            foreach (var name in LockHardeningValues)
+            {
+                if (key.GetValue(name) is int v && v == 1)
+                {
+                    key.DeleteValue(name, throwOnMissingValue: false);
+                    removed = true;
+                }
+            }
+            if (removed) fixedItems.Add("lockscreen policies");
+        }
+        catch
+        {
+            // unelevated or denied — the main app cleans these at its own
+            // launch, so this repair is best-effort
+        }
+    }
+
+    /// <summary>A lock deadline in the past still on file. The next launch
+    /// re-arms a lock that already expired, which reads as the machine being
+    /// locked for no reason.</summary>
+    private void RepairLockDeadline(List<string> fixedItems)
+    {
+        if (!File.Exists(SettingsFile)) return;
+
+        string? lockUntil;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+            lockUntil = GetStringProperty(doc.RootElement, "LockUntilUtc", "lockUntilUtc");
+        }
+        catch (JsonException)
+        {
+            return; // corrupt file — RepairSettingsJson handles it
+        }
+
+        if (string.IsNullOrEmpty(lockUntil) ||
+            !DateTime.TryParse(lockUntil, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.RoundtripKind, out var deadline) ||
+            deadline > DateTime.UtcNow)
+        {
+            return; // absent, unparseable, or still armed — not ours to clear
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+            using var buffer = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(buffer))
+            {
+                writer.WriteStartObject();
+                foreach (var p in doc.RootElement.EnumerateObject())
+                {
+                    if (p.NameEquals("LockUntilUtc") || p.NameEquals("lockUntilUtc")) continue;
+                    p.WriteTo(writer);
+                }
+                writer.WriteEndObject();
+            }
+            File.WriteAllText(SettingsFile, Encoding.UTF8.GetString(buffer.ToArray()));
+            fixedItems.Add("expired lock deadline");
+        }
+        catch
+        {
+            // denied or rewritten underneath us — the main app clears a stale
+            // lock at its own launch, so this stays best-effort
+        }
+    }
+
+    /// <summary>Keeps the autorun entry consistent with the stored preference:
+    /// writes the correct command when autoRun is on but the entry is missing
+    /// or points at a dead path, deletes it when autoRun is off but the entry
+    /// still exists.</summary>
+    private void RepairAutorun(List<string> fixedItems)
+    {
+        var current = ReadRunKeyValue();
+        var settings = ReadSettingsJson();
+        // The settings file is written by the main app in PascalCase
+        // ("AutoRun"); accept either spelling so a hand-edited file works too.
+        var autoRun = settings is not null && GetBoolProperty(settings.RootElement, "AutoRun", "autoRun") == true;
+        settings?.Dispose();
+
+        const string runKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string valueName = "SevenEndpointConsole";
+
+        if (autoRun && _mainExe.Length > 0)
+        {
+            var wanted = $"\"{_mainExe}\" --startup";
+            var currentExe = current is null ? null : UnquotePath(current);
+            if (!File.Exists(currentExe ?? "") ||
+                !string.Equals(currentExe, _mainExe, StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(runKeyPath, writable: true)
+                                     ?? Microsoft.Win32.Registry.CurrentUser.CreateSubKey(runKeyPath, writable: true);
+                    if (key is null) return;
+                    key.SetValue(valueName, wanted, Microsoft.Win32.RegistryValueKind.String);
+                    fixedItems.Add(current is null ? "autorun entry" : "autorun path");
+                }
+                catch
+                {
+                    // best-effort; the main app re-points it at its own launch
+                }
+            }
+        }
+        else if (!autoRun && current is not null)
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(runKeyPath, writable: true);
+                key?.DeleteValue(valueName, throwOnMissingValue: false);
+                fixedItems.Add("stale autorun entry");
+            }
+            catch
+            {
+                // registry denied — leave it, the main app can remove it too
+            }
+        }
+    }
+
+    /// <summary>A corrupt WebView2 "Local State" file crashes the attack-chain
+    /// viewer on launch; deleting it makes Chromium rebuild the profile from
+    /// scratch. Only an unparseable file is removed — a healthy one stays.</summary>
+    private void RepairWebView2Profile(List<string> fixedItems)
+    {
+        var localState = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SevenEndpointConsole.exe.WebView2", "Local State");
+        if (!File.Exists(localState)) return;
+
+        try
+        {
+            using (JsonDocument.Parse(File.ReadAllText(localState)))
+            {
+                return; // healthy profile
+            }
+        }
+        catch (JsonException)
+        {
+            try
+            {
+                File.Delete(localState);
+                fixedItems.Add("webview2 profile");
+            }
+            catch
+            {
+                // locked or denied — the next run may succeed
+            }
+        }
+    }
+
+    /// <summary>Logs past 4 MB get rotated to *.old so the window's detail
+    /// line stays readable and the files cannot grow forever.</summary>
+    private void RotateOversizedLogs(List<string> fixedItems)
+    {
+        var rotated = false;
+        var crashLog = Path.Combine(SettingsDir, "crash-log.txt");
+        var debugLog = Path.Combine(SettingsDir, "debug-log.txt");
+        rotated |= RotateLog(crashLog, crashLog.Replace(".txt", ".old.txt"));
+        rotated |= RotateLog(debugLog, debugLog.Replace(".txt", ".old.txt"));
+        if (rotated) fixedItems.Add("oversized logs");
+    }
+
+    private static bool RotateLog(string path, string backup)
+    {
+        try
+        {
+            if (!File.Exists(path) || new FileInfo(path).Length <= 4 * 1024 * 1024) return false;
+            File.Move(path, backup, overwrite: true);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void RemoveLegacyTempLog(List<string> fixedItems)
+    {
+        try
+        {
+            var legacy = Path.Combine(Path.GetTempPath(), "se_crash.txt");
+            if (File.Exists(legacy))
+            {
+                File.Delete(legacy);
+                fixedItems.Add("temp crash log");
+            }
+        }
+        catch
+        {
+            // temp file locked — harmless
+        }
+    }
+
+    /// <summary>Parses %LOCALAPPDATA%\SevenEndpoint\settings.json; null when
+    /// absent or corrupt. The diagnostics window reads, never trusts: the
+    /// settings file may itself be the crash cause.</summary>
+    private static System.Text.Json.JsonDocument? ReadSettingsJson()
+    {
+        try
+        {
+            if (!File.Exists(SettingsFile)) return null;
+            return JsonDocument.Parse(File.ReadAllText(SettingsFile));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Case-insensitive string property lookup — the settings file is
+    /// PascalCase from the main app, but hand-edited files vary.</summary>
+    private static string? GetStringProperty(JsonElement element, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            foreach (var p in element.EnumerateObject())
+            {
+                if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                    p.Value.ValueKind == JsonValueKind.String)
+                {
+                    return p.Value.GetString();
+                }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Case-insensitive boolean property lookup.</summary>
+    private static bool? GetBoolProperty(JsonElement element, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            foreach (var p in element.EnumerateObject())
+            {
+                if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                    p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                {
+                    return p.Value.GetBoolean();
+                }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Strips surrounding quotes from a Run-key command line and
+    /// trims the --startup flag, leaving the executable path.</summary>
+    private static string? UnquotePath(string command)
+    {
+        var trimmed = command.Trim();
+        if (trimmed.StartsWith('"'))
+        {
+            var end = trimmed.IndexOf('"', 1);
+            return end > 0 ? trimmed[1..end] : null;
+        }
+        var space = trimmed.IndexOf(' ');
+        return space > 0 ? trimmed[..space] : trimmed;
+    }
+
+    private static string? ReadRunKeyValue()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Run", writable: false);
+            return key?.GetValue("SevenEndpointConsole") as string;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The SAS-screen policy values the lockout hardening sets.</summary>
+    private static readonly string[] LockHardeningValues =
+    {
+        "DisableTaskMgr",
+        "DisableChangePassword",
+        "DisableLockWorkstation",
+        "HideFastUserSwitching",
+    };
 
     /// <summary>Relaunches the main app and closes this window.</summary>
     private async void OnRestartClick(object sender, RoutedEventArgs e)

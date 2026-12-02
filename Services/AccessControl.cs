@@ -62,13 +62,13 @@ public static class AccessControl
     public const string ActPageQuar = "page_quar";
     public const string ActPageChains = "page_chains";
     public const string ActPageLogs = "page_logs";
+    public const string ActPageScan = "page_scan";
     public const string ActPageCloud = "page_cloud";
     public const string ActPageToolbox = "page_toolbox";
     public const string ActPageCleanup = "page_cleanup";
     public const string ActPageBoost = "page_boost";
     public const string ActToolAutorun = "tool_autorun";
     public const string ActToolUninstall = "tool_uninstall";
-    public const string ActToolDevice = "tool_device";
     public const string ActPageSettings = "page_settings";
     public const string ActPageAbout = "page_about";
 
@@ -81,8 +81,8 @@ public static class AccessControl
     {
         ActOpen, ActSettings, ActAuth, ActLimits, ActQuiet, ActPolicy, ActReset, ActExit,
         ActPageDash, ActPageNotis, ActPageInter, ActPageQuar, ActPageChains, ActPageLogs,
-        ActPageCloud, ActPageToolbox, ActPageCleanup, ActPageBoost, ActToolAutorun, ActToolUninstall,
-        ActToolDevice, ActPageSettings, ActPageAbout,
+        ActPageScan, ActPageCloud, ActPageToolbox, ActPageCleanup, ActPageBoost, ActToolAutorun, ActToolUninstall,
+        ActPageSettings, ActPageAbout,
     };
 
     /// <summary>
@@ -98,13 +98,13 @@ public static class AccessControl
         "quar" => ActPageQuar,
         "chains" => ActPageChains,
         "logs" => ActPageLogs,
+        "scan" => ActPageScan,
         "cloud" => ActPageCloud,
         "toolbox" => ActPageToolbox,
         "cleanup" => ActPageCleanup,
         "boost" => ActPageBoost,
         "tool-autorun" => ActToolAutorun,
         "tool-uninstall" => ActToolUninstall,
-        "tool-device" => ActToolDevice,
         "set" => ActPageSettings,
         "about" => ActPageAbout,
         _ => null,
@@ -532,6 +532,7 @@ public static class AccessControl
         ActPageQuar => Localization.T("Nav_Quarantine"),
         ActPageChains => Localization.T("Nav_AttackChains"),
         ActPageLogs => Localization.T("Nav_Logs"),
+        ActPageScan => Localization.T("Nav_Scan"),
         ActPageCloud => Localization.T("Nav_CloudScan"),
         ActPageToolbox => Localization.T("Nav_Toolbox"),
         ActPageCleanup => Localization.T("Nav_Cleanup"),
@@ -540,7 +541,6 @@ public static class AccessControl
         ActPageAbout => Localization.T("Nav_About"),
         ActToolAutorun => Localization.T("Tool_AutorunTitle"),
         ActToolUninstall => Localization.T("Tool_UninstallTitle"),
-        ActToolDevice => Localization.T("Tool_DeviceTitle"),
 
         ActOpen => AuthStrings.T("Act_Open"),
         ActExit => AuthStrings.T("Act_Exit"),
@@ -1214,7 +1214,7 @@ public static class AccessControl
             }
 
             // Hidden and system: a way back in, not an advertisement.
-            try { File.SetAttributes(path, FileAttributes.Hidden | FileAttributes.System); } catch { }
+            try { File.SetAttributes(path, FileAttributes.Hidden | FileAttributes.System); } catch (Exception ex) { App.DevLog("access: hide recovery key failed — " + ex.Message); }
 
             // A stick that used to be named after the key keeps the name for
             // ever unless writing to it takes the name away.

@@ -1,4 +1,4 @@
-<ResourceDictionary
+﻿<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -27,6 +27,7 @@
             <!-- CardBackgroundFillColorDefault + CardStrokeColorDefaultBrush. -->
             <SolidColorBrush x:Key="Panel" Color="#B3FFFFFF"/>
             <SolidColorBrush x:Key="PanelSolid" Color="#FFF9F9F9"/>
+            <Color x:Key="ContentDialogBackgroundColor">#99F9F9F9</Color>
             <SolidColorBrush x:Key="Border" Color="#0F000000"/>
             <!-- TextFillColorPrimary / Secondary / Tertiary. -->
             <SolidColorBrush x:Key="Text" Color="#E4000000"/>
@@ -59,6 +60,26 @@
             <StaticResource x:Key="RadioButtonOuterEllipseCheckedStroke" ResourceKey="Accent"/>
             <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
             <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <!-- CheckBox was the one accent consumer left on the SYSTEM accent:
+                 its checked fill/glyph still resolved to the user's Windows
+                 theme colour, so drive pickers showed a foreign blue next to
+                 green toggles. Same StaticResource aliasing as above — the
+                 glyph (check mark) follows the knob convention (black on green). -->
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="Accent"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedDisabled" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeChecked" ResourceKey="Accent"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminate" ResourceKey="Accent"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeIndeterminate" ResourceKey="Accent"/>
+            <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminate" ResourceKey="AccentForegroundPrimaryBrush"/>
             <StaticResource x:Key="AccentButtonBackground" ResourceKey="Accent"/>
             <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
             <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
@@ -116,6 +137,7 @@
             <SolidColorBrush x:Key="SidebarHover" Color="#0FFFFFFF"/>
             <SolidColorBrush x:Key="Panel" Color="#0DFFFFFF"/>
             <SolidColorBrush x:Key="PanelSolid" Color="#FF282828"/>
+            <Color x:Key="ContentDialogBackgroundColor">#B2282828</Color>
             <SolidColorBrush x:Key="Border" Color="#19FFFFFF"/>
             <SolidColorBrush x:Key="Text" Color="#FFFFFFFF"/>
             <SolidColorBrush x:Key="Muted" Color="#C5FFFFFF"/>
@@ -139,6 +161,26 @@
             <StaticResource x:Key="RadioButtonOuterEllipseCheckedStroke" ResourceKey="Accent"/>
             <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
             <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <!-- CheckBox was the one accent consumer left on the SYSTEM accent:
+                 its checked fill/glyph still resolved to the user's Windows
+                 theme colour, so drive pickers showed a foreign blue next to
+                 green toggles. Same StaticResource aliasing as above — the
+                 glyph (check mark) follows the knob convention (black on green). -->
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="Accent"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedDisabled" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeChecked" ResourceKey="Accent"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminate" ResourceKey="Accent"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" ResourceKey="AccentFillColorTertiaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeIndeterminate" ResourceKey="Accent"/>
+            <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="AccentForegroundPrimaryBrush"/>
+            <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminate" ResourceKey="AccentForegroundPrimaryBrush"/>
             <StaticResource x:Key="AccentButtonBackground" ResourceKey="Accent"/>
             <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush"/>
             <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush"/>
@@ -176,7 +218,7 @@
             <SolidColorBrush x:Key="ToastCard" Color="#C82C2C2C"/>
             <SolidColorBrush x:Key="ToastTrack" Color="#29FFFFFF"/>
             <!-- Same chip as light: the artwork never changes with the theme. -->
-            <SolidColorBrush x:Key="IconChip" Color="#FFECECF0"/>
+            <SolidColorBrush x:Key="IconChip" Color="#14FFFFFF"/>
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>
@@ -235,6 +277,12 @@
              rendering bug, one that sits mid-card reads as a state. -->
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="TextAlignment" Value="Center"/>
+        <!-- A table row measures its content, and inside an unconstrained
+             StackPanel a star row collapses to exactly the text's 20px — the
+             empty message then sits edge-to-edge like a squashed strip. 96px
+             gives every empty state the same breathing room whether its host
+             is a stretching grid or a collapsing one. -->
+        <Setter Property="MinHeight" Value="96"/>
     </Style>
     <Style x:Key="NotiTitleText" TargetType="TextBlock"
            BasedOn="{StaticResource BodyStrongTextBlockStyle}">

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -34,6 +34,17 @@ public sealed partial class AboutPage : Page
             ?? Localization.Current;
 
         BuildChannelCombo();
+        // Cache mode is Required: without this, switching language leaves the
+        // channel list in the old language everywhere else updates.
+        Localization.Changed += (_, _) =>
+        {
+            RowLanguage.Text = Localization.Languages
+                .FirstOrDefault(l => l.Id == Localization.Current)?.Name
+                ?? Localization.Current;
+            BuildChannelCombo();
+            ChannelCombo.RequestedTheme = ShellTheme.Resolve(AppSettings.Theme);
+        };
+        ChannelCombo.RequestedTheme = ShellTheme.Resolve(AppSettings.Theme);
 
         // the echo cave is opt-in: the Settings toggle controls the card
         CaveCard.Visibility = AppSettings.CaveVisible ? Visibility.Visible : Visibility.Collapsed;
@@ -212,13 +223,13 @@ public sealed partial class AboutPage : Page
 
     // ===================== echo cave =====================
     //
-    // Quotes live ONLY in max257026-svg/echo-cave (main:cave.json) — fetched
+    // Quotes live ONLY in WinDF-NES/echo-cave (main:cave.json) — fetched
     // live, no embedded seed pool, so the repo is the single source of truth.
     // People contribute there via PRs; merging = approved. Drawing walks a
     // shuffled order, so nothing repeats until every text has played once.
 
     private const string CaveUrl =
-        "https://raw.githubusercontent.com/max257026-svg/echo-cave/main/cave.json";
+        "https://raw.githubusercontent.com/WinDF-NES/echo-cave/main/cave.json";
 
     private const int CaveRefreshMinutes = 5;
 
@@ -277,7 +288,10 @@ public sealed partial class AboutPage : Page
         _caveOrderPos = 0;
     }
 
-    private async void OnCaveClick(object sender, RoutedEventArgs e)
+    private void OnCaveClick(object sender, RoutedEventArgs e)
+        => App.Guard("about.cave", () => CaveClickCore());
+
+    private async Task CaveClickCore()
     {
         // mid-type click lands the rest instantly instead of redrawing
         if (_caveTyping)
@@ -365,7 +379,10 @@ public sealed partial class AboutPage : Page
         UpdateStatusText.Visibility = Visibility.Collapsed;
     }
 
-    private async void OnCheckUpdate(object sender, RoutedEventArgs e)
+    private void OnCheckUpdate(object sender, RoutedEventArgs e)
+        => App.Guard("about.checkUpdate", CheckUpdateCore);
+
+    private async Task CheckUpdateCore()
     {
         if (_checking)
         {
@@ -389,28 +406,43 @@ public sealed partial class AboutPage : Page
         UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
         UpdateStatusText.Visibility = Visibility.Visible;
 
-        var (status, version) = await UpdateService.CheckAsync(AppSettings.Channel);
+        try
+        {
+            var (status, version) = await UpdateService.CheckAsync(AppSettings.Channel);
 
-        // A mirror winning the race leaves its host name behind; append it so
-        // the status line shows which route actually served the check.
-        var route = UpdateService.LastSource is { } src ? $" · {src}" : "";
-        UpdateStatusText.Text = (status switch
-        {
-            UpdateStatus.Latest => Localization.T("About_UpdateLatest"),
-            UpdateStatus.Available => $"{Localization.T("About_UpdateFound")}  v{version}",
-            _ => Localization.T("About_UpdateFail"),
-        }) + route;
-        if (status == UpdateStatus.Available)
-        {
-            UpdateStatusText.Foreground = Palette.Brush("Accent");
-            UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            // A mirror winning the race leaves its host name behind; append it so
+            // the status line shows which route actually served the check.
+            var route = UpdateService.LastSource is { } src ? $" · {src}" : "";
+            UpdateStatusText.Text = (status switch
+            {
+                UpdateStatus.Latest => Localization.T("About_UpdateLatest"),
+                UpdateStatus.Available => $"{Localization.T("About_UpdateFound")}  v{version}",
+                _ => Localization.T("About_UpdateFail"),
+            }) + route;
+            if (status == UpdateStatus.Available)
+            {
+                UpdateStatusText.Foreground = Palette.Brush("Accent");
+                UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            }
         }
-
-        UpdateButton.IsEnabled = true;
-        _checking = false;
+        catch (Exception ex)
+        {
+            App.DevLog("about: update check failed — " + ex.Message);
+            UpdateStatusText.Text = Localization.T("About_UpdateFail");
+            UpdateStatusText.Foreground = Palette.Brush("Muted");
+        }
+        finally
+        {
+            // A failed check must never leave the button disabled forever.
+            UpdateButton.IsEnabled = true;
+            _checking = false;
+        }
     }
 
-    private async void OnRestoreDefaults(object sender, RoutedEventArgs e)
+    private void OnRestoreDefaults(object sender, RoutedEventArgs e)
+        => App.Guard("about.restore", () => RestoreDefaultsCore());
+
+    private async Task RestoreDefaultsCore()
     {
         if (!await AuthDialogs.RequireAsync(XamlRoot, AccessControl.ActReset))
         {
@@ -427,7 +459,6 @@ public sealed partial class AboutPage : Page
             XamlRoot = XamlRoot,
         };
         ShellTheme.ApplyTo(dialog);
-
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
         {
             return;
@@ -444,9 +475,8 @@ public sealed partial class AboutPage : Page
         AppSettings.SetLanguage(Localization.DefaultId);
         // SetLanguage fires Localization.Changed when the id actually changes,
         // which makes MainWindow rebuild the chrome and this page — so the reset
-        // is visible at once. ReloadChrome is idempotent when it already ran.
+        // is visible at once. Do not call ReloadChrome() here: it runs before
+        // the queued animated rebuild and its guard would swallow the transition.
         Localization.SetLanguage(Localization.DefaultId);
-
-        MainWindow.Shell?.ReloadChrome();
     }
 }

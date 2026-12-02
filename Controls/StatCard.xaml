@@ -47,7 +47,7 @@
                        FontSize="24" FontWeight="SemiBold"
                        Margin="0,8,14,0"
                        TextTrimming="CharacterEllipsis"
-                       Foreground="{Binding ValueBrush, ElementName=This}"/>
+                       Foreground="{Binding ValueBrush, ElementName=This, TargetNullValue={ThemeResource Text}}"/>
         </Grid>
     </Border>
 </UserControl>

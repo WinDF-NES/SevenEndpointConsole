@@ -1,5 +1,6 @@
 ﻿<Page
     x:Class="SevenEndpoint.Console.Views.DevPage"
+    NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     >
@@ -498,6 +499,30 @@
                                    AutomationProperties.AutomationId="DevToolStatus"
                                    FontSize="12" Foreground="{ThemeResource Muted}"
                                    TextWrapping="Wrap" Margin="18,0,18,12"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ engine state simulation ============ -->
+                <Border Style="{ThemeResource CardBorderStyle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Strings.Dev_SimPhase}"
+                                   Style="{ThemeResource CardHeaderText}" Margin="18,13,18,0"/>
+                        <TextBlock Text="{Binding Strings.Dev_SimPhaseDesc}"
+                                   Style="{ThemeResource NotiMetaText}"
+                                   Foreground="{ThemeResource Muted}"
+                                   TextWrapping="Wrap" Margin="18,4,18,12"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="18,0,18,18">
+                            <Button Content="{Binding Strings.Dev_SimWaiting}" Click="OnSimWaiting"
+                                    AutomationProperties.AutomationId="DevSimWaiting"/>
+                            <Button Content="{Binding Strings.Dev_SimConnected}" Click="OnSimConnected"
+                                    AutomationProperties.AutomationId="DevSimConnected"/>
+                            <Button Content="{Binding Strings.Dev_SimDisconnected}" Click="OnSimDisconnected"
+                                    AutomationProperties.AutomationId="DevSimDisconnected"/>
+                            <Button Content="{Binding Strings.Dev_SimAbnormal}" Click="OnSimAbnormal"
+                                    AutomationProperties.AutomationId="DevSimAbnormal"/>
+                            <Button Content="{Binding Strings.Dev_SimReset}" Click="OnSimReset"
+                                    AutomationProperties.AutomationId="DevSimReset"/>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

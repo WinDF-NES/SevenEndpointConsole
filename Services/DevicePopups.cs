@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -308,7 +308,7 @@ internal static class DevicePopupHost
     public static void Post(Action action)
     {
         var queue = Ui;
-        if (queue is null || !queue.TryEnqueue(() => action()))
+        if (queue is null || !queue.TryEnqueue(() => UiSafe.Run("DevicePopups.cs:311", () => action())))
         {
             App.DevLog("popup: no dispatcher, card dropped");
         }

@@ -15,13 +15,21 @@
     <EnableMsixTooling>true</EnableMsixTooling>
     <!-- Single-file: locate the bundled Windows App Runtime via env var before entry -->
     <WindowsAppSdkUndockedRegFreeWinRTInitialize>true</WindowsAppSdkUndockedRegFreeWinRTInitialize>
+    <!-- Single-file targets REQUIRE the self-contained WinAppSDK runtime: without
+         it the XAML WebView2 control cannot resolve its environment creation
+         (COMException 0x8007007E "找不到指定的模块" from EnsureCoreWebView2Async). -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <DefaultLanguage>en-US</DefaultLanguage>
     <SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
+    <!-- Compress the single-file bundle: the embedded 31 MB ONNX model and the
+         self-contained runtime shrink the artefact from ~175 MB to ~90 MB with
+         no measurable startup cost on any NVMe machine. -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- shown on the About page -->
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Company>NewEra Studio</Company>
     <Product>SevenEndpoint Security Console</Product>
     <Copyright>Copyright (c) 2026 NewEra Studio</Copyright>
@@ -34,7 +42,7 @@
          the artefact jumped from 322 MB to 645 MB (and 353 MB compressed). The
          probe folder, the screenshot dump and the scratch folders all have to
          be excluded for the same reason. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;_pub_new\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**;Services\DevicePopups.cs;Services\DeviceWatcher.cs;Services\NetworkWatch.cs;Services\VolumeWatch.cs;Services\PopupSounds.cs;Services\NotifyIcons.cs;Views\DevicePopupWindow.cs;Views\DevicePopupToolPage.xaml;Views\DevicePopupToolPage.xaml.cs</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -46,24 +54,42 @@
     <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
+  <!-- Device popups are retired from the shipped product. The source and assets
+       stay in the repository (MIT), but none of them is compiled into the EXE:
+       no watcher, no card window, no artwork and no chime. Restore by removing
+       these exclusions and re-adding the entry points in MainWindow/DevPage. -->
+  <ItemGroup>
+    <Compile Remove="Services\DevicePopups.cs" />
+    <Compile Remove="Services\DeviceWatcher.cs" />
+    <Compile Remove="Services\NetworkWatch.cs" />
+    <Compile Remove="Services\VolumeWatch.cs" />
+    <Compile Remove="Services\PopupSounds.cs" />
+    <Compile Remove="Services\NotifyIcons.cs" />
+    <Compile Remove="Views\DevicePopupWindow.cs" />
+    <Compile Remove="Views\DevicePopupToolPage.xaml.cs" />
+    <Page Remove="Views\DevicePopupToolPage.xaml" />
+    <EmbeddedResource Remove="Assets\Notify\*.png" />
+    <EmbeddedResource Remove="Assets\Sounds\*.wav" />
+  </ItemGroup>
+
   <ItemGroup>
     <Content Include="Assets\SevenEndpoint.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\SevenEndpoint.ico">
+    </Content>    <Content Include="Assets\SevenEndpoint.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- Device popup artwork. Embedded, not Content: the shipped artefact is a
-         single .exe, and loose PNGs next to it would go missing the moment
-         someone copies just the executable. Logical names are flat
-         (Notify.Headphones.png) so the loader needs no path knowledge. -->
-    <EmbeddedResource Include="Assets\Notify\*.png">
-      <LogicalName>Notify.%(Filename)%(Extension)</LogicalName>
+    <!-- Device-popup artwork and sounds stay in the repository but are no longer
+         embedded. The feature is retired; shipping the assets would only bloat
+         the single-file EXE with resources nothing loads. -->
+    <!-- SevenEngine and its ONNX model ship inside the single-file EXE. On
+         first run they are released to %LOCALAPPDATA%\SevenEndpoint\Engine
+         so the engine can load the model from disk beside the executable.
+         Logical names are flat and stable for the extractor. -->
+    <EmbeddedResource Include="Assets\Engine\SevenEngine.exe">
+      <LogicalName>Engine.SevenEngine.exe</LogicalName>
     </EmbeddedResource>
-    <!-- Default popup sounds, same reasoning: a single-file exe carries
-         everything, flat logical names (Sound.Insert.wav). -->
-    <EmbeddedResource Include="Assets\Sounds\*.wav">
-      <LogicalName>Sound.%(Filename)%(Extension)</LogicalName>
+    <EmbeddedResource Include="Assets\Engine\Model\SevenML.onnx">
+      <LogicalName>Engine.Model.SevenML.onnx</LogicalName>
     </EmbeddedResource>
     <!-- Bundled blocklists: one text file per category, so a fresh install can
          block something before it has ever reached the network. -->
@@ -71,5 +97,17 @@
       <LogicalName>Rule.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
+
+  <!-- Single-file publish does not extract WebView2Loader.dll before the
+       managed loader probes for it, so EnsureCoreWebView2Async dies with
+       "找不到指定的模块" (0x8007007E). Ship the win-x64 loader as a sidecar
+       file next to the EXE — the P/Invoke probe finds it there. -->
+  <Target Name="WebView2LoaderSidecar" AfterTargets="Publish">
+    <ItemGroup>
+      <_wvl Include="$(BaseOutputPath)**\runtimes\win-x64\native\WebView2Loader.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_wvl)" DestinationFolder="$(PublishDir)" />
+    <Message Importance="high" Text="WebView2Loader sidecar -> $(PublishDir)" />
+  </Target>
 
 </Project>

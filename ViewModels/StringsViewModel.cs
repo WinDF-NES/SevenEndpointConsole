@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using SevenEndpoint.Console.Services;
 
 namespace SevenEndpoint.Console.ViewModels;
@@ -75,8 +75,64 @@ public sealed class StringsViewModel : INotifyPropertyChanged
 
     public string About_Copyright => T("About_Copyright");
     public string About_Channel => T("About_Channel");
+    // ---- local scan console ----
+    public string Nav_Scan => T("Nav_Scan");
+    public string Scan_Modes => T("Scan_Modes");
+    public string Scan_File => T("Scan_File");
+    public string Scan_FileDesc => T("Scan_FileDesc");
+    public string Scan_Quick => T("Scan_Quick");
+    public string Scan_QuickDesc => T("Scan_QuickDesc");
+    public string Scan_Full => T("Scan_Full");
+    public string Scan_FullDesc => T("Scan_FullDesc");
+    public string Scan_Result => T("Scan_Result");
+    public string Scan_Pick => T("Scan_Pick");
+    public string Scan_Start => T("Scan_Start");
+    public string Scan_Stop => T("Scan_Stop");
+    public string Scan_CloudLink => T("Scan_CloudLink");
+    public string Scan_EngineReady => T("Scan_EngineReady");
+    public string Scan_EngineMissing => T("Scan_EngineMissing");
+    public string Scan_EngineMissingHint => T("Scan_EngineMissingHint");
+    public string Scan_NoUsb => T("Scan_NoUsb");
+    public string Scan_UsbFound => T("Scan_UsbFound");
+    public string Scan_NoTargets => T("Scan_NoTargets");
+    public string Scan_NoDrives => T("Scan_NoDrives");
+    public string Scan_Running => T("Scan_Running");
+    public string Scan_Done => T("Scan_Done");
+    public string Scan_Stopped => T("Scan_Stopped");
+    public string Scan_Error => T("Scan_Error");
+    public string Scan_IncludeSystem => T("Scan_IncludeSystem");
+    public string Scan_IncludeSystemDesc => T("Scan_IncludeSystemDesc");
+    public string Scan_DriveHint => T("Scan_DriveHint");
+    public string Scan_StartHint => T("Scan_StartHint");
+    public string Scan_Progress => T("Scan_Progress");
+    public string Scan_ThreatTitle => T("Scan_ThreatTitle");
+    public string Scan_ThreatDesc => T("Scan_ThreatDesc");
+    public string Scan_Quarantine => T("Scan_Quarantine");
+    public string Scan_DeleteSelected => T("Scan_DeleteSelected");
+    public string Scan_Keep => T("Scan_Keep");
+    public string Scan_Quarantined => T("Scan_Quarantined");
+    public string Scan_Deleted => T("Scan_Deleted");
+    public string Scan_Kept => T("Scan_Kept");
+
     // ---- cloud scan (Beta) ----
     public string Nav_CloudScan => T("Nav_CloudScan");
+    public string Nav_Perm => T("Nav_Perm");
+    public string Perm_Watchers => T("Perm_Watchers");
+    public string Perm_WatchersDesc => T("Perm_WatchersDesc");
+    public string Perm_Trusted => T("Perm_Trusted");
+    public string Perm_TrustedDesc => T("Perm_TrustedDesc");
+    public string Perm_ColProgram => T("Perm_ColProgram");
+    public string Perm_ColDecision => T("Perm_ColDecision");
+    public string Perm_ColBehavior => T("Perm_ColBehavior");
+    public string Perm_ColAdvice => T("Perm_ColAdvice");
+    public string Perm_RemoveSelected => T("Perm_RemoveSelected");
+    public string Perm_RemoveRow => T("Perm_RemoveRow");
+    public string Perm_ClearTrusted => T("Perm_ClearTrusted");
+    public string Perm_Removed => T("Perm_Removed");
+    public string Perm_Cleared => T("Perm_Cleared");
+    public string Perm_Log => T("Perm_Log");
+    public string Perm_LogDesc => T("Perm_LogDesc");
+    public string Perm_ClearLog => T("Perm_ClearLog");
     public string Cloud_Beta => T("Cloud_Beta");
     public string Cloud_Status => T("Cloud_Status");
     public string Cloud_Ready => T("Cloud_Ready");
@@ -88,6 +144,11 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Cloud_Manual => T("Cloud_Manual");
     public string Cloud_Pick => T("Cloud_Pick");
     public string Cloud_Scanning => T("Cloud_Scanning");
+    public string Cloud_Cancel => T("Cloud_Cancel");
+    public string Cloud_ThreatActions => T("Cloud_ThreatActions");
+    public string Cloud_Quarantine => T("Cloud_Quarantine");
+    public string Cloud_Delete => T("Cloud_Delete");
+    public string Cloud_Keep => T("Cloud_Keep");
     public string Cloud_ResultClean => T("Cloud_ResultClean");
     public string Cloud_ResultMalware => T("Cloud_ResultMalware");
     public string Cloud_ResultError => T("Cloud_ResultError");
@@ -263,6 +324,11 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Flag_policy_autorepair_Desc => T("Flag_policy_autorepair_Desc");
     public string Flag_policy_autorepair_Label => T("Flag_policy_autorepair_Label");
     public string Dash_Active => T("Dash_Active");
+    public string Dash_SecureHeadline => T("Dash_SecureHeadline");
+    public string Dash_SecureSubline => T("Dash_SecureSubline");
+    public string Dash_ScanNow => T("Dash_ScanNow");
+    public string Dash_ProtectionScore => T("Dash_ProtectionScore");
+    public string Dash_Modules => T("Dash_Modules");
     public string Dash_FileProtect => T("Dash_FileProtect");
     public string Dash_Interceptions => T("Dash_Interceptions");
     public string Dash_NoInterceptions => T("Dash_NoInterceptions");
@@ -335,6 +401,9 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Nav_Logs => T("Nav_Logs");
     public string Nav_Notifications => T("Nav_Notifications");
     public string Nav_Settings => T("Nav_Settings");
+    public string Nav_GroupMonitor => T("Nav_GroupMonitor");
+    public string Nav_GroupTools => T("Nav_GroupTools");
+    public string Tip_CollapsePane => T("Tip_CollapsePane");
 
     // ---- cleanup page ----
     // The storage cleanup page. The category names, the owner labels and the

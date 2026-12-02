@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -290,7 +290,6 @@ public static class AccentPicker
                 XamlRoot = xamlRoot,
             };
             ShellTheme.ApplyTo(dialog);
-
             if (await dialog.ShowAsync() == ContentDialogResult.Primary)
             {
                 var c = picker.Color;

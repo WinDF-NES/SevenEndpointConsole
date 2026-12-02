@@ -7,7 +7,8 @@
     <RootNamespace>SevenEndpoint.Crash</RootNamespace>
     <AssemblyName>SevenEndpointCrashDiagnostics</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>..\Assets\SevenEndpoint.ico</ApplicationIcon>
+    <!-- exe file icon, process icon and window icon all use the recovery glyph -->
+    <ApplicationIcon>..\Assets\CrashRecovery.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <!-- Unpackaged: no MSIX identity, auto-bootstrap of the Windows App Runtime -->
     <WindowsPackageType>None</WindowsPackageType>
@@ -29,6 +30,13 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9169" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- taskbar/window icon at runtime: single-file publish drops loose
+         content files, so the .ico is embedded and extracted to a temp file
+         for AppWindow.SetIcon -->
+    <EmbeddedResource Include="..\Assets\CrashRecovery.ico" Link="Assets\CrashRecovery.ico" />
   </ItemGroup>
 
 </Project>

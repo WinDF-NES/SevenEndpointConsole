@@ -1,5 +1,6 @@
 ﻿<Page
     x:Class="SevenEndpoint.Console.Views.ChainsPage"
+    NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     >
@@ -9,76 +10,96 @@
             <CompositeTransform/>
         </Grid.RenderTransform>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Border Style="{ThemeResource CardBorderStyle}" VerticalAlignment="Top">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="{Binding Strings.Chain_Title}"
-                               Style="{ThemeResource CardHeaderText}" Margin="18,13,18,13"/>
-                    <StackPanel Grid.Row="1">
-                        <Grid Background="{ThemeResource ThBg}" Padding="18,10,18,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="180"/>
-                                <ColumnDefinition Width="90"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding Strings.Col_Report}"
-                                       Style="{ThemeResource TableHeaderText}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding Strings.Col_Generated}"
-                                       Style="{ThemeResource TableHeaderText}"/>
-                            <TextBlock Grid.Column="2" Text="" Style="{ThemeResource TableHeaderText}"/>
-                        </Grid>
-                        <ItemsControl x:Name="ChainList" ItemsSource="{Binding Chains}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <!-- A passive row host plus one real Button, instead of
-                                         a Button wrapping a Button: nesting buttons breaks
-                                         hit-testing and the accessibility tree. The row only
-                                         paints a hover fill and forwards taps; the action is a
-                                         stock WinUI 3 Button whose template, hover/press states
-                                         and focus visual come from XamlControlsResources. -->
-                                    <Grid Background="Transparent"
-                                          Tapped="OnRowTapped"
-                                          PointerEntered="OnRowPointerEntered"
-                                          PointerExited="OnRowPointerExited"
-                                          PointerCanceled="OnRowPointerExited">
-                                        <Border x:Name="RowHover"
-                                                Background="{ThemeResource NotiHover}"
-                                                Visibility="Collapsed"
-                                                IsHitTestVisible="False"/>
-                                        <Grid Padding="18,9,18,9">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="180"/>
-                                                <ColumnDefinition Width="90"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding File}"
-                                                       Style="{ThemeResource TableCellText}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Margin="0,0,12,0"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Mtime}"
-                                                       Style="{ThemeResource TableCellText}"
-                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                                       Margin="0,0,12,0"/>
-                                            <Button Grid.Column="2"
-                                                    Content="{Binding Strings.Action_Open}"
-                                                    Click="OnChainClick"
-                                                    AutomationProperties.HelpText="{Binding File}"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    <TextBlock x:Name="ChainEmpty" Text="{Binding Strings.Chain_Empty}"
-                               Style="{ThemeResource EmptyText}" Grid.Row="1"/>
+    <!-- Full-height card with the rows scrolling inside (same table shape as
+         the interceptions page) and a virtualized ListView: container recycling
+         keeps only the visible band realized. -->
+    <Border Style="{ThemeResource CardBorderStyle}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="{Binding Strings.Chain_Title}"
+                       Style="{ThemeResource CardHeaderText}" Margin="18,13,18,13"/>
+            <Grid Grid.Row="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid x:Name="ChainHeader" Background="{ThemeResource ThBg}" Padding="18,10,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="180"/>
+                        <ColumnDefinition Width="90"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding Strings.Col_Report}"
+                               Style="{ThemeResource TableHeaderText}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Strings.Col_Generated}"
+                               Style="{ThemeResource TableHeaderText}"/>
+                    <TextBlock Grid.Column="2" Text="" Style="{ThemeResource TableHeaderText}"/>
                 </Grid>
-            </Border>
-        </ScrollViewer>
+                <ListView x:Name="ChainList" Grid.Row="1"
+                          ItemsSource="{Binding Chains}"
+                          SelectionMode="None">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0"/>
+                            <Setter Property="MinWidth" Value="0"/>
+                            <Setter Property="MinHeight" Value="0"/>
+                            <Setter Property="CornerRadius" Value="0"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                            <Setter Property="IsTabStop" Value="False"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <!-- A passive row host plus one real Button, instead of
+                                 a Button wrapping a Button: nesting buttons breaks
+                                 hit-testing and the accessibility tree. The row only
+                                 paints a hover fill and forwards taps; the action is a
+                                 stock WinUI 3 Button whose template, hover/press states
+                                 and focus visual come from XamlControlsResources. -->
+                            <Grid Background="Transparent"
+                                  Tapped="OnRowTapped"
+                                  PointerEntered="OnRowPointerEntered"
+                                  PointerExited="OnRowPointerExited"
+                                  PointerCanceled="OnRowPointerExited">
+                                <Border x:Name="RowHover"
+                                        Background="{ThemeResource NotiHover}"
+                                        Visibility="Collapsed"
+                                        IsHitTestVisible="False"/>
+                                <Grid Padding="18,9,18,9">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="180"/>
+                                        <ColumnDefinition Width="90"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding File}"
+                                               Style="{ThemeResource TableCellText}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Mtime}"
+                                               Style="{ThemeResource TableCellText}"
+                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                               Margin="0,0,12,0"/>
+                                    <Button Grid.Column="2"
+                                            Content="{Binding Strings.Action_Open}"
+                                            Click="OnChainClick"
+                                            AutomationProperties.HelpText="{Binding File}"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"/>
+                                </Grid>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <TextBlock x:Name="ChainEmpty" Text="{Binding Strings.Chain_Empty}"
+                           Style="{ThemeResource EmptyText}" Grid.Row="1"/>
+            </Grid>
+        </Grid>
+    </Border>
     </Grid>
 </Page>

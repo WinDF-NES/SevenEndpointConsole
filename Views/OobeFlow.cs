@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -856,7 +856,7 @@ public sealed class OobeFlow : Grid
             // alphabetically sorted menu. Queued because the scroll extent does
             // not exist until the menu has been laid out once.
             menu.Loaded += (s, e) =>
-                menu.DispatcherQueue.TryEnqueue(() => chosen.Row.StartBringIntoView());
+                menu.DispatcherQueue.TryEnqueue(() => UiSafe.Run("OobeFlow.cs:859", () => chosen.Row.StartBringIntoView()));
         }
     }
 

@@ -125,9 +125,16 @@ public sealed partial class BoostPage : Page
 
     // ===================== actions =====================
 
-    private async void OnActionClick(object sender, RoutedEventArgs e)
+    private void OnActionClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ActionRow row }) return;
+        // Guard at the async boundary: an exception after the first await in an
+        // async void handler reaches the global handler and exits the process.
+        App.Guard("boost.action", () => ActionClickCore(sender, row));
+    }
+
+    private async Task ActionClickCore(object sender, ActionRow row)
+    {
         if (_busy) return;
 
         _busy = true;
@@ -200,7 +207,10 @@ public sealed partial class BoostPage : Page
     /// The one-click pass: the two actions that need nothing from the user
     /// and nothing from Windows either.
     /// </summary>
-    private async void OnBoostAllClick(object sender, RoutedEventArgs e)
+    private void OnBoostAllClick(object sender, RoutedEventArgs e)
+        => App.Guard("boost.all", () => BoostAllCore());
+
+    private async Task BoostAllCore()
     {
         if (_busy) return;
         _busy = true;
@@ -232,7 +242,10 @@ public sealed partial class BoostPage : Page
         }
     }
 
-    private async void OnKillClick(object sender, RoutedEventArgs e)
+    private void OnKillClick(object sender, RoutedEventArgs e)
+        => App.Guard("boost.kill", () => KillClickCore(sender));
+
+    private async Task KillClickCore(object sender)
     {
         if (sender is not Button { DataContext: Services.ProcRow row }) return;
 

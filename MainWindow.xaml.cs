@@ -25,6 +25,7 @@ public sealed partial class MainWindow : Window
     private static readonly System.Collections.Generic.Dictionary<string, string> TitleKeys = new()
     {
         ["dash"] = "Nav_Dashboard",
+        ["perm"] = "Nav_Perm",
         ["notis"] = "Nav_Notifications",
         ["events"] = "Nav_Events",
         ["inter"] = "Nav_Interceptions",
@@ -32,13 +33,13 @@ public sealed partial class MainWindow : Window
         ["chains"] = "Nav_AttackChains",
         ["logs"] = "Nav_Logs",
         ["about"] = "Nav_About",
+        ["scan"] = "Nav_Scan",
         ["cloud"] = "Nav_CloudScan",
         ["quar"] = "Nav_Quarantine",
         ["cleanup"] = "Nav_Cleanup",
         ["boost"] = "Nav_Boost",
         ["tool-autorun"] = "Tool_AutorunTitle",
         ["tool-uninstall"] = "Tool_UninstallTitle",
-        ["tool-device"] = "Tool_DeviceTitle",
         ["dev"] = "Dev_Title",
     };
 
@@ -59,22 +60,12 @@ public sealed partial class MainWindow : Window
     private Border? _activeCard;
     private string _currentTag = "dash";
     private OobeFlow? _oobe;
+    private UsbFloatWindow? _usbFloat;
 
     public MainWindow()
     {
         Shell = this;
         InitializeComponent();
-
-        // The boost page's rocket is the official Fluent System Icons
-        // rocket_24_regular stroke path, embedded as a string in XAML on its
-        // 24 grid. Here it is only fitted into the 16 px nav slot — scaling
-        // the parsed geometry keeps the PathIcon an IconElement, so the pane
-        // still paints it with the right colour when the row is selected.
-        NavBoostIcon.Data.Transform = new ScaleTransform
-        {
-            ScaleX = 16 / 24.0,
-            ScaleY = 16 / 24.0,
-        };
 
         // Shell preferences first: the very first page must already be painted in
         // the saved language / theme / accent, not repainted afterwards.
@@ -107,31 +98,125 @@ public sealed partial class MainWindow : Window
 
         Vm = new ConsoleViewModel();
 
-        // Cloud scan (Beta): the download guard starts with the shell — it
-        // watches the Downloads folder in the background either way; whether
-        // files are actually scanned is the user's switch on the cloud page.
-        // Scan progress drives the bottom-right toast.
-        Services.DownloadGuard.ThreatDetected += OnCloudThreatDetected;
-        Services.DownloadGuard.ScanStarted += OnCloudScanStarted;
-        Services.DownloadGuard.ScanProgress += OnCloudScanProgress;
-        Services.DownloadGuard.ScanEnded += OnCloudScanEnded;
-        Services.DownloadGuard.Start();
+        // Regression hook: --sim-phase:waiting|connected|disconnected|abnormal
+        // applies the same override the developer page exposes, so screenshots
+        // can be taken before the six-tap unlock without touching the poller.
+        var simArg = System.Environment.GetCommandLineArgs()
+            .FirstOrDefault(a => a.StartsWith("--sim-phase:", StringComparison.OrdinalIgnoreCase));
+        if (simArg is not null && Enum.TryParse<EnginePhase>(
+                simArg["--sim-phase:".Length..].Trim(), ignoreCase: true, out var sim))
+        {
+            Vm.SimulatePhase(sim);
+        }
 
-        // Real device arrivals feed the experimental popups. Started either way:
-        // the watcher itself is idle until the master switch is on, and starting
-        // it later would need a restart before the first USB stick reacts.
-        Services.DeviceWatcher.Start();
+        // Behaviour-consent engine: watchers raise requests on worker threads;
+        // the dialog (and every Window) must be created on the UI thread, so
+        // the event is marshalled through the dispatcher before queueing.
+        // This one stays in the constructor — a consent prompt for a program
+        // launched in the same second as the console must not be missed while
+        // a deferred watcher sleeps.
+        Services.BehaviorMonitor.Requested += req =>
+            DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:108", () => Views.ConsentWindow.Enqueue(req)));
+        // The consent watchers also carry the ransomware behaviour guard (mass
+        // encryption / shadow-copy deletion); the settings rule turns the whole
+        // watcher set off, not just the prompts.
+        if (AppSettings.Flag("rule_ransom", true))
+        {
+            Services.BehaviorMonitor.Start();
+        }
 
-        // The chime player spins up the media stack the first time it is built.
-        // Do that at idle priority while the shell is settling, not inside the
-        // click handler of the first device card.
-        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().TryEnqueue(
-            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
-            () =>
+        // The download guard and the removable-drive watcher are background
+        // conveniences, not the first frame: starting them ~1.2 s later, once
+        // the shell has painted, takes real work off the launch path. Their
+        // event subscriptions move with them so nothing can fire before the
+        // handlers exist.
+        var deferred = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        deferred.IsRepeating = false;
+        deferred.Interval = TimeSpan.FromMilliseconds(1200);
+        deferred.Tick += (s, e) =>
+        {
+            try
             {
-                Services.PopupSounds.Warmup();
-                Services.DevicePopupHost.Warmup();
+                // Cloud scan (Beta): the download guard watches the Downloads
+                // folder in the background; whether files are actually
+                // scanned is the user's switch on the cloud page. Scan
+                // progress drives the bottom-right toast.
+                Services.DownloadGuard.ThreatDetected += OnCloudThreatDetected;
+                Services.DownloadGuard.ScanStarted += OnCloudScanStarted;
+                Services.DownloadGuard.ScanProgress += OnCloudScanProgress;
+                Services.DownloadGuard.ScanEnded += OnCloudScanEnded;
+                Services.DownloadGuard.Start();
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("download guard start failed: " + ex.Message);
+            }
+
+            try
+            {
+                // Removable-drive float. The watcher only watches; the shell
+                // decides whether a card is allowed and whether it scans on
+                // arrival.
+                StartUsbWatch();
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("usb watcher start failed: " + ex.Message);
+            }
+        };
+        deferred.Start();
+
+        // Probe hook: raise the very same arrival path with a synthetic volume
+        // so the card, its Mica backdrop and its actions can be inspected
+        // without plugging hardware in. The scan is NOT started by the probe.
+        if (System.Environment.GetEnvironmentVariable("SEVENENDPOINT_USB_PROBE") == "1")
+        {
+            Queue(() =>
+            {
+                // A small scratch folder keeps the probe's Scan button fast;
+                // the real card is handed the removable drive's root.
+                var scratch = System.IO.Path.Combine(
+                    System.IO.Path.GetTempPath(), "SevenEndpointUsbProbe");
+                try { System.IO.Directory.CreateDirectory(scratch); } catch { }
+                var sample = new Services.UsbDrive(
+                    scratch, "U:", "SevenEndpoint Demo", 64L * 1024 * 1024 * 1024,
+                    24L * 1024 * 1024 * 1024);
+                OnUsbArrived(sample);
             });
+        }
+
+        // Diagnostic hook: run the whole bounded tree-scan pipeline against a
+        // real folder and log every stage, so a headless launch can prove the
+        // full-scan path enumerates, stages, streams verdicts and reports real
+        // progress without hardware or UI clicks.
+        var scanProbe = System.Environment.GetEnvironmentVariable("SEVENENDPOINT_SCAN_PROBE");
+        if (!string.IsNullOrEmpty(scanProbe))
+        {
+            _ = System.Threading.Tasks.Task.Run(async () =>
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var progress = new Progress<Services.EngineScanProgress>(p =>
+                    App.DevLog($"scan probe: {p.Checked}/{p.Total} checked · {p.Threats} threats · {p.Phase} · {p.Current}"));
+                var options = new Services.EngineScanOptions
+                {
+                    IncludeSystemDirs = true,
+                    MaxCandidates = 5000,
+                    BatchSize = 500,
+                    BatchTimeout = System.TimeSpan.FromMinutes(2),
+                };
+                try
+                {
+                    var outcome = await Services.LocalEngineService.ScanTreeAsync(
+                        scanProbe!, options, progress, System.Threading.CancellationToken.None);
+                    var first = outcome.Findings.Count > 0 ? outcome.Findings[0].File : "(none)";
+                    App.DevLog($"scan probe: DONE in {sw.ElapsedMilliseconds} ms · checked={outcome.Checked} threats={outcome.Threats} errors={outcome.Errors} skipped={outcome.Skipped} timedOut={outcome.TimedOut} truncated={outcome.Truncated} firstFinding={first}");
+                }
+                catch (System.Exception ex)
+                {
+                    App.DevLog("scan probe: FAILED — " + ex);
+                }
+            });
+        }
 
         // Window has no DataContext in WinUI 3; the root Grid carries it so the
         // page and nav bindings ({Binding Strings.*}) resolve.
@@ -145,6 +230,10 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         ConfigureCaptionButtons();
 
+        // Restore the pane state before the first layout pass: a user who
+        // tucked it away last session must not see it flash open on launch.
+        ApplyPaneMode(AppSettings.NavCollapsed);
+
         // Win11 material: the desktop wallpaper tints the window background.
         // Theme.xaml keeps "Bg" transparent so this is actually visible. The
         // saved choice also covers acrylic / solid, hence ApplyBackdrop.
@@ -154,7 +243,7 @@ public sealed partial class MainWindow : Window
         // AppWindow.Resize/MoveAndResize speak *physical* pixels, so the target
         // size has to be scaled by the monitor DPI — otherwise the shell comes up
         // at ~787 DIP on a 150% display and every card looks crammed.
-        SizeAndCentre(1280, 860);
+        RestoreOrCentreWindow(1280, 860);
 
         // Minimising is leaving: the Management section locks on the way out.
         Activated += OnWindowActivated;
@@ -174,17 +263,17 @@ public sealed partial class MainWindow : Window
 
         _timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(AppSettings.PollIntervalMs);
-        _timer.Tick += async (s, e) => await PollAsync();
+        _timer.Tick += (s, e) => App.Guard("poll.tick", PollAsync);
         _timer.Start();
 
-        _ = PollAsync();
+        App.Guard("poll.startup", PollAsync);
 
         // Quiet hours start on the clock, not on an action: without a standing
         // check, a console sitting in the tray would simply miss the window.
         // Ten seconds is close enough to "on time" and costs nothing.
         _lockWatch = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
         _lockWatch.Interval = TimeSpan.FromSeconds(10);
-        _lockWatch.Tick += (s, e) => Views.LockScreenHost.Sync();
+        _lockWatch.Tick += (s, e) => UiSafe.Run("lockWatch", Views.LockScreenHost.Sync);
         _lockWatch.Start();
 
         // Tray: created before the first paint so a startup launch has its icon
@@ -194,6 +283,15 @@ public sealed partial class MainWindow : Window
         // Pin the code-behind palette before any page builds its rows, and honour
         // the saved light/dark override.
         ApplyThemeMode(AppSettings.Theme);
+
+        // Language repaints every binding in one frame as well. A shorter
+        // pulse of the same veil keeps the switch instant but removes the
+        // half-translated flash on cached pages.
+        Localization.Changed += (_, _) =>
+        {
+            if (!RootGrid.IsLoaded || ThemeVeil is null || _themeSwitching) return;
+            FadeVeil(0, 0.26, 90, () => FadeVeil(0.26, 0, 150, () => { }));
+        };
 
         // The system backdrop re-tints itself on a light/dark flip — Mica and
         // acrylic must NOT be re-assigned here. Assigning SystemBackdrop from
@@ -206,14 +304,24 @@ public sealed partial class MainWindow : Window
         // A language switch must rebuild every page: rows capture their brushes
         // and strings when they are constructed. RTL languages (Arabic) also
         // mirror the whole shell.
-        Localization.Changed += (s, e) => Queue(() => { ApplyFlowDirection(); ReloadChrome(); });
+        Localization.Changed += (s, e) => Queue(() =>
+        {
+            ApplyFlowDirection();
+            ReloadChrome(animated: true);
+        });
         ApplyFlowDirection();
 
         // Selecting the first item drives the initial navigation, so the Frame
         // and the NavigationView highlight can never disagree.
-        NavView.SelectedItem = NavView.MenuItems[0];
+        // MenuItems[0] is the "monitoring" HEADER (group title), not a navigable
+        // row — selecting a header fires no Tag navigation and leaves the
+        // content frame empty. Pick the first real row instead.
+        var firstNav = NavView.MenuItems
+            .OfType<NavigationViewItem>()
+            .FirstOrDefault(i => i.Tag is string);
+        if (firstNav is not null) NavView.SelectedItem = firstNav;
 
-        // Probe/diagnostic entry: "--goto:tool-device" lands the shell directly
+        // Probe/diagnostic entry: "--goto:<tag>" lands the shell directly
         // on a page. Screenshot probes used to walk the sidebar through UIA,
         // whose tree on this XAML island resolves lazily and sometimes comes
         // back empty; a command line tag removes that flakiness.
@@ -402,7 +510,17 @@ public sealed partial class MainWindow : Window
     /// application does not (the window is still there, still unlocked).</summary>
     private void OnWindowActivated(object sender, WindowActivatedEventArgs e)
     {
-        if (e.WindowActivationState != WindowActivationState.Deactivated) return;
+        if (e.WindowActivationState != WindowActivationState.Deactivated)
+        {
+            // Back in front: the user is looking at live data again, so the
+            // poll returns to the foreground rate right now — and one sweep
+            // runs immediately so the screen is never up to
+            // background-interval seconds stale on arrival.
+            ExitBackgroundPoll();
+            return;
+        }
+
+        EnterBackgroundPoll();
         try
         {
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
@@ -417,12 +535,54 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    // ===================== adaptive polling =====================
+    //
+    // The engine poll is telemetry for the person looking at the window.
+    // Nobody is looking when the shell sits in the tray or behind other
+    // windows, so there the 1.5 s foreground tick drops to a 5 s background
+    // tick — a third of the JSON parses, socket opens and row-signature
+    // rebuilds per minute. Coming back to the front restores the fast rate
+    // and sweeps immediately, so the first frame the user sees is current.
+
+    /// <summary>Poll period while the window is hidden, minimised or simply
+    /// not the active window.</summary>
+    private const int BackgroundPollMs = 5000;
+
+    private bool _backgroundPolling;
+
+    private int CurrentPollMs() => _backgroundPolling ? BackgroundPollMs : AppSettings.PollIntervalMs;
+
+    private void SetPollTimer(int ms)
+    {
+        _timer.Stop();
+        _timer.Interval = TimeSpan.FromMilliseconds(ms);
+        _timer.Start();
+    }
+
+    private void EnterBackgroundPoll()
+    {
+        if (_backgroundPolling || _exiting) return;
+        _backgroundPolling = true;
+        SetPollTimer(CurrentPollMs());
+        App.DevLog("poll: background rate");
+    }
+
+    private void ExitBackgroundPoll()
+    {
+        if (!_backgroundPolling) return;
+        _backgroundPolling = false;
+        if (_exiting) return;
+        SetPollTimer(CurrentPollMs());
+        _ = PollAsync();
+    }
+
     /// <summary>Background launch: the window is built but never shown.</summary>
     public void HideWindow()
     {
         // Closing/hiding counts as leaving: the Management section must not be
         // waiting unlocked when the window comes back.
         AccessControl.LockManagement();
+        EnterBackgroundPoll();
 
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         ShowWindow(hwnd, 0);   // SW_HIDE
@@ -441,6 +601,8 @@ public sealed partial class MainWindow : Window
             App.DevLog("reveal refused: console is disabled");
             return;
         }
+
+        ExitBackgroundPoll();
 
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         ShowWindow(hwnd, IsIconic(hwnd) ? 9 : 5);
@@ -510,7 +672,10 @@ public sealed partial class MainWindow : Window
         ("close", Localization.T("Tray_Close")),
     };
 
-    private async void OnTrayMenuItem(string tag)
+    private void OnTrayMenuItem(string tag)
+        => App.Guard("tray." + tag, () => TrayMenuCore(tag));
+
+    private async Task TrayMenuCore(string tag)
     {
         switch (tag)
         {
@@ -636,7 +801,7 @@ public sealed partial class MainWindow : Window
 
     private static void Queue(Action action)
         => Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()
-               .TryEnqueue(() => action()); // TryEnqueue wants a DispatcherQueueHandler, not Action
+               .TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:784", () => action())); // TryEnqueue wants a DispatcherQueueHandler, not Action
 
     /// <summary>
     /// Sizes the window in device-independent pixels and centres it on the
@@ -667,18 +832,168 @@ public sealed partial class MainWindow : Window
                 width,
                 height));
         }
-        catch
+        catch (Exception ex)
         {
-            // sizing is cosmetic; never block startup on it
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 860));
+            // sizing is cosmetic; never block startup on it — and the
+            // fallback itself must be guarded, or a second failure here
+            // escapes during startup and takes the whole console down.
+            App.DevLog("main: sizing failed — " + ex.Message);
+            try { AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 860)); }
+            catch (Exception ex2) { App.DevLog("main: sizing fallback failed — " + ex2.Message); }
         }
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
 
-    /// <summary>Applies the saved / chosen light-dark mode to the whole shell.</summary>
+    /// <summary>
+    /// Restores the window to where the user last left it, or centres the
+    /// default size on first run. The saved rect is validated against the
+    /// current work area so a monitor that went away (docked laptop, changed
+    /// resolution) can never strand the shell off-screen: anything not at
+    /// least mostly visible falls back to the centred default.
+    /// </summary>
+    private void RestoreOrCentreWindow(int dipWidth, int dipHeight)
+    {
+        try
+        {
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            double scale = GetDpiForWindow(hwnd) / 96.0;
+            if (scale <= 0) scale = 1;
+
+            // NOTE: deliberately no OverlappedPresenter.PreferredMinimumWidth
+            // here. Setting it recreates the window handle, which silently
+            // detaches the tray icon callback and any other hwnd-bound
+            // registration from the shell. The layout survives narrow windows;
+            // a dead tray icon does not.
+
+            var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
+                AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary);
+            var work = area.WorkArea;
+            var minW = (int)Math.Round(940 * scale);
+            var minH = (int)Math.Round(600 * scale);
+
+            var parts = AppSettings.WindowRect?.Split(',');
+            if (parts is { Length: 4 } &&
+                parts.All(p => int.TryParse(p.Trim(), out _)))
+            {
+                var x = int.Parse(parts[0].Trim());
+                var y = int.Parse(parts[1].Trim());
+                var w = int.Parse(parts[2].Trim());
+                var h = int.Parse(parts[3].Trim());
+                // Big enough, and its title bar still inside the work area with
+                // an 80px margin — the rough width of the caption buttons. That
+                // keeps the window grabbable even if most of it hangs off a
+                // monitor that no longer exists.
+                var onScreen = w >= minW && h >= minH &&
+                    x + w > work.X + 80 && x < work.X + work.Width - 80 &&
+                    y + 40 > work.Y && y < work.Y + work.Height - 80;
+                if (onScreen)
+                {
+                    AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(x, y, w, h));
+                    SaveWindowRectOnClose();
+                    return;
+                }
+            }
+
+            SizeAndCentre(dipWidth, dipHeight);
+        }
+        catch (Exception ex)
+        {
+            // sizing is cosmetic; never block startup on it — and the
+            // fallback itself must be guarded, or a second failure here
+            // escapes during startup and takes the whole console down.
+            App.DevLog("main: sizing failed — " + ex.Message);
+            try { AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 860)); }
+            catch (Exception ex2) { App.DevLog("main: sizing fallback failed — " + ex2.Message); }
+        }
+        SaveWindowRectOnClose();
+    }
+
+    /// <summary>Writes the bounds back once, when the window actually closes.
+    /// A maximized window saves nothing: restoring a maximized-sized normal
+    /// window reads as the app forgetting it was maximized at all.</summary>
+    private void SaveWindowRectOnClose()
+    {
+        try
+        {
+            AppWindow.Closing += (s, e) =>
+            {
+                try
+                {
+                    if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter p &&
+                        p.State == Microsoft.UI.Windowing.OverlappedPresenterState.Maximized)
+                    {
+                        return;
+                    }
+                    var pos = AppWindow.Position;
+                    var size = AppWindow.Size;
+                    AppSettings.SetWindowRect($"{pos.X},{pos.Y},{size.Width},{size.Height}");
+                }
+                catch
+                {
+                    // a lost race with shutdown must not crash the close
+                }
+            };
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("main: closing hook setup failed — " + ex.Message);
+        }
+    }
+
+    private bool _themeSwitching;
+    private ThemeMode? _queuedTheme;
+
+    /// <summary>Applies the saved / chosen light-dark mode to the whole shell.
+    /// Once the window is up, the palette swap is hidden behind a short
+    /// crossfade: a hard theme flip otherwise repaints every ThemeResource in
+    /// one frame and reads as a white flash.</summary>
     public void ApplyThemeMode(ThemeMode mode)
+    {
+        if (RootGrid.IsLoaded && ThemeVeil is not null && !_themeSwitching)
+        {
+            _themeSwitching = true;
+            ThemeVeil.Background = new SolidColorBrush(
+                ShellTheme.IsDark() ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White);
+            FadeVeil(0, 0.42, 130, () =>
+            {
+                ApplyThemeImmediate(mode);
+                FadeVeil(0.42, 0, 220, () =>
+                {
+                    _themeSwitching = false;
+                    if (_queuedTheme is ThemeMode next)
+                    {
+                        _queuedTheme = null;
+                        ApplyThemeMode(next);
+                    }
+                });
+            });
+            return;
+        }
+
+        if (_themeSwitching) { _queuedTheme = mode; return; }
+        ApplyThemeImmediate(mode);
+    }
+
+    private void FadeVeil(double from, double to, int ms, Action done)
+    {
+        var anim = new DoubleAnimation
+        {
+            From = from,
+            To = to,
+            Duration = new Duration(TimeSpan.FromMilliseconds(ms)),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
+        };
+        Storyboard.SetTarget(anim, ThemeVeil);
+        Storyboard.SetTargetProperty(anim, "Opacity");
+        var board = new Storyboard();
+        board.Children.Add(anim);
+        board.Completed += (s, e) => done();
+        board.Begin();
+    }
+
+    private void ApplyThemeImmediate(ThemeMode mode)
     {
         Palette.ForceDark = mode switch
         {
@@ -692,6 +1007,10 @@ public sealed partial class MainWindow : Window
         // The mapping comes from ShellTheme so dialogs, which are not children of
         // this grid and cannot inherit it, read the same mode.
         RootGrid.RequestedTheme = ShellTheme.Resolve(mode);
+
+        // Code-assigned brushes (status dots, verdict rows, the USB card) are
+        // shared dynamic brushes; re-pin their colours for the new palette.
+        Palette.NotifyThemeChanged();
     }
 
     /// <summary>
@@ -773,6 +1092,7 @@ public sealed partial class MainWindow : Window
                 Palette.ForceDark = RootGrid.ActualTheme == ElementTheme.Dark;
             }
 
+            Palette.NotifyThemeChanged();
             ReloadChrome();
         };
 
@@ -781,9 +1101,27 @@ public sealed partial class MainWindow : Window
         try
         {
             var uiSettings = new Windows.UI.ViewManagement.UISettings();
+            // The callback arrives on a thread-pool thread with no DispatcherQueue:
+            // GetForCurrentThread() returns null there and dereferencing it kills
+            // the process on any OS theme change. Capture the UI queue now and
+            // guard the hop.
+            var uiQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
             uiSettings.ColorValuesChanged += (s, e) =>
-                Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()
-                    .TryEnqueue(ApplyCaptionTheme);
+            {
+                try
+                {
+                    if (uiQueue is null) return;
+                    uiQueue.TryEnqueue(() =>
+                    UiSafe.Run("MainWindow.xaml.cs:1044", () => {
+                        try { ApplyCaptionTheme(); }
+                        catch (Exception ex) { App.DevLog("main: caption theme repaint failed — " + ex.Message); }
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    App.DevLog("main: colour-change hop failed — " + ex.Message);
+                }
+            };
         }
         catch
         {
@@ -795,6 +1133,9 @@ public sealed partial class MainWindow : Window
 
     private void ApplyCaptionTheme()
     {
+        // An OS-level colour change reaches us through UISettings before (or
+        // sometimes without) ActualThemeChanged. Keep dynamic brushes in step.
+        Palette.NotifyThemeChanged();
         Windows.UI.Color Rgb(byte r, byte g, byte b) => Windows.UI.Color.FromArgb(255, r, g, b);
         var dark = IsDarkTheme();
 
@@ -829,26 +1170,69 @@ public sealed partial class MainWindow : Window
     // theme or language switch needs an explicit rebuild.
     public void ReloadChrome()
     {
-        // A translated overlay would keep its old labels, so dismiss it.
-        if (Overlay.Visibility == Visibility.Visible)
+        ReloadChrome(animated: false);
+    }
+
+    private bool _chromeReloading;
+
+    /// <summary>
+    /// Rebuilds the shell after a theme / accent / language change.
+    ///
+    /// Every page is NavigationCacheMode=Required and assembles its rows in
+    /// Loaded. Navigate(sameType) used to hand back the *cached* instance, so
+    /// Loaded never fired and the page kept the previous language's strings.
+    /// Dropping the frame cache first forces a new instance. With animated:true
+    /// (language switch) the whole content column fades out, swaps, and fades
+    /// back in — a visible transition instead of a jarring instant relabel.
+    /// </summary>
+    public void ReloadChrome(bool animated)
+    {
+        if (_chromeReloading) return;
+        _chromeReloading = true;
+
+        void Swap()
         {
-            CloseDetail();
+            try
+            {
+                // A translated overlay would keep its old labels, so dismiss it.
+                if (Overlay.Visibility == Visibility.Visible) CloseDetail();
+
+                ApplyCaptionTheme();
+                Vm.Invalidate();
+                _ = Vm.RefreshAsync();
+
+                if (ContentFrame.Content?.GetType() is { } type)
+                {
+                    // CacheSize=0 evicts cached page instances; the following
+                    // Navigate then constructs a fresh one and raises Loaded.
+                    var previousCacheSize = ContentFrame.CacheSize;
+                    ContentFrame.CacheSize = 0;
+                    ContentFrame.Navigate(type, null, new SuppressNavigationTransitionInfo());
+                    ContentFrame.CacheSize = previousCacheSize;
+                    ContentFrame.BackStack.Clear();
+                }
+
+                UpdatePageTitle();
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("chromereload: " + ex.Message);
+            }
+            finally
+            {
+                if (animated) Comp.Fade(ContentFrame, 0, 1, 180);
+                _chromeReloading = false;
+            }
         }
 
-        ApplyCaptionTheme();
-        Vm.Invalidate();
-        _ = Vm.RefreshAsync();
-
-        // Re-entering the same page (theme/accent/language change) is a swap,
-        // not a navigation: SuppressNavigationTransitionInfo keeps the platform
-        // entrance from replaying over an already drawn page.
-        if (ContentFrame.Content?.GetType() is { } type)
+        if (animated)
         {
-            ContentFrame.Navigate(type, null, new SuppressNavigationTransitionInfo());
-            ContentFrame.BackStack.Clear();
+            Comp.Fade(ContentFrame, 1, 0, 110, Swap);
         }
-
-        UpdatePageTitle();
+        else
+        {
+            Swap();
+        }
     }
 
     /// <summary>
@@ -913,17 +1297,20 @@ public sealed partial class MainWindow : Window
     public void ReturnToAbout() => NavigateTo("about");
 
     /// <summary>Restarts the refresh timer on the newly chosen interval. The
-    /// timer keeps its tick handler; only the period changes.</summary>
+    /// timer keeps its tick handler; only the period changes — and the
+    /// background rate stays in effect until the window is active again.</summary>
     public void ApplyPollInterval()
     {
-        _timer.Stop();
-        _timer.Interval = TimeSpan.FromMilliseconds(AppSettings.PollIntervalMs);
-        _timer.Start();
-        App.DevLog($"poll interval = {AppSettings.PollIntervalMs} ms");
+        SetPollTimer(CurrentPollMs());
+        App.DevLog($"poll interval = {CurrentPollMs()} ms"
+                   + (_backgroundPolling ? " (background override)" : ""));
     }
 
-    private async void OnNavSelectionChanged(NavigationView sender,
-                                             NavigationViewSelectionChangedEventArgs e)
+    private void OnNavSelectionChanged(NavigationView sender,
+                                       NavigationViewSelectionChangedEventArgs e)
+        => App.Guard("nav.change", () => NavSelectionChangedCore(e));
+
+    private async Task NavSelectionChangedCore(NavigationViewSelectionChangedEventArgs e)
     {
         // Restoring the selection after a refused navigation raises this event
         // again; that second pass must not try to navigate a second time.
@@ -970,6 +1357,7 @@ public sealed partial class MainWindow : Window
         {
             if (item.Tag is not string tag || tag != wanted) continue;
 
+            ExpandAncestors(item);
             _navGating = true;
             try
             {
@@ -985,14 +1373,95 @@ public sealed partial class MainWindow : Window
 
     private IEnumerable<NavigationViewItem> NavItems()
     {
+        // Recursive: the security tools live inside a collapsible group, so a
+        // plain first-level walk would miss them and OpenTag("--goto:scan")
+        // would navigate without lighting the corresponding row.
         foreach (var item in NavView.MenuItems)
         {
-            if (item is NavigationViewItem nav) yield return nav;
+            if (item is not NavigationViewItem nav) continue;
+            yield return nav;
+            foreach (var child in ChildNavItems(nav)) yield return child;
         }
 
         foreach (var item in NavView.FooterMenuItems)
         {
             if (item is NavigationViewItem nav) yield return nav;
+        }
+    }
+
+    /// <summary>Expands any group that contains the given row, so a selection
+    /// made from outside the rail (dashboard button, tray, --goto:) reveals
+    /// its pill rather than leaving it under a collapsed chevron.</summary>
+    private void ExpandAncestors(NavigationViewItem target)
+    {
+        foreach (var item in NavView.MenuItems)
+        {
+            if (item is not NavigationViewItem group) continue;
+            if (ContainsChild(group, target))
+            {
+                group.IsExpanded = true;
+                return;
+            }
+        }
+    }
+
+    private static bool ContainsChild(NavigationViewItem parent, NavigationViewItem target)
+    {
+        foreach (var item in parent.MenuItems)
+        {
+            if (item is not NavigationViewItem nav) continue;
+            if (ReferenceEquals(nav, target)) return true;
+            if (ContainsChild(nav, target)) return true;
+        }
+        return false;
+    }
+
+    private static IEnumerable<NavigationViewItem> ChildNavItems(NavigationViewItem parent)
+    {
+        foreach (var item in parent.MenuItems)
+        {
+            if (item is not NavigationViewItem nav) continue;
+            yield return nav;
+            foreach (var child in ChildNavItems(nav)) yield return child;
+        }
+    }
+
+    /// <summary>
+    /// Pages opened programmatically (dashboard scan/settings buttons, module
+    /// tiles, the tray menu, --goto:) still have to own the sidebar pill:
+    /// landing on Settings from a dashboard button must light the Settings
+    /// row, not leave the pill on the page the user just left. Tags without a
+    /// nav row of their own (the developer page, its tools) match nothing here
+    /// and keep the current highlight — that is deliberate, the same rule
+    /// <see cref="OpenTag"/> was written under.
+    /// </summary>
+    private void SyncNavSelection(string tag)
+    {
+        foreach (var item in NavItems())
+        {
+            if (item.Tag is string t && t == tag)
+            {
+                // A tool row lives inside the collapsible group — expanding its
+                // ancestors keeps the selected pill visible instead of hiding
+                // it behind a closed chevron.
+                ExpandAncestors(item);
+                if (!ReferenceEquals(NavView.SelectedItem, item))
+                {
+                    // Assigning SelectedItem raises OnNavSelectionChanged; the
+                    // gate flag turns that pass into a no-op so the shell does
+                    // not navigate twice for one click.
+                    _navGating = true;
+                    try
+                    {
+                        NavView.SelectedItem = item;
+                    }
+                    finally
+                    {
+                        _navGating = false;
+                    }
+                }
+                return;
+            }
         }
     }
 
@@ -1004,15 +1473,25 @@ public sealed partial class MainWindow : Window
     /// the section the user came from instead of jumping to a row that does
     /// not exist.
     /// </summary>
-    public async void OpenTag(string tag)
+    public void OpenTag(string tag)
+        => App.Guard("openTag." + tag, () => OpenTagCore(tag));
+
+    private async Task OpenTagCore(string tag)
     {
         // A tool page reached from the developer card still has to answer to
         // its own lock, otherwise the page-level policy is decoration.
         var action = Services.AccessControl.ActionForPage(tag);
-        if (action is not null
-            && !await Views.AuthDialogs.RequireAsync(RootGrid.XamlRoot, action))
+        if (action is not null)
         {
-            return;
+            var root = RootGrid.XamlRoot;
+            if (root is null)
+            {
+                return; // window is tearing down — never hand a null XamlRoot to a dialog
+            }
+            if (!await Views.AuthDialogs.RequireAsync(root, action))
+            {
+                return;
+            }
         }
 
         NavigateTo(tag);
@@ -1057,13 +1536,14 @@ public sealed partial class MainWindow : Window
             "chains" => typeof(ChainsPage),
             "logs" => typeof(LogsPage),
             "about" => typeof(AboutPage),
+            "scan" => typeof(ScanPage),
             "cloud" => typeof(CloudScanPage),
+            "perm" => typeof(PermissionsPage),
             "quar" => typeof(QuarantinePage),
             "cleanup" => typeof(CleanupPage),
             "boost" => typeof(BoostPage),
             "tool-autorun" => typeof(AutorunToolPage),
             "tool-uninstall" => typeof(UninstallToolPage),
-            "tool-device" => typeof(DevicePopupToolPage),
             "dev" => typeof(DevPage),
             _ => typeof(DashboardPage),
         };
@@ -1071,13 +1551,22 @@ public sealed partial class MainWindow : Window
         var newTag = TitleKeys.ContainsKey(tag) ? tag : "dash";
         _currentTag = newTag;
         UpdatePageTitle();
+        SyncNavSelection(newTag);
 
         if (ContentFrame.Content?.GetType() == page)
         {
             return;
         }
 
-        ContentFrame.Navigate(page);
+        // Sliding in from the right reads as "deeper into the shell", the same
+        // direction language the Windows 11 Settings app uses. The pages are
+        // cached (NavigationCacheMode=Required), so this transition is the only
+        // perceptible cost of a switch — and it is what makes switching feel
+        // instant instead of a blank flash.
+        ContentFrame.Navigate(page, null, new Microsoft.UI.Xaml.Media.Animation.SlideNavigationTransitionInfo
+        {
+            Effect = Microsoft.UI.Xaml.Media.Animation.SlideNavigationTransitionEffect.FromRight,
+        });
     }
 
     private void OnFrameNavigated(object sender, NavigationEventArgs e)
@@ -1234,7 +1723,47 @@ public sealed partial class MainWindow : Window
     /// to the default browser. Same URL the row used to launch — only the
     /// surface changed, so an engine that serves the report keeps working.
     /// </summary>
-    public async void ShowChainReport(ChainRow row)
+    public void ShowChainReport(ChainRow row)
+        => App.Guard("chain.report", () => ChainReportCore(row));
+
+    private async Task ChainReportCore(ChainRow row)
+    {
+        // Re-entry guard: a second EnsureCoreWebView2Async on the same control
+        // while one is still in flight is a documented stowed-exception crash
+        // (0xC000027B in CoreMessagingXP) — the abandoned WinRT async op's
+        // error is never retrieved and XAML fail-fasts the process.
+        if (_chainOpening)
+        {
+            return;
+        }
+        _chainOpening = true;
+        try
+        {
+            await ChainReportCoreInner(row);
+        }
+        finally
+        {
+            _chainOpening = false;
+        }
+    }
+
+    private bool _chainOpening;
+
+    /// <summary>
+    /// The WinRT async op behind EnsureCoreWebView2Async must NEVER be left
+    /// unobserved: when it completes late with an error, the unretrieved
+    /// error becomes a stowed exception that CoreMessagingXP re-raises as a
+    /// fail-fast (0xC000027B), bypassing every managed handler. Any task
+    /// dropped on the floor here gets a catch-all continuation instead.
+    /// </summary>
+    private void ObserveWebViewTask(Task task)
+    {
+        task.ContinueWith(t => App.DevLog("chain viewer: late webview2 failure — "
+            + (t.Exception?.GetBaseException().Message ?? "cancelled")),
+            TaskScheduler.Default);
+    }
+
+    private async Task ChainReportCoreInner(ChainRow row)
     {
         _chainRow = row;
         _detailRow = null;
@@ -1246,6 +1775,7 @@ public sealed partial class MainWindow : Window
 
         ChainSpin.Visibility = Visibility.Visible;
         ChainSpin.IsActive = true;
+        ChainLoadText.Visibility = Visibility.Visible;
         ChainError.Visibility = Visibility.Collapsed;
         ChainState.Visibility = Visibility.Visible;
 
@@ -1263,14 +1793,40 @@ public sealed partial class MainWindow : Window
         var url = Vm.ApiBaseUrl.TrimEnd('/') + "/chain/" + Uri.EscapeDataString(row.File);
         try
         {
-            await ChainView.EnsureCoreWebView2Async();
+            // EnsureCoreWebView2Async can stall indefinitely (user-data-folder
+            // lock, broken runtime install). Racing it with a timeout keeps the
+            // shell alive and surfaces an error instead of a frozen popup.
+            // WinUI 3 offers no CreateAsync overload carrying a user-data
+            // folder, so the per-process folder goes through the documented
+            // WEBVIEW2_USER_DATA_FOLDER variable (read once per environment
+            // creation; process-scoped, never leaves this process). Without
+            // it every console instance shares one folder, and with developer
+            // mode running several instances the browser processes marshal
+            // COM calls across the wrong instance — RPC_E_WRONG_THREAD and a
+            // hard crash before the sheet even paints. (The variable itself is
+            // set once in App startup.)
+            var initTask = ChainView.EnsureCoreWebView2Async().AsTask();
+            var winner = await Task.WhenAny(initTask, Task.Delay(TimeSpan.FromSeconds(8)))
+                .ConfigureAwait(true);
+            if (winner != initTask)
+            {
+                // Timeout — but the init task itself must stay observed: an
+                // abandoned WinRT op that fails later is a stowed exception
+                // and fail-fasts the process from CoreMessagingXP.
+                App.DevLog("chain viewer: webview2 init timed out after 8 s");
+                ObserveWebViewTask(initTask);
+                ShowChainError(S("Chain_Error"));
+                return;
+            }
+            await initTask; // propagate a real failure from the task itself
             ChainView.CoreWebView2.Navigate(url);
         }
         catch (Exception ex)
         {
             // No WebView2 runtime, or the control could not be hosted. Say so
             // and leave the browser button as the way out.
-            App.DevLog("chain viewer: webview2 unavailable — " + ex.Message);
+            App.DevLog("chain viewer: webview2 unavailable — "
+                + $"{ex.GetType().Name} hr=0x{ex.HResult:X8} msg={ex.Message}\n{ex.StackTrace}");
             ShowChainError(S("Chain_Error"));
         }
     }
@@ -1279,21 +1835,32 @@ public sealed partial class MainWindow : Window
         Microsoft.UI.Xaml.Controls.WebView2 sender,
         Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs args)
     {
-        if (!args.IsSuccess)
+        try
         {
-            ShowChainError(S("Chain_Error"));
-            return;
-        }
+            if (!args.IsSuccess)
+            {
+                ShowChainError(S("Chain_Error"));
+                return;
+            }
 
-        ChainSpin.IsActive = false;
-        ChainSpin.Visibility = Visibility.Collapsed;
-        ChainState.Visibility = Visibility.Collapsed;
+            ChainSpin.IsActive = false;
+            ChainSpin.Visibility = Visibility.Collapsed;
+            ChainLoadText.Visibility = Visibility.Collapsed;
+            ChainState.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            // the card can be gone by the time navigation lands; a throw here
+            // would surface as a stowed exception and fail-fast the shell
+            App.DevLog("chain viewer: navigation completed after close — " + ex.Message);
+        }
     }
 
     private void ShowChainError(string message)
     {
         ChainSpin.IsActive = false;
         ChainSpin.Visibility = Visibility.Collapsed;
+        ChainLoadText.Visibility = Visibility.Collapsed;
         ChainError.Text = message;
         ChainError.Visibility = Visibility.Visible;
         ChainState.Visibility = Visibility.Visible;
@@ -1303,6 +1870,9 @@ public sealed partial class MainWindow : Window
     /// True while the shell borrowed acrylic because a WebView2 was on screen.
     /// </summary>
     private bool _backdropSwapped;
+
+    /// <summary>Cached acrylic backdrop so the swap never mints new instances.</summary>
+    private DesktopAcrylicBackdrop? _acrylicBackdrop;
 
     /// <summary>
     /// Mica and a live WebView2 in the same window do not get along: on Windows
@@ -1317,7 +1887,11 @@ public sealed partial class MainWindow : Window
         {
             if (AppSettings.Backdrop is BackdropKind.Mica or BackdropKind.MicaAlt)
             {
-                SystemBackdrop = new DesktopAcrylicBackdrop();
+                // Reuse one instance: minting a fresh DesktopAcrylicBackdrop on
+                // every open churns the SystemBackdrop property while WebView2
+                // surfaces are alive, which has shown up as XAML-side fail-fasts.
+                _acrylicBackdrop ??= new DesktopAcrylicBackdrop();
+                SystemBackdrop = _acrylicBackdrop;
                 _backdropSwapped = true;
             }
             return;
@@ -1520,6 +2094,41 @@ public sealed partial class MainWindow : Window
         });
     }
 
+    /// <summary>Guards the pane callbacks while we restore a saved state.</summary>
+    private bool _restoringPane;
+
+    private void ApplyPaneMode(bool collapsed)
+    {
+        if (NavView is null) return;
+        // IsPaneOpen is the animated path: the platform slides the pane in and
+        // out. PaneDisplayMode swaps the control template and snaps instantly,
+        // which is why the old toggle had no transition at all.
+        // Suppress the persistence callbacks while restoring the saved state
+        // so a launch does not immediately rewrite the file.
+        _restoringPane = true;
+        try
+        {
+            NavView.IsPaneOpen = !collapsed;
+        }
+        finally
+        {
+            _restoringPane = false;
+        }
+    }
+
+    /// <summary>The built-in toggle moved the pane — remember where the user
+    /// left it for the next launch.</summary>
+    private void OnPaneOpened(NavigationView sender, object args)
+    {
+        if (!_restoringPane) AppSettings.SetNavCollapsed(false);
+    }
+
+    private void OnPaneClosed(NavigationView sender, object args)
+    {
+        if (!_restoringPane) AppSettings.SetNavCollapsed(true);
+    }
+
+
     private void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
     {
         // the wizard is deliberately modal: keys must not reach the shell below
@@ -1581,7 +2190,7 @@ public sealed partial class MainWindow : Window
     private void OnCloudScanStarted(string fileName)
     {
         DispatcherQueue.TryEnqueue(() =>
-        {
+        UiSafe.Run("MainWindow.xaml.cs:2121", () => {
             try
             {
                 _scanToast ??= new Views.CloudScanToast();
@@ -1591,21 +2200,73 @@ public sealed partial class MainWindow : Window
             {
                 App.DevLog("scan toast failed: " + ex.Message);
             }
-        });
+        }));
     }
 
     private void OnCloudScanProgress(string fileName, double fraction)
     {
-        DispatcherQueue.TryEnqueue(() => _scanToast?.UpdateProgress(fileName, fraction));
+        DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:2137", () => _scanToast?.UpdateProgress(fileName, fraction)));
     }
 
     private void OnCloudScanEnded(string verdict)
     {
-        DispatcherQueue.TryEnqueue(() => _scanToast?.EndScan(verdict));
+        DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:2142", () => _scanToast?.EndScan(verdict)));
     }
 
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _toastDemo;
     private bool _toastDemoBusy;
+
+    // ===================== removable-drive float =====================
+
+    private void StartUsbWatch()
+    {
+        Services.UsbWatcher.Arrived += OnUsbArrived;
+        Services.UsbWatcher.Removed += OnUsbRemoved;
+        Services.UsbWatcher.Start();
+    }
+
+    private void OnUsbArrived(Services.UsbDrive drive)
+    {
+        // Events are raised on the UI dispatcher by the watcher, but a settings
+        // switch may have changed since it was started; re-check here.
+        if (!AppSettings.UsbFloat) return;
+
+        DispatcherQueue.TryEnqueue(() =>
+        UiSafe.Run("MainWindow.xaml.cs:2163", () => {
+            try
+            {
+                _usbFloat ??= new UsbFloatWindow();
+                // Reuse one window: closing a WinUI window is too expensive for
+                // something that can happen several times a session.
+                if (_usbFloat is null) return;
+                _usbFloat.Configure(drive);
+                _usbFloat.ShowCard();
+                if (AppSettings.UsbAutoScan) _usbFloat.BeginScan();
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("usb float: failed to show — " + ex.Message);
+            }
+        }));
+    }
+
+    private void OnUsbRemoved(Services.UsbDrive drive)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        UiSafe.Run("MainWindow.xaml.cs:2184", () => {
+            try
+            {
+                _usbFloat?.NotifyRemoved();
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("usb float: removal notice failed — " + ex.Message);
+            }
+        }));
+    }
+
+    /// <summary>Called by Settings when the whole feature is switched off.</summary>
+    public void CloseUsbFloat() => DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:2198", () => _usbFloat?.Dismiss()));
 
     /// <summary>
     /// Runs a scan the user asked for from Explorer's context menu. It goes
@@ -1658,7 +2319,7 @@ public sealed partial class MainWindow : Window
         var timer = DispatcherQueue.CreateTimer();
         _toastDemo = timer;
         timer.Interval = TimeSpan.FromMilliseconds(110);
-        timer.Tick += (t, e) =>
+        timer.Tick += (t, e) => UiSafe.Run("toastDemo", () =>
         {
             step++;
             if (step >= steps)
@@ -1672,7 +2333,7 @@ public sealed partial class MainWindow : Window
                 return;
             }
             _scanToast?.UpdateProgress(demoName, step / (double)steps);
-        };
+        });
         timer.Start();
         return true;
     }
@@ -1690,10 +2351,10 @@ public sealed partial class MainWindow : Window
     private void OnCloudThreatDetected(CloudScanRecord record)
     {
         DispatcherQueue.TryEnqueue(() =>
-        {
+        UiSafe.Run("MainWindow.xaml.cs:2282", () => {
             _cloudThreatQueue.Enqueue(record);
             _ = ShowNextCloudThreatAsync();
-        });
+        }));
     }
 
     private async Task ShowNextCloudThreatAsync()

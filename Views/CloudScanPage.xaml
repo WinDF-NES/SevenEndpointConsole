@@ -1,93 +1,107 @@
 ﻿<Page
     x:Class="SevenEndpoint.Console.Views.CloudScanPage"
+    NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     >
 
-    <!-- Cloud scan: engine status, manual scan, download guard, local records
-         and the cloud's own recent history. All text binds through Strings so
-         the language switch relabels the page for free. -->
+    <!-- Cloud scan. All colours resolve through ThemeResource; code-assigned
+         verdict colours use Palette.DynamicBrush so a theme flip repaints the
+         tables too. Text binds through Strings for live language switches. -->
     <Grid x:Name="Root" Margin="36,24,36,24">
         <Grid.RenderTransform>
             <CompositeTransform/>
         </Grid.RenderTransform>
 
-        <!-- Cards follow the window: no fixed content width, so a maximised
-             console does not leave two empty gutters beside the cards. -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       HorizontalContentAlignment="Stretch">
             <StackPanel Spacing="14" VerticalAlignment="Top" HorizontalAlignment="Stretch">
 
                 <!-- ============ engine status + manual scan ============ -->
-                <!-- Side by side on purpose: as separate full-width cards both
-                     were wide empty bars with the content crammed in the left
-                     corner. The status card takes the remaining width, the scan
-                     card stays content-sized within a readable range.
-                     Heights are content-driven: the old fixed MinHeight plus a
-                     stretching neighbour left two 150dip slabs of mostly empty
-                     space. Each card now ends where its text ends. -->
+                <!-- Both borders stretch to the row height, so the pair reads
+                     as two equal cards side by side; with VerticalAlignment=Top
+                     the status card floated half-height next to a taller scan
+                     card and the top row looked misaligned. -->
                 <Grid ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MinWidth="280"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Style="{ThemeResource CardBorderStyle}" VerticalAlignment="Top">
+                    <Border Style="{ThemeResource CardBorderStyle}">
                         <StackPanel Padding="18,13,18,15" Spacing="10">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="{Binding Strings.Cloud_Status}"
                                            Style="{ThemeResource CardHeaderText}"/>
                                 <Button Click="OnRefreshHealth" AutomationProperties.Name="refresh-cloud"
-                                        VerticalAlignment="Center" Content="&#xE72C;" FontFamily="{ThemeResource SymbolThemeFontFamily}"/>
+                                        VerticalAlignment="Center" Content="&#xE72C;"
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"/>
                             </StackPanel>
 
                             <StackPanel Spacing="6">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Ellipse x:Name="HealthDot" Width="9" Height="9"
                                              VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="HealthText" FontSize="14"
-                                               Style="{ThemeResource TableCellText}"/>
+                                    <TextBlock x:Name="HealthText" Style="{ThemeResource TableCellText}"/>
                                 </StackPanel>
-                                <TextBlock x:Name="EngineDetail" FontSize="12" Opacity="0.75"
-                                           Style="{ThemeResource TableCellText}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="EngineDetail" Style="{ThemeResource StatLabelText}"
+                                           TextWrapping="Wrap"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
 
-                    <!-- The download-guard switch lives in Settings; this card only
-                         scans on demand and reports what the guard decided. -->
+                    <!-- Manual scan: pre-checks, a real upload progress bar,
+                         cancellation and a per-threat decision row. -->
                     <Border Grid.Column="1" Style="{ThemeResource CardBorderStyle}"
-                            VerticalAlignment="Top"
-                            MinWidth="260" MaxWidth="340">
+                            MinWidth="300" MaxWidth="380">
                         <StackPanel Padding="18,13,18,15" Spacing="10">
                             <TextBlock Text="{Binding Strings.Cloud_Manual}"
                                        Style="{ThemeResource CardHeaderText}"/>
-                            <Button Click="OnPickFile"
-                                    Content="{Binding Strings.Cloud_Pick}"
-                                    HorizontalAlignment="Left"/>
-                            <TextBlock x:Name="ScanResult" FontSize="12"
-                                       IsTextSelectionEnabled="True"
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="PickButton" Click="OnPickFile"
+                                        AutomationProperties.Name="cloud-pick"
+                                        Content="{Binding Strings.Cloud_Pick}"/>
+                                <Button x:Name="CancelButton" Click="OnCancelScan" Visibility="Collapsed"
+                                        AutomationProperties.Name="cloud-cancel"
+                                        Content="{Binding Strings.Cloud_Cancel}"/>
+                            </StackPanel>
+                            <ProgressBar x:Name="UploadBar" Height="6" Minimum="0" Maximum="100" Value="0"
+                                         Visibility="Collapsed" Foreground="{ThemeResource Accent}"/>
+                            <TextBlock x:Name="UploadText" Style="{ThemeResource StatLabelText}"
+                                       Visibility="Collapsed" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="ScanResult" IsTextSelectionEnabled="True"
                                        Style="{ThemeResource TableCellText}" TextWrapping="Wrap"/>
+                            <StackPanel x:Name="ThreatActions" Visibility="Collapsed" Spacing="8">
+                                <TextBlock Text="{Binding Strings.Cloud_ThreatActions}"
+                                           Style="{ThemeResource StatLabelText}" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Click="OnQuarantine" AutomationProperties.Name="cloud-quarantine"
+                                            Content="{Binding Strings.Cloud_Quarantine}"/>
+                                    <Button Click="OnDelete" AutomationProperties.Name="cloud-delete"
+                                            Content="{Binding Strings.Cloud_Delete}"/>
+                                    <Button Click="OnKeep" AutomationProperties.Name="cloud-keep"
+                                            Content="{Binding Strings.Cloud_Keep}"/>
+                                </StackPanel>
+                                <TextBlock x:Name="ActionText" Style="{ThemeResource StatLabelText}"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </Grid>
 
                 <!-- ============ local records ============ -->
-                <!-- Records vs history look alike at a glance, so each card
-                     says what it is in one line instead of leaving the user to
-                     guess why the page carries both. -->
                 <Border Style="{ThemeResource CardBorderStyle}" VerticalAlignment="Top">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <StackPanel Margin="18,13,18,0">
+                        <StackPanel Margin="18,12,18,0">
                             <TextBlock Text="{Binding Strings.Cloud_Records}"
                                        Style="{ThemeResource CardHeaderText}"/>
                             <TextBlock Text="{Binding Strings.Cloud_RecordsDesc}"
-                                       FontSize="12" Foreground="{ThemeResource Muted}"
-                                       TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                       Style="{ThemeResource StatLabelText}" TextWrapping="Wrap"
+                                       Margin="0,3,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Row="1" Margin="0,10,0,0">
                             <Grid Background="{ThemeResource ThBg}" Padding="18,10,18,10">
@@ -104,10 +118,16 @@
                                 <TextBlock Grid.Column="3" Text="{Binding Strings.Col_Action}" Style="{ThemeResource TableHeaderText}"/>
                                 <TextBlock Grid.Column="4" Text="{Binding Strings.Col_Time}" Style="{ThemeResource TableHeaderText}"/>
                             </Grid>
+                            <!-- Capped with inner scrolling: an uncapped table
+                                 grew with every record and pushed the cloud
+                                 history card halfway down the page, where only
+                                 its title remained visible above the fold. -->
+                            <ScrollViewer MaxHeight="250" VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl x:Name="RecordList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid Padding="18,9,18,9">
+                                        <Grid Padding="18,7,18,7">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="90"/>
@@ -127,6 +147,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            </ScrollViewer>
                         </StackPanel>
                         <TextBlock x:Name="RecordEmpty" Text="{Binding Strings.Cloud_RecordsEmpty}"
                                    Style="{ThemeResource EmptyText}" Grid.Row="1"/>
@@ -134,8 +155,6 @@
                 </Border>
 
                 <!-- ============ cloud history ============ -->
-                <!-- Same column header as the table above: without it the time
-                     column floated on the right with nothing explaining it. -->
                 <Border Style="{ThemeResource CardBorderStyle}" VerticalAlignment="Top">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -143,12 +162,12 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <StackPanel Margin="18,13,18,0">
+                        <StackPanel Margin="18,12,18,0">
                             <TextBlock Text="{Binding Strings.Cloud_History}"
                                        Style="{ThemeResource CardHeaderText}"/>
                             <TextBlock Text="{Binding Strings.Cloud_HistoryDesc}"
-                                       FontSize="12" Foreground="{ThemeResource Muted}"
-                                       TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                       Style="{ThemeResource StatLabelText}" TextWrapping="Wrap"
+                                       Margin="0,3,0,0"/>
                         </StackPanel>
                         <Grid Grid.Row="1" Background="{ThemeResource ThBg}" Padding="18,10,18,10"
                               Margin="0,10,0,0">
@@ -164,10 +183,12 @@
                             <TextBlock Grid.Column="3" Text="{Binding Strings.Col_Time}" Style="{ThemeResource TableHeaderText}"/>
                         </Grid>
                         <StackPanel Grid.Row="2">
+                            <ScrollViewer MaxHeight="250" VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl x:Name="HistoryList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid Padding="18,9,18,9">
+                                        <Grid Padding="18,7,18,7">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="90"/>
@@ -175,8 +196,8 @@
                                                 <ColumnDefinition Width="64"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Name}" Style="{ThemeResource TableCellText}"
-                                                       TextWrapping="NoWrap"
-                                                       TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                       Margin="0,0,12,0"/>
                                             <TextBlock Grid.Column="1" Text="{Binding ScoreText}" Style="{ThemeResource TableCellText}"/>
                                             <TextBlock Grid.Column="2" Text="{Binding Verdict}" Foreground="{Binding VerdictBrush}"
                                                        Style="{ThemeResource TableCellText}"/>
@@ -185,6 +206,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            </ScrollViewer>
                         </StackPanel>
                         <TextBlock x:Name="HistoryEmpty" Text="{Binding Strings.Cloud_HistoryEmpty}"
                                    Style="{ThemeResource EmptyText}" Grid.Row="2"/>

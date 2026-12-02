@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -107,6 +107,65 @@ public static class AppSettings
     /// <summary>Developer mode: automatically open the crash diagnostics window
     /// after an unhandled exception. On by default.</summary>
     public static bool Diagnostics { get; private set; } = true;
+
+    /// <summary>Last shell-window bounds "x,y,w,h" in physical pixels, saved on
+    /// close and restored on launch. null = first run, centre the default size.
+    /// A maximized window saves nothing: restoring into a maximized-sized
+    /// normal window is worse than the default.</summary>
+    public static string? WindowRect { get; private set; }
+
+    /// <summary>Navigation pane collapsed to icon-only mode. Remembered across
+    /// launches: a user who tucked the pane away does not want it springing
+    /// open again on every restart.</summary>
+    public static bool NavCollapsed { get; private set; }
+
+    public static void SetNavCollapsed(bool collapsed)
+    {
+        if (NavCollapsed == collapsed) return;
+        NavCollapsed = collapsed;
+        Save();
+    }
+
+    public static void SetWindowRect(string? rect)
+    {
+        if (WindowRect == rect) return;
+        WindowRect = rect;
+        Save();
+    }
+
+    // ---- behaviour-consent watchers (permission chain page) ----
+
+    /// <summary>The five behaviour watchers are on by default; the permission
+    /// chain page carries the switches and each one maps to a real Windows
+    /// mechanism (ConsentStore / Run keys / TCP table / hosts+IFEO).</summary>
+    public static bool PermCam { get; private set; } = true;
+    public static bool PermMic { get; private set; } = true;
+    public static bool PermAutoRun { get; private set; } = true;
+    public static bool PermNetwork { get; private set; } = true;
+    public static bool PermSystem { get; private set; } = true;
+    /// <summary>Three tamper watchers added later: file-association hijack,
+    /// browser homepage hijack, and new/modified scheduled tasks. Same consent
+    /// flow as the original five.</summary>
+    public static bool PermAssoc { get; private set; } = true;
+    public static bool PermBrowser { get; private set; } = true;
+    public static bool PermTasks { get; private set; } = true;
+
+    public static void SetPermWatcher(string which, bool on)
+    {
+        switch (which)
+        {
+            case "cam": if (PermCam == on) return; PermCam = on; break;
+            case "mic": if (PermMic == on) return; PermMic = on; break;
+            case "autorun": if (PermAutoRun == on) return; PermAutoRun = on; break;
+            case "network": if (PermNetwork == on) return; PermNetwork = on; break;
+            case "system": if (PermSystem == on) return; PermSystem = on; break;
+            case "assoc": if (PermAssoc == on) return; PermAssoc = on; break;
+            case "browser": if (PermBrowser == on) return; PermBrowser = on; break;
+            case "tasks": if (PermTasks == on) return; PermTasks = on; break;
+            default: return;
+        }
+        Save();
+    }
 
     /// <summary>
     /// "Start with Windows" via the per-user Run key. On by default: the console
@@ -264,6 +323,29 @@ public static class AppSettings
     public static void SetContextScan(bool on)
     {
         ContextScan = on;
+        Save();
+    }
+
+    /// <summary>Removable-drive float: a card slides in when a USB volume is
+    /// mounted. On by default — it is the visible entry to the whole feature;
+    /// the auto-scan switch below decides what happens after the card appears.
+    /// </summary>
+    public static bool UsbFloat { get; private set; } = true;
+
+    public static void SetUsbFloat(bool on)
+    {
+        UsbFloat = on;
+        Save();
+    }
+
+    /// <summary>Runs the full-volume scan automatically as soon as a removable
+    /// drive arrives. Off by default: a scan uploads PE files, and nobody asked
+    /// for that merely by plugging in a stick.</summary>
+    public static bool UsbAutoScan { get; private set; }
+
+    public static void SetUsbAutoScan(bool on)
+    {
+        UsbAutoScan = on;
         Save();
     }
 
@@ -436,7 +518,6 @@ public static class AppSettings
 
     public static void Load()
     {
-        var seeded = false;
         try
         {
             var path = FilePath;
@@ -456,10 +537,6 @@ public static class AppSettings
             // Its own switch since it stopped riding on ShowDevOptions; a file
             // written before the field existed simply has it off.
             if (data.RainbowDev == true) RainbowDev = true;
-            // Absent in older files: matting stays on, which is what they had.
-            AutoMatte = data.AutoMatte ?? true;
-            if (!string.IsNullOrEmpty(data.PopupSoundInsert)) PopupSoundInsert = data.PopupSoundInsert!;
-            if (!string.IsNullOrEmpty(data.PopupSoundRemove)) PopupSoundRemove = data.PopupSoundRemove!;
             if (data.RainbowSpeed is int rainbowSpeed)
             {
                 RainbowSpeed = Math.Clamp(rainbowSpeed, RainbowSpeedMin, RainbowSpeedMax);
@@ -479,6 +556,16 @@ public static class AppSettings
             ShowDevOptions = data.ShowDevOptions ?? DebugMode;
             if (data.SingleInstance == false) SingleInstance = false;
             if (data.Diagnostics == false) Diagnostics = false;
+            if (!string.IsNullOrEmpty(data.WindowRect)) WindowRect = data.WindowRect;
+            NavCollapsed = data.NavCollapsed == true;
+            if (data.PermCamS.HasValue) PermCam = data.PermCamS.Value;
+            if (data.PermMicS.HasValue) PermMic = data.PermMicS.Value;
+            if (data.PermAutoRunS.HasValue) PermAutoRun = data.PermAutoRunS.Value;
+            if (data.PermNetworkS.HasValue) PermNetwork = data.PermNetworkS.Value;
+            if (data.PermSystemS.HasValue) PermSystem = data.PermSystemS.Value;
+            if (data.PermAssocS.HasValue) PermAssoc = data.PermAssocS.Value;
+            if (data.PermBrowserS.HasValue) PermBrowser = data.PermBrowserS.Value;
+            if (data.PermTasksS.HasValue) PermTasks = data.PermTasksS.Value;
             if (data.AutoRun.HasValue)
             {
                 AutoRun = data.AutoRun.Value;
@@ -560,34 +647,19 @@ public static class AppSettings
             if (data.DemoData == true) DemoData = true;
             if (data.Flags is not null) _flags = new Dictionary<string, bool>(data.Flags);
 
-            // Device popups are on out of the box. Everything that wrote a
-            // settings file before this point carries `popup_enabled = false`,
-            // but that was the old default rather than a decision anybody made,
-            // so it is flipped once and then never touched again — after this
-            // marker exists, a false really means "I turned it off".
-            //
-            // The property has to be reloaded even when no migration is needed:
-            // it is what Save() writes back, and a marker read as "unset" would
-            // be written as false on the next save, re-opening the switch the
-            // user had turned off.
-            PopupsSeeded = data.PopupsSeeded == true;
-            if (!PopupsSeeded)
-            {
-                _flags[DevicePopups.MasterFlag] = true;
-                PopupsSeeded = true;
-                seeded = true;
-            }
-
             // The registry wins: the entry may have been removed in Task Manager
             // while the console was not running.
+            // Defaults survive a settings file written before these existed:
+            // only an explicit false turns the float off.
+            if (data.UsbFloat == false) UsbFloat = false;
+            if (data.UsbAutoScan == true) UsbAutoScan = true;
+
             AutoRun = Autorun.IsEnabled;
         }
         catch
         {
             // a corrupt or unreadable settings file must never stop the shell
         }
-
-        if (seeded) Save();
     }
 
     public static void SetLanguage(string id)
@@ -636,55 +708,6 @@ public static class AppSettings
         RainbowDev = on;
         Save();
     }
-
-    /// <summary>
-    /// Whether an imported device-popup icon gets its background removed. On by
-    /// default (a screenshot or a photo of a product lands on a white card, so
-    /// the white has to go). Turning it off keeps the picture exactly as picked,
-    /// only cropped and scaled — for artwork that is already dark-on-transparent
-    /// or that must keep its own backdrop.
-    /// </summary>
-    public static bool AutoMatte { get; private set; } = true;
-
-    public static void SetAutoMatte(bool on)
-    {
-        if (AutoMatte == on) return;
-        AutoMatte = on;
-        Save();
-    }
-
-    /// <summary>Which sound the device-popup cards play. Values are the literal
-    /// <see cref="PopupSounds.Default"/> / <see cref="PopupSounds.Off"/>, or an
-    /// absolute path to the user's own file (any format MediaPlayer can play).
-    /// Kept as one string per event rather than an enum + path pair: the file
-    /// path travels with the setting it belongs to, and a missing file is
-    /// detected at play time, where it can also be logged.</summary>
-    public static string PopupSoundInsert { get; private set; } = PopupSounds.Default;
-    public static string PopupSoundRemove { get; private set; } = PopupSounds.Default;
-
-    public static void SetPopupSound(string which, string value)
-    {
-        if (which == "insert")
-        {
-            if (PopupSoundInsert == value) return;
-            PopupSoundInsert = value;
-        }
-        else
-        {
-            if (PopupSoundRemove == value) return;
-            PopupSoundRemove = value;
-        }
-        Save();
-    }
-
-    /// <summary>
-    /// Whether the device popups were ever seeded to "on". Only used to tell
-    /// "no opinion" apart from "the user turned it off", so an upgrade flips the
-    /// old default exactly once instead of every launch. Starts as true: a machine
-    /// with no settings file has nothing old to migrate, and a switch turned off
-    /// during the very first session has to survive the restart.
-    /// </summary>
-    public static bool PopupsSeeded { get; private set; } = true;
 
     /// <summary>Rainbow speed, <see cref="RainbowSpeedMin"/> … <see cref="RainbowSpeedMax"/>.
     /// One full wheel turn takes 60/speed seconds, so the extremes are a minute
@@ -854,8 +877,6 @@ public static class AppSettings
                 AccentFollowSystem = AccentFollowSystem,
                 AccentRainbow = AccentRainbow,
                 RainbowDev = RainbowDev,
-                AutoMatte = AutoMatte,
-                PopupsSeeded = PopupsSeeded,
                 RainbowSpeed = RainbowSpeed,
                 Channel = (int)Channel,
                 Backdrop = (int)Backdrop,
@@ -867,6 +888,18 @@ public static class AppSettings
                 ShowDevOptions = ShowDevOptions,
                 SingleInstance = SingleInstance,
                 Diagnostics = Diagnostics,
+                WindowRect = WindowRect,
+                NavCollapsed = NavCollapsed,
+                PermCamS = PermCam,
+                PermMicS = PermMic,
+                PermAutoRunS = PermAutoRun,
+                PermNetworkS = PermNetwork,
+                PermSystemS = PermSystem,
+                PermAssocS = PermAssoc,
+                PermBrowserS = PermBrowser,
+                PermTasksS = PermTasks,
+                UsbFloat = UsbFloat,
+                UsbAutoScan = UsbAutoScan,
                 AutoRun = AutoRun,
                 Poll = (int)Poll,
                 PwdHash = PasswordHash,
@@ -892,8 +925,6 @@ public static class AppSettings
                 CloudEngine = CloudEngine,
                 ScanMode = (int)ScanMode,
                 DemoData = DemoData,
-                PopupSoundInsert = PopupSoundInsert,
-                PopupSoundRemove = PopupSoundRemove,
                 Flags = new Dictionary<string, bool>(_flags),
             }));
         }
@@ -911,8 +942,6 @@ public static class AppSettings
         public bool? AccentFollowSystem { get; set; }
         public bool? AccentRainbow { get; set; }
         public bool? RainbowDev { get; set; }
-        public bool? AutoMatte { get; set; }
-        public bool? PopupsSeeded { get; set; }
         public int? RainbowSpeed { get; set; }
         public int Channel { get; set; }
         public int Backdrop { get; set; }
@@ -924,6 +953,18 @@ public static class AppSettings
         public bool? ShowDevOptions { get; set; }
         public bool? SingleInstance { get; set; }
         public bool? Diagnostics { get; set; }
+        public string? WindowRect { get; set; }
+        public bool? NavCollapsed { get; set; }
+        public bool? PermCamS { get; set; }
+        public bool? PermMicS { get; set; }
+        public bool? PermAutoRunS { get; set; }
+        public bool? PermNetworkS { get; set; }
+        public bool? PermSystemS { get; set; }
+        public bool? PermAssocS { get; set; }
+        public bool? PermBrowserS { get; set; }
+        public bool? PermTasksS { get; set; }
+        public bool? UsbFloat { get; set; }
+        public bool? UsbAutoScan { get; set; }
         public bool? AutoRun { get; set; }
         public int? Poll { get; set; }
 
@@ -953,10 +994,6 @@ public static class AppSettings
         public bool? CloudEngine { get; set; }
         public int? ScanMode { get; set; }
         public bool? DemoData { get; set; }
-
-        // device popup sounds: "default", "off", or a file path
-        public string? PopupSoundInsert { get; set; }
-        public string? PopupSoundRemove { get; set; }
 
         public Dictionary<string, bool>? Flags { get; set; }
     }

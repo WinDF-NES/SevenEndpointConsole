@@ -1,5 +1,6 @@
 ﻿<Page
     x:Class="SevenEndpoint.Console.Views.QuarantinePage"
+    NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     >
@@ -72,39 +73,50 @@
 
                 <!-- rows -->
                 <Grid Grid.Row="2">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
-                        <ItemsControl x:Name="QuarList">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Padding="18,7,18,7">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="34"/>
-                                            <ColumnDefinition Width="1.1*"/>
-                                            <ColumnDefinition Width="84"/>
-                                            <ColumnDefinition Width="1.9*"/>
-                                            <ColumnDefinition Width="64"/>
-                                        </Grid.ColumnDefinitions>
-                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                  MinWidth="0" MinHeight="0" Padding="0"
-                                                  VerticalAlignment="Center"
-                                                  AutomationProperties.Name="{Binding Name}"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{ThemeResource TableCellText}"
-                                                   TextWrapping="NoWrap"
-                                                   TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding ScoreText}" Style="{ThemeResource TableCellText}"
-                                                   Foreground="{ThemeResource Bad}" Margin="0,0,12,0"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding Path}" Style="{ThemeResource TableCellText}"
-                                                   TextWrapping="NoWrap"
-                                                   TextTrimming="CharacterEllipsis" Opacity="0.7" Margin="0,0,12,0"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding Time}" Style="{ThemeResource TableCellText}"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    </ScrollViewer>
+                    <!-- Virtualized list: container recycling keeps only the
+                         visible rows realized while the store grows. -->
+                    <ListView x:Name="QuarList"
+                              SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0"/>
+                                <Setter Property="MinWidth" Value="0"/>
+                                <Setter Property="MinHeight" Value="0"/>
+                                <Setter Property="CornerRadius" Value="0"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                                <Setter Property="IsTabStop" Value="False"/>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="18,7,18,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34"/>
+                                        <ColumnDefinition Width="1.1*"/>
+                                        <ColumnDefinition Width="84"/>
+                                        <ColumnDefinition Width="1.9*"/>
+                                        <ColumnDefinition Width="64"/>
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                              MinWidth="0" MinHeight="0" Padding="0"
+                                              VerticalAlignment="Center"
+                                              AutomationProperties.Name="{Binding Name}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{ThemeResource TableCellText}"
+                                               TextWrapping="NoWrap"
+                                               TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding ScoreText}" Style="{ThemeResource TableCellText}"
+                                               Foreground="{ThemeResource Bad}" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Path}" Style="{ThemeResource TableCellText}"
+                                               TextWrapping="NoWrap"
+                                               TextTrimming="CharacterEllipsis" Opacity="0.7" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Time}" Style="{ThemeResource TableCellText}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
                     <TextBlock x:Name="QuarEmpty" Text="{Binding Strings.Quar_Empty}"
                                Style="{ThemeResource EmptyText}"/>
                 </Grid>

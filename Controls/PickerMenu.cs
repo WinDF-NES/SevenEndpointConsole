@@ -5,6 +5,9 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Dispatching;
+using SevenEndpoint.Console.Services;
+using SevenEndpoint.Console.ViewModels;
 
 namespace SevenEndpoint.Console.Controls;
 
@@ -53,6 +56,7 @@ public sealed class PickerMenu : Grid
             FontSize = 12.5,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
+            Foreground = Palette.DynamicBrush("Text"),
         };
 
         // E70D is the system chevron-down glyph, the same one the ComboBox
@@ -63,7 +67,7 @@ public sealed class PickerMenu : Grid
             FontSize = 11,
             Margin = new Thickness(8, 0, 2, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            Foreground = Palette.DynamicBrush("Muted"),
         };
 
         var inner = new Grid
@@ -89,6 +93,9 @@ public sealed class PickerMenu : Grid
             HorizontalAlignment = HorizontalAlignment.Right,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             CornerRadius = new CornerRadius(4),
+            Background = Palette.DynamicBrush("Panel"),
+            BorderBrush = Palette.DynamicBrush("Border"),
+            BorderThickness = new Thickness(1),
         };
         _button.Click += (s, e) => Open();
 
@@ -112,6 +119,10 @@ public sealed class PickerMenu : Grid
             // own top-level window with nothing behind it, so the drop-down came
             // out see-through with the settings page showing through the rows.
             Style = (Style)Application.Current.Resources["FlyoutBorderStyle"],
+            RequestedTheme = ShellTheme.Resolve(AppSettings.Theme),
+            Background = Palette.DynamicBrush("PanelSolid"),
+            BorderBrush = Palette.DynamicBrush("Border"),
+            BorderThickness = new Thickness(1),
         };
 
         _popup = new Popup
@@ -130,7 +141,20 @@ public sealed class PickerMenu : Grid
         // The language picker offers every display language Windows has, so the
         // current choice can be a hundred rows down: opening at the top would
         // hide it and read as "the list reset".
-        _popup.Opened += (s, e) => ScrollToSelected();
+        _popup.Opened += (s, e) =>
+        {
+            // Re-assert the shell theme: an unconstrained popup lives in its
+            // own XAML root and does not inherit RootGrid.RequestedTheme.
+            _card.RequestedTheme = ShellTheme.Resolve(AppSettings.Theme);
+            _card.Background = Palette.DynamicBrush("PanelSolid");
+            _card.BorderBrush = Palette.DynamicBrush("Border");
+            ScrollToSelected();
+            // Scale-in before the popup has laid out makes the card jump
+            // ("twitch"): its centre point is still 0 and the first frame is
+            // measured at the wrong size. Plain fade, started after layout.
+            DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
+                Comp.Fade(_card, 0, 1, 140));
+        };
 
         Children.Add(_button);
         Children.Add(_popup);
@@ -216,6 +240,7 @@ public sealed class PickerMenu : Grid
     {
         _items = items;
         _onPicked = onPicked;
+        BuildRows();
         SetIndex(selected);
     }
 
@@ -224,6 +249,15 @@ public sealed class PickerMenu : Grid
     {
         _index = index;
         _label.Text = index >= 0 && index < _items.Count ? _items[index] : Placeholder;
+        // Recolour in place. Rebuilding the row tree on every SetIndex resets
+        // the ScrollViewer and makes the drop-down visibly twitch.
+        for (int i = 0; i < _rows.Children.Count; i++)
+        {
+            if (_rows.Children[i] is Button row)
+                row.Background = i == index
+                    ? Palette.DynamicBrush("AccentSoft")
+                    : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        }
     }
 
     private void Open()
@@ -233,7 +267,6 @@ public sealed class PickerMenu : Grid
             return;
         }
 
-        BuildRows();
         _popup.XamlRoot = XamlRoot;
         _popup.IsOpen = true;
     }
@@ -265,6 +298,7 @@ public sealed class PickerMenu : Grid
             {
                 Text = _items[i],
                 FontSize = 13,
+                Foreground = Palette.DynamicBrush("Text"),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(10, 0, 0, 0),
             };
@@ -282,11 +316,10 @@ public sealed class PickerMenu : Grid
             };
 
             // Marked row: the accent bar + tinted fill the ComboBox template
-            // draws for its SelectedIndex.
+            // draws for its SelectedIndex. Theme resource, not a hard-coded
+            // grey slab that turns into a white block in light mode.
             if (index == _index)
-            {
-                row.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x14, 0x7F, 0x7F, 0x7F));
-            }
+                row.Background = Palette.DynamicBrush("AccentSoft");
 
             row.Click += (s, e) =>
             {

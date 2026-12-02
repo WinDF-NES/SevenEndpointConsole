@@ -31,7 +31,8 @@ public sealed partial class AutorunToolPage : Page
     private void OnBackClick(object sender, RoutedEventArgs e) =>
         MainWindow.Shell?.OpenTag("dev");
 
-    private async void OnRefreshClick(object sender, RoutedEventArgs e) => await ReloadAsync();
+    private void OnRefreshClick(object sender, RoutedEventArgs e)
+        => App.Guard("autorun.refresh", ReloadAsync);
 
     private async Task ReloadAsync()
     {
@@ -63,9 +64,15 @@ public sealed partial class AutorunToolPage : Page
         }
     }
 
-    private async void OnRowToggled(object sender, RoutedEventArgs e)
+    private void OnRowToggled(object sender, RoutedEventArgs e)
     {
-        if (sender is not ToggleSwitch { DataContext: AutorunItem item } toggle) return;
+        if (sender is not ToggleSwitch { DataContext: AutorunItem item }) return;
+        App.Guard("autorun.toggle", () => RowToggledCore(sender, item));
+    }
+
+    private async Task RowToggledCore(object sender, AutorunItem item)
+    {
+        if (sender is not ToggleSwitch toggle) return;
 
         // The binding is one-way on purpose: the model is only updated once the
         // machine has actually accepted the change, so a refused write leaves the

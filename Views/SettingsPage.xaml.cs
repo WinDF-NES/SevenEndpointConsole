@@ -72,9 +72,9 @@ public sealed partial class SettingsPage : Page
         if (unlocked == _manageRenderedUnlocked) return;
         if (DispatcherQueue is null) return;
         DispatcherQueue.TryEnqueue(() =>
-        {
+        UiSafe.Run("SettingsPage.xaml.cs:74", () => {
             if (AccessControl.ManagementUnlocked != _manageRenderedUnlocked) BuildManage();
-        });
+        }));
     }
 
     private static string T(string key) => Localization.T(key);
@@ -86,6 +86,8 @@ public sealed partial class SettingsPage : Page
         DisplayPanel.Children.Clear();
 
         // ---- language ----
+        // Plain language names: every registered language now has a full table,
+        // so status marks in the list are noise rather than information.
         var langNames = Localization.Languages.Select(l => l.Name).ToList();
         var langIndex = 0;
         for (int i = 0; i < Localization.Languages.Count; i++)
@@ -123,14 +125,16 @@ public sealed partial class SettingsPage : Page
         // ---- echo cave visibility (off by default) ----
         var cave = new ToggleSwitch
         {
-            IsOn = AppSettings.CaveVisible,
+            // Locked off by policy: greyed out and forced off on every build.
+            IsEnabled = false,
+            IsOn = false,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right,
             OnContent = "",
             OffContent = "",
             MinWidth = 0,
         };
-        cave.Toggled += (s, e) => AppSettings.SetCaveVisible(cave.IsOn);
+        AppSettings.SetCaveVisible(false);
 
         // ---- country / region ----
         // Reachable outside the first-run flow so the choice is not a one-way
@@ -259,7 +263,10 @@ public sealed partial class SettingsPage : Page
             Region.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
             || Name.Contains(query, StringComparison.OrdinalIgnoreCase)
             || Region.EnglishName.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || Region.ChineseName.Contains(query, StringComparison.OrdinalIgnoreCase);
+            || Region.ChineseName.Contains(query, StringComparison.OrdinalIgnoreCase)
+            // Any translated name matches: typing "ドイツ" in the English UI
+            // (or "Germany" in the Japanese one) lands on the same region.
+            || RegionNames.MatchesAny(Region.Id, query);
     }
 
     /// <summary>
@@ -621,7 +628,75 @@ public sealed partial class SettingsPage : Page
         // Before the first paint, so a page opened with privacy already on never
         // flashes "自适应" for a frame.
         ApplyPrivacyModeLock();
+
+        BuildProtectionRules();
     }
+
+    // ===================== protection rules =====================
+
+    /// <summary>
+    /// The protection-rules section: the system-protection switches first
+    /// (each one arms a real runtime service), then the permission-chain
+    /// watchers — moved here from the permissions page, where they sat three
+    /// screens away from every other switch that governs behaviour. All rules
+    /// default to on: a security product that ships with its guards off is a
+    /// checkbox, not a guard.
+    /// </summary>
+    private void BuildProtectionRules()
+    {
+        ProtectionPanel.Children.Clear();
+
+        // ---- system protection (flag-backed, read at the arming sites) ----
+        ProtectionPanel.Children.Add(NewCard(T("Rule_Ransom"), T("Rule_RansomDesc"),
+            RuleToggle("rule_ransom", T("Rule_Ransom"))));
+        ProtectionPanel.Children.Add(NewCard(T("Rule_Keyboard"), T("Rule_KeyboardDesc"),
+            RuleToggle("rule_keyboard", T("Rule_Keyboard"))));
+        ProtectionPanel.Children.Add(NewCard(T("Rule_SelfProtect"), T("Rule_SelfProtectDesc"),
+            RuleToggle("rule_selfprotect", T("Rule_SelfProtect"))));
+        ProtectionPanel.Children.Add(NewCard(T("Rule_LockHarden"), T("Rule_LockHardenDesc"),
+            RuleToggle("rule_lockharden", T("Rule_LockHarden"))));
+
+        // ---- permission-chain watchers ----
+        ProtectionPanel.Children.Add(NewGroupHeader(T("Set_PermHeader")));
+        foreach (var (key, labelKey) in WatcherMetas)
+        {
+            ProtectionPanel.Children.Add(NewCard(T(labelKey), T(labelKey + "Desc"),
+                NewToggle(PermValue(key), on => AppSettings.SetPermWatcher(key, on),
+                    T(labelKey))));
+        }
+    }
+
+    /// <summary>Watcher list in the same order the permissions page used:
+    /// camera, microphone, autoruns, network, system, file associations,
+    /// browser, scheduled tasks.</summary>
+    private static readonly (string Key, string LabelKey)[] WatcherMetas =
+    {
+        ("cam", "Perm_WatchCam"),
+        ("mic", "Perm_WatchMic"),
+        ("autorun", "Perm_WatchAutorun"),
+        ("network", "Perm_WatchNetwork"),
+        ("system", "Perm_WatchSystem"),
+        ("assoc", "Perm_WatchAssoc"),
+        ("browser", "Perm_WatchBrowser"),
+        ("tasks", "Perm_WatchTasks"),
+    };
+
+    private static bool PermValue(string key) => key switch
+    {
+        "cam" => AppSettings.PermCam,
+        "mic" => AppSettings.PermMic,
+        "autorun" => AppSettings.PermAutoRun,
+        "network" => AppSettings.PermNetwork,
+        "system" => AppSettings.PermSystem,
+        "assoc" => AppSettings.PermAssoc,
+        "browser" => AppSettings.PermBrowser,
+        "tasks" => AppSettings.PermTasks,
+        _ => true,
+    };
+
+    private static ToggleSwitch RuleToggle(string flag, string automationName)
+        => NewToggle(AppSettings.Flag(flag, true), on => AppSettings.SetFlag(flag, on),
+            automationName);
 
     private const string CloudGroup = "cloud";
 
@@ -773,7 +848,10 @@ public sealed partial class SettingsPage : Page
         // (Keeping the call here as a fallback made the "off" direction miss.)
     }
 
-    private async void OnScanModelPicked(int index)
+    private void OnScanModelPicked(int index)
+        => App.Guard("settings.model", () => ScanModelPickedCore(index));
+
+    private async Task ScanModelPickedCore(int index)
     {
         if (index < 0 || index >= SettingsMeta.ModelOptions.Length)
         {
@@ -817,7 +895,45 @@ public sealed partial class SettingsPage : Page
         }, T("Set_AutoRun"));
 
         GeneralPanel.Children.Add(NewCard(T("Set_AutoRun"), T("Set_AutoRunDesc"), autoRunSwitch));
+
+        // ---- removable-drive float ----
+        ToggleSwitch? usbFloatSwitch = null;
+        usbFloatSwitch = NewToggle(AppSettings.UsbFloat, on =>
+        {
+            if (_suppressToggle || usbFloatSwitch is null) return;
+            AppSettings.SetUsbFloat(on);
+            if (!on)
+            {
+                // Turning the feature off also disarms the auto-scan: leaving
+                // an invisible scan running would be worse than not scanning.
+                AppSettings.SetUsbAutoScan(false);
+                _suppressToggle = true;
+                if (_usbAutoScanSwitch is not null) _usbAutoScanSwitch.IsOn = false;
+                _suppressToggle = false;
+                MainWindow.Shell?.CloseUsbFloat();
+            }
+            if (_usbAutoScanSwitch is not null) _usbAutoScanSwitch.IsEnabled = on;
+        }, T("Set_UsbFloat"), showState: true);
+        GeneralPanel.Children.Add(NewCard(T("Set_UsbFloat"), T("Set_UsbFloatDesc"), usbFloatSwitch));
+        _usbFloatSwitch = usbFloatSwitch;
+
+        ToggleSwitch? usbAutoScanSwitch = null;
+        usbAutoScanSwitch = NewToggle(AppSettings.UsbAutoScan, on =>
+        {
+            if (_suppressToggle || usbAutoScanSwitch is null) return;
+            AppSettings.SetUsbAutoScan(on);
+        }, T("Set_UsbAutoScan"), showState: true);
+        GeneralPanel.Children.Add(NewCard(T("Set_UsbAutoScan"), T("Set_UsbAutoScanDesc"), usbAutoScanSwitch));
+        _usbAutoScanSwitch = usbAutoScanSwitch;
+        _usbAutoScanSwitch.IsEnabled = AppSettings.UsbFloat;
+        usbFloatSwitch.Toggled += (s, e) =>
+        {
+            if (_usbAutoScanSwitch is not null) _usbAutoScanSwitch.IsEnabled = usbFloatSwitch.IsOn;
+        };
     }
+
+    private ToggleSwitch? _usbFloatSwitch;
+    private ToggleSwitch? _usbAutoScanSwitch;
 
     // ===================== cloud engine card =====================
 

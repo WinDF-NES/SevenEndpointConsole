@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.UI.Xaml.Media;
@@ -6,6 +6,17 @@ using SevenEndpoint.Console.Models;
 using SevenEndpoint.Console.Services;
 
 namespace SevenEndpoint.Console.ViewModels;
+
+/// <summary>Four honest states for the console's engine connection. The
+/// dashboard used to paint "Active" the moment the window opened, before any
+/// engine had answered. Waiting and unconnected are different facts.</summary>
+public enum EnginePhase
+{
+    Waiting,       // discovery has not answered yet — white clock
+    Connected,     // engine answers — green when protection is on
+    Disconnected,  // discovery finished without an engine — yellow warning
+    Abnormal,      // engine answers but the payload says the environment is broken — red warning
+}
 
 /// <summary>
 /// Console state holder: polls /api/state every 1.5s (like the web client).
@@ -46,7 +57,9 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
     /// <summary>SevenAgent ETA counters, shown on the events page header.</summary>
     private string _releasedCountText = "0";
     private string _blockedCountText = "0";
-    private bool _isConnected = true;
+    private bool _isConnected;
+    private EnginePhase _phase = EnginePhase.Waiting;
+    private EnginePhase? _simulatedPhase;
     /// <summary>True while the lists on screen came from <see cref="DemoData"/>
     /// rather than an engine, so turning the switch off can clear them even
     /// though <see cref="IsConnected"/> was never true.</summary>
@@ -60,8 +73,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
         // PropertyChanged, which repaints every {Binding Strings.*} in the tree.
         Localization.Changed += (s, e) =>
         {
-            OnPropertyChanged(nameof(ProtectionStatus));
-            OnPropertyChanged(nameof(FileProtectStatus));
+            RaiseProtectionChanged();
             // The security rows translate too. Rebuilding them rather than
             // relabelling in place keeps every listener (settings page, OOBE
             // protection step) on the same one code path.
@@ -80,10 +92,31 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
     private void OnFlagChanged(string key, bool value)
     {
         if (key is not ("realtime_protect" or "file_protect")) return;
+        RaiseProtectionChanged();
+    }
+
+    /// <summary>Every binding that derives from the engine state or the master
+    /// switches. One list, not three: a new status-derived brush must only be
+    /// added here, or one of the three raise sites silently misses it.</summary>
+    private void RaiseProtectionChanged()
+    {
         OnPropertyChanged(nameof(ProtectionStatus));
         OnPropertyChanged(nameof(ProtectionBrush));
+        OnPropertyChanged(nameof(ProtectionSoftBrush));
         OnPropertyChanged(nameof(FileProtectStatus));
         OnPropertyChanged(nameof(FileProtectBrush));
+        OnPropertyChanged(nameof(FileProtectSoftBrush));
+        OnPropertyChanged(nameof(InterceptionBrush));
+        OnPropertyChanged(nameof(IsFullyProtected));
+        OnPropertyChanged(nameof(ProtectionRingValue));
+        OnPropertyChanged(nameof(ProtectionScoreText));
+        OnPropertyChanged(nameof(ProtectionHeadline));
+        OnPropertyChanged(nameof(ProtectionSubline));
+        OnPropertyChanged(nameof(EnginePhase));
+        OnPropertyChanged(nameof(ProtectionGlyph));
+        OnPropertyChanged(nameof(ProtectionIconKey));
+        OnPropertyChanged(nameof(FileProtectIconKey));
+        OnPropertyChanged(nameof(ProtectionGlyphFont));
     }
 
     /// <summary>
@@ -139,7 +172,13 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
     public string InterceptionCountText
     {
         get => _interceptionCountText;
-        private set => Set(ref _interceptionCountText, value);
+        private set
+        {
+            if (Set(ref _interceptionCountText, value))
+            {
+                OnPropertyChanged(nameof(InterceptionBrush));
+            }
+        }
     }
 
     public string UptimeText
@@ -167,19 +206,20 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
         get => _isConnected;
         private set
         {
-            if (!Set(ref _isConnected, value)) return;
-            OnPropertyChanged(nameof(ProtectionStatus));
-            OnPropertyChanged(nameof(ProtectionBrush));
-            OnPropertyChanged(nameof(FileProtectStatus));
-            OnPropertyChanged(nameof(FileProtectBrush));
-        }
+        if (!Set(ref _isConnected, value)) return;
+        RaiseProtectionChanged();
+    }
     }
 
     // The two dashboard status cards. Three honest states each, never a hard-
     // coded "Active":
-    //   engine unreachable      -> "Engine not connected" (red)
+    //   engine unreachable      -> "Engine not connected" (neutral grey)
     //   engine up, switch off   -> "Paused"               (amber)
     //   engine up, switch on    -> "Active"               (green)
+    // Red is reserved for something the engine actually caught. An offline
+    // engine is a fact, not a threat: painting it red turned the whole home
+    // screen into a false alarm the user sees on every launch.
+    //
     // "防护状态" tracks the master realtime switch, "实时文件防护" the file
     // shield; both are the machine's own stored policy (AppSettings), so they
     // read correctly even while no engine is answering — in which case the
@@ -187,17 +227,103 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
 
     /// <summary>"Enabled" is only true while the engine actually answers: the
     /// dashboard used to claim protection from fabricated data.</summary>
-    public string ProtectionStatus => StatusText(IsConnected, AppSettings.Flag("realtime_protect", true));
-    public string FileProtectStatus => StatusText(IsConnected, AppSettings.Flag("file_protect", true));
+    public EnginePhase EnginePhase => _simulatedPhase ?? _phase;
+    public string ProtectionStatus => StatusText(EnginePhase, AppSettings.Flag("realtime_protect", true));
+    public string FileProtectStatus => StatusText(EnginePhase, AppSettings.Flag("file_protect", true));
 
-    public Brush ProtectionBrush => StatusBrush(IsConnected, AppSettings.Flag("realtime_protect", true));
-    public Brush FileProtectBrush => StatusBrush(IsConnected, AppSettings.Flag("file_protect", true));
+    public Brush ProtectionBrush => StatusBrush(EnginePhase, AppSettings.Flag("realtime_protect", true));
+    public Brush FileProtectBrush => StatusBrush(EnginePhase, AppSettings.Flag("file_protect", true));
 
-    private static string StatusText(bool connected, bool on) =>
-        Localization.T(!connected ? "Dash_Disconnected" : on ? "Dash_Active" : "Dash_Paused");
+    /// <summary>Hero glyph follows the state, not the switch: a clock while
+    /// waiting, a shield while connected, a warning triangle otherwise.</summary>
+    public string ProtectionGlyph => EnginePhase switch
+    {
+        EnginePhase.Waiting => "\uE823",
+        EnginePhase.Disconnected or EnginePhase.Abnormal => "\uE7BA",
+        _ => "\uEA18",
+    };
+    public string ProtectionIconKey => EnginePhase switch
+    {
+        EnginePhase.Waiting => "IconClock",
+        EnginePhase.Disconnected or EnginePhase.Abnormal => "IconWarning",
+        _ => "IconShield",
+    };
+    public string FileProtectIconKey => ProtectionIconKey;
+    public string ProtectionGlyphFont => "Segoe Fluent Icons";
 
-    private static Brush StatusBrush(bool connected, bool on) =>
-        Palette.Brush(!connected ? "Bad" : on ? "Ok" : "Warn");
+    /// <summary>Developer-only state override. Passing null restores the
+    /// connection state reported by the real poller.</summary>
+    public void SimulatePhase(EnginePhase? phase)
+    {
+        _simulatedPhase = phase;
+        App.DevLog("dev: simulated engine phase = " + (phase?.ToString() ?? "off"));
+        RaiseProtectionChanged();
+    }
+
+    /// <summary>The same status colour at ~12% alpha, for the tinted plate
+    /// under the hero shield. The plate must come from the status colour, not
+    /// from the theme accent: a red (or grey) ring sitting on a green accent
+    /// plate is exactly the clash that read as broken when the engine was
+    /// offline. Deriving it here keeps ring, icon and plate one colour system
+    /// in every state.</summary>
+    public Brush ProtectionSoftBrush => SoftBrush(ProtectionBrush);
+    public Brush FileProtectSoftBrush => SoftBrush(FileProtectBrush);
+
+    /// <summary>Zero interceptions is good news — the counter stays neutral
+    /// until something is actually blocked. A red X over "0" read as an alarm
+    /// that never fired.</summary>
+    public Brush InterceptionBrush =>
+        InterceptionCountText == "0" ? Palette.Brush("Muted") : Palette.Brush("Bad");
+
+    /// <summary>Status colour at low alpha. A fresh brush per call: the shared
+    /// palette brushes must never be mutated.</summary>
+    private static Brush SoftBrush(Brush status)
+    {
+        var color = status is SolidColorBrush solid
+            ? solid.Color
+            : Microsoft.UI.Colors.Gray;
+        color.A = 0x1E;
+        return new SolidColorBrush(color);
+    }
+
+    // ---- Kaspersky-style protection ring -----------------------------------
+    // The ring is not decoration: it is the same engine connection and master
+    // switch the status cards read. 100 only when the engine answers AND
+    // realtime protection is on; anything else is 0, never a made-up number.
+
+    /// <summary>True only while the engine answers and realtime protection is on.</summary>
+    public bool IsFullyProtected => IsConnected && AppSettings.Flag("realtime_protect", true);
+
+    /// <summary>ProgressRing value, 0..100.</summary>
+    public double ProtectionRingValue => IsFullyProtected ? 100d : 0d;
+
+    public string ProtectionScoreText => IsFullyProtected ? "100%" : "0%";
+
+    public string ProtectionHeadline => IsFullyProtected
+        ? Localization.T("Dash_SecureHeadline")
+        : ProtectionStatus;
+
+    public string ProtectionSubline => IsFullyProtected
+        ? Localization.T("Dash_SecureSubline")
+        : (IsConnected ? Localization.T("Dash_Paused") : Localization.T("Dash_Disconnected"));
+
+    private static string StatusText(EnginePhase phase, bool on) => phase switch
+    {
+        EnginePhase.Waiting => Localization.T("Dash_Waiting"),
+        EnginePhase.Disconnected => Localization.T("Dash_Unconnected"),
+        EnginePhase.Abnormal => Localization.T("Dash_EnvAbnormal"),
+        _ => Localization.T(on ? "Dash_Active" : "Dash_Paused"),
+    };
+
+    private static Brush StatusBrush(EnginePhase phase, bool on) => phase switch
+    {
+        // The clock is white in the dark theme (and dark in the light one,
+        // via the dynamic Text brush): waiting must not read as a fault.
+        EnginePhase.Waiting => Palette.DynamicBrush("Text"),
+        EnginePhase.Disconnected => Palette.Brush("Warn"),
+        EnginePhase.Abnormal => Palette.Brush("Bad"),
+        _ => Palette.Brush(on ? "Ok" : "Warn"),
+    };
 
     public string ScanModel
     {
@@ -288,6 +414,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
             // rows that never existed).
             var stale = IsConnected || _demoApplied;
             IsConnected = false;
+            SetPhase(EnginePhase.Disconnected);
             // Developer switch: a fixed sample stands in for the engine so the
             // shell can be shown without one. It fills the lists and the two
             // counters only — the security switches keep their own stored
@@ -309,7 +436,23 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
 
         _demoApplied = false;
         IsConnected = true;
+        // An engine that answers with no payload at all is an environment
+        // fault, not a healthy connection worth painting green.
+        var empty = state.Settings is null && state.Stats is null
+            && (state.Notifications?.Count ?? 0) == 0
+            && (state.Interceptions?.Count ?? 0) == 0
+            && (state.Logs?.Count ?? 0) == 0
+            && (state.Events?.Count ?? 0) == 0
+            && (state.Chains?.Count ?? 0) == 0;
+        SetPhase(empty ? EnginePhase.Abnormal : EnginePhase.Connected);
         Apply(state);
+    }
+
+    private void SetPhase(EnginePhase phase)
+    {
+        if (_phase == phase) return;
+        _phase = phase;
+        RaiseProtectionChanged();
     }
 
     /// <summary>Empties every list the engine feeds, so an offline console shows
@@ -487,9 +630,21 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
 
     private void ApplyLogs(List<string>? logs)
     {
-        var text = logs is { Count: > 0 }
-            ? string.Join('\n', logs.Take(LogsLimit))
-            : Localization.T("Logs_Empty");
+        // Fast path: an empty ring against already-empty text used to pay a
+        // (trivial, but per-poll) join on every sweep.
+        if (logs is not { Count: > 0 })
+        {
+            var empty = Localization.T("Logs_Empty");
+            if (!string.Equals(LogsText, empty, StringComparison.Ordinal))
+            {
+                LogsText = empty;
+            }
+            return;
+        }
+
+        var text = string.Join('\n', logs.Take(LogsLimit));
+        // Set() already compares, so an unchanged ring costs one string
+        // allocation and no PropertyChanged — the view never repaints.
         LogsText = text;
     }
 

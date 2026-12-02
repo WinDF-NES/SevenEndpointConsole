@@ -31,6 +31,57 @@ public partial class App : Application
         // key is created here, so a fresh install is already in the startup list.
         AppSettings.ApplyAutoRunDefault();
 
+        // Per-process WebView2 user-data folder. Developer mode allows several
+        // console instances at once; sharing one folder makes the browser
+        // processes marshal COM calls across the wrong instance and hard-crash
+        // the app (RPC_E_WRONG_THREAD) the moment a chain report is opened.
+        // The variable is read by WebView2 itself when an environment is
+        // created; setting it process-locally touches nothing outside.
+        Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER",
+            System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SevenEndpoint", "webview2-" + Environment.ProcessId));
+
+        // Hard-crash forensics: native fail-fasts (0xC000040B) bypass every
+        // managed handler above, so the CLR's own dump writer is armed before
+        // anything else can go wrong. The dump lands next to the other logs
+        // and the diagnostics window's stack stays untouched.
+        var dumpDir = System.IO.Path.Combine(
+            System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
+            "SevenEndpoint", "dumps");
+        System.IO.Directory.CreateDirectory(dumpDir);
+        Environment.SetEnvironmentVariable("DOTNET_DbgEnableMiniDump", "1");
+        Environment.SetEnvironmentVariable("DOTNET_DbgMiniDumpType", "2");
+        Environment.SetEnvironmentVariable("DOTNET_DbgMiniDumpName",
+            System.IO.Path.Combine(dumpDir, "failfast-" + Environment.ProcessId + ".dmp"));
+        Environment.SetEnvironmentVariable("DOTNET_EnableCrashReport", "1");
+
+        // WebView2 loader: in a compressed single-file bundle the native
+        // WebView2Loader.dll is NOT extracted next to the runtime, and the
+        // P/Invoke probe only looks in AppContext.BaseDirectory (the unpack
+        // folder in single-file mode) — EnsureCoreWebView2Async then dies with
+        // COMException 0x8007007E. Load it explicitly from the real EXE folder
+        // (it ships as a sidecar file); once mapped, every later DllImport
+        // resolves against the loaded module.
+        try
+        {
+            var exeDir = System.IO.Path.GetDirectoryName(System.Environment.ProcessPath);
+            if (!string.IsNullOrEmpty(exeDir))
+            {
+                var loader = System.IO.Path.Combine(exeDir, "WebView2Loader.dll");
+                var ok = System.IO.File.Exists(loader);
+                DevLog($"webview2 loader: path={loader} exists={ok}");
+                if (ok)
+                {
+                    System.Runtime.InteropServices.NativeLibrary.Load(loader);
+                    DevLog("webview2 loader: pre-loaded");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            DevLog("webview2 loader pre-load failed: " + ex.Message);
+        }
+
         // A UI-thread exception is a crash: write the log, bring up the
         // crash diagnostics window, then shut down. Swallowing and continuing
         // would leave the console in an unknown state.
@@ -57,7 +108,7 @@ public partial class App : Application
     private static void Crash(string kind, Exception? ex)
     {
         Log(kind, ex);
-        DevLog($"crash ({kind}): {ex?.GetType().Name}: {ex?.Message}");
+        DevLog($"crash ({kind}): {ex?.GetType().Name}: {ex?.Message}\n{ex?.StackTrace}");
         if (AppSettings.Diagnostics)
         {
             LaunchCrashDiagnostics();
@@ -88,6 +139,38 @@ public partial class App : Application
         catch
         {
             // logging must never throw
+        }
+    }
+
+    /// <summary>
+    /// Wraps a fire-and-forget async operation so a fault is written to the
+    /// crash log instead of reaching the global handler, which terminates the
+    /// process. Use this for every async void UI handler and every
+    /// `_ = Task.Run(...)` that the user can trigger: an unhandled exception
+    /// there would otherwise close the console mid-click.
+    /// </summary>
+    public static async void Guard(string tag, Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            Log("GUARD:" + tag, ex);
+        }
+    }
+
+    /// <summary>Synchronous flavour for fire-and-forget Task.Run bodies.</summary>
+    public static void GuardSync(string tag, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            Log("GUARD:" + tag, ex);
         }
     }
 
@@ -140,8 +223,11 @@ public partial class App : Application
             }
 
             var mainExe = System.Environment.ProcessPath ?? string.Empty;
+            // The diagnostics window deliberately never reads settings.json
+            // (it may be the corrupted thing that caused the crash), so the
+            // saved language travels on the command line instead.
             var psi = new System.Diagnostics.ProcessStartInfo(crashExe,
-                $"\"{mainExe}\" \"{CrashLogPath}\"")
+                $"\"{mainExe}\" \"{CrashLogPath}\" --lang {AppSettings.LanguageId}")
             {
                 UseShellExecute = false,
                 WorkingDirectory = exeDir,
@@ -156,6 +242,67 @@ public partial class App : Application
         {
             // diagnostics is best-effort; never throw from a crash handler
             Trace("start diagnostics failed: " + ex);
+        }
+    }
+
+    /// <summary>
+    /// Spawns a background watchdog (the diagnostics exe with --watch) that
+    /// waits for this process to exit. Deaths the in-process handlers cannot
+    /// report — the process killed from Task Manager, a native crash, a
+    /// hard-terminated run — still get a diagnostics window out of it. A
+    /// normal close is signalled through <see cref="WatchEventName"/> so the
+    /// watchdog exits silently; anything else with a non-zero exit code opens
+    /// the window.
+    /// </summary>
+    private static void LaunchCrashWatchdog()
+    {
+        try
+        {
+            var exeDir = System.IO.Path.GetDirectoryName(System.Environment.ProcessPath ?? string.Empty)
+                         ?? AppContext.BaseDirectory;
+            var crashExe = System.IO.Path.Combine(exeDir, "SevenEndpointCrashDiagnostics.exe");
+            if (!System.IO.File.Exists(crashExe))
+            {
+                Trace($"watchdog exe missing: {crashExe}");
+                return;
+            }
+
+            var psi = new System.Diagnostics.ProcessStartInfo(crashExe,
+                $"--watch {System.Environment.ProcessId} --lang {AppSettings.LanguageId}")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = exeDir,
+            };
+            psi.EnvironmentVariables.Remove("SEVENENDPOINT_CRASH_TEST");
+            var child = System.Diagnostics.Process.Start(psi);
+            Trace($"watchdog spawned pid={child?.Id.ToString() ?? "null"} for pid={System.Environment.ProcessId}");
+        }
+        catch (Exception ex)
+        {
+            // watchdog is best-effort; never throw from the launch path
+            Trace("spawn watchdog failed: " + ex);
+        }
+    }
+
+    /// <summary>The per-pid event the watchdog waits on; the main app sets it
+    /// when the window closes normally so the watchdog knows the exit was
+    /// deliberate.</summary>
+    public static string WatchEventName(int pid) => $"Local\\SevenEndpoint.Watch.{pid}";
+
+    /// <summary>Signals this run's watchdog that the shutdown is normal. Safe
+    /// to call when no watchdog exists — opening the event simply fails.</summary>
+    private static void SignalCrashWatchdog()
+    {
+        try
+        {
+            using var evt = System.Threading.EventWaitHandle.OpenExisting(
+                WatchEventName(System.Environment.ProcessId));
+            evt.Set();
+        }
+        catch
+        {
+            // no watchdog for this pid (older build, spawn failed) — nothing to signal
         }
     }
 
@@ -245,10 +392,19 @@ public partial class App : Application
             DevLog("startup entry re-pointed at the running executable");
         }
 
+        // A killed or hard-crashed run cannot run its own handlers; this
+        // external watchdog is the only thing that can report that death.
+        // Spawned before the window so a crash during window construction is
+        // still covered.
+        LaunchCrashWatchdog();
+
         MainWindow = new MainWindow();
         // WinUI 3 has no OnExit override; the window closing is app shutdown.
         MainWindow.Closed += (s, e) =>
         {
+            // tell this run's watchdog the shutdown was deliberate
+            SignalCrashWatchdog();
+
             // let a later launch take the mutex immediately instead of waiting
             // out the abandoned-mutex grace period
             try
@@ -309,22 +465,6 @@ public partial class App : Application
             self.ScanFromShell(scanTarget);
         }
 
-        // Test hook: SEVENENDPOINT_DEVICE_PROBE=<device interface path> pushes
-        // one real interface through the same parse → classify → show chain the
-        // WM_DEVICECHANGE handler uses. The message payload cannot be forged from
-        // another process, so this is how the chain gets checked against real
-        // hardware data without unplugging anything. _SHOW=1 raises the card.
-        var probePath = System.Environment.GetEnvironmentVariable("SEVENENDPOINT_DEVICE_PROBE");
-        if (!string.IsNullOrEmpty(probePath))
-        {
-            var show = System.Environment.GetEnvironmentVariable("SEVENENDPOINT_DEVICE_PROBE_SHOW") == "1";
-            var state = System.Environment.GetEnvironmentVariable("SEVENENDPOINT_DEVICE_PROBE_STATE");
-            var folder = System.Environment.GetEnvironmentVariable("SEVENENDPOINT_DEVICE_PROBE_FOLDER");
-            var kind = System.Environment.GetEnvironmentVariable("SEVENENDPOINT_DEVICE_PROBE_KIND");
-            DevLog("device: probe requested through the environment");
-            Services.DeviceWatcher.Probe(probePath!, show, state, folder, kind);
-        }
-
         // Test hook: SEVENENDPOINT_WEBGUARD_PROBE=1 starts the 127.0.0.1:80
         // warning responder without writing hosts, so the block page can be
         // fetched with curl while the app runs unelevated.
@@ -334,22 +474,6 @@ public partial class App : Application
             Services.WebGuard.StartForProbe();
         }
 
-        // Test hook: SEVENENDPOINT_VOLUME_PROBE=1 runs the drive-letter diff the
-        // storage cards are built on. A subst drive mapped *after* launch is a
-        // real new letter with a real DriveType, so the mount diff, the chosen
-        // kind and the 打开目录 target can all be checked without a stick in the
-        // port. Three seconds gives the test script time to map it.
-        if (System.Environment.GetEnvironmentVariable("SEVENENDPOINT_VOLUME_PROBE") == "1")
-        {
-            DevLog("volume: probe requested through the environment");
-            var hide = System.Environment.GetEnvironmentVariable("SEVENENDPOINT_VOLUME_PROBE_HIDE");
-            if (!string.IsNullOrEmpty(hide)) Services.VolumeWatch.Forget(hide!);
-            _ = System.Threading.Tasks.Task.Run(async () =>
-            {
-                await System.Threading.Tasks.Task.Delay(3000);
-                Services.VolumeWatch.NoteArrival("Volume probe");
-            });
-        }
     }
 
     /// <summary>The file passed after <c>--scan</c> by the Explorer entry.</summary>
@@ -391,11 +515,17 @@ public partial class App : Application
     {
         System.Threading.Tasks.Task.Run(() =>
         {
+            var wake = _wakeEvent;
+            if (wake is null)
+            {
+                return; // no handle: spinning here would peg a core at 100%
+            }
+
             while (true)
             {
                 try
                 {
-                    _wakeEvent?.WaitOne();
+                    wake.WaitOne();
                 }
                 catch
                 {
@@ -407,7 +537,7 @@ public partial class App : Application
                 {
                     return;
                 }
-                window.DispatcherQueue.TryEnqueue(window.RevealWithPolicy);
+                window.DispatcherQueue.TryEnqueue(() => UiSafe.Run("App:513", window.RevealWithPolicy));
             }
         });
     }

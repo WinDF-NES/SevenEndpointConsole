@@ -393,29 +393,22 @@ public sealed class CloudScanToast : Window
     // ===================== backdrop =====================
 
     /// <summary>
-    /// Puts real acrylic behind the toast. Returns false where the compositor
-    /// will not provide it (Windows 10, transparency switched off), because the
-    /// card's alpha would then expose the island's black instead of a blur.
+    /// Puts the saved material behind the toast. Returns false when no
+    /// material applies (user picked solid, transparency switched off, or the
+    /// compositor refused), because the card's alpha would then expose the
+    /// island's black instead of a blur.
     /// </summary>
     private bool TryEnableAcrylic()
     {
-        try
+        // The saved backdrop choice + the OS transparency switch decide; a
+        // false return means the caller paints an opaque card.
+        if (!ShellMaterial.TryApply(this))
         {
-            if (!Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported())
-            {
-                App.DevLog("toast: acrylic not supported, painting an opaque card");
-                return false;
-            }
-
-            SystemBackdrop = new DesktopAcrylicBackdrop();
-            App.DevLog("toast: acrylic backdrop on");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            App.DevLog("toast: acrylic failed — " + ex.Message);
+            App.DevLog("toast: no material (setting/transparency), painting an opaque card");
             return false;
         }
+        App.DevLog("toast: material backdrop on");
+        return true;
     }
 
     /// <summary>The card fill: the translucent Fluent tint over acrylic, the
@@ -594,7 +587,7 @@ public sealed class CloudScanToast : Window
         // blur. Cheap to set, and idempotent when it already took.
         if (_acrylic)
         {
-            SystemBackdrop = new DesktopAcrylicBackdrop();
+            ShellMaterial.TryApply(this);
         }
     }
 

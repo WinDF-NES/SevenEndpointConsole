@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -28,6 +28,7 @@ public static class Icons
         ["IconLink"] = "\uE71B",     // link
         ["IconTerminal"] = "\uE756", // command prompt
         ["IconShield"] = "\uEA18",   // shield
+        ["IconWarning"] = "\uE7BA",  // triangle with exclamation
         ["IconFolder"] = "\uE838",   // folder open
         ["IconClock"] = "\uE823",    // clock
         ["IconBox"] = "\uE74D",      // delete (quarantine)
@@ -57,15 +58,65 @@ public static class Icons
     public static FrameworkElement Create(string key, Brush? brush = null, double size = 16, double thickness = 2)
     {
         Glyphs.TryGetValue(key, out var glyph);
+        // ⊘ drawn as geometry, not a font glyph: Segoe's U+2298 is a thin
+        // uneven outline and Fluent's E8D8 is a different symbol. Keep the
+        // circle and slash consistent at every size.
+        if (key == "IconBan") return CircledSlash(brush, size);
         return new FontIcon
         {
             Glyph = glyph ?? "\uE946", // info glyph for an unknown key
             FontFamily = Fluent,
-            // A glyph's ink sits inside its em box, while the old stroked path
-            // filled the full box: +2 keeps every slot the same visual weight.
-            FontSize = size + 2,
+            // Exactly the requested size. The old "+2 keeps visual weight"
+            // fudge made a 16px slot render a 20px glyph: FontIcon measures to
+            // its em box, overflows any fixed-size ContentPresenter around it
+            // and the ink spills past the chip edges — the "exploded" icons on
+            // the notifications list. Callers that want a louder glyph now ask
+            // for a bigger size instead of getting one behind their back.
+            FontSize = size,
             Foreground = brush,
             VerticalAlignment = VerticalAlignment.Center,
+        };
+    }
+
+    private static FrameworkElement CircledSlash(Brush? brush, double size)
+    {
+        var stroke = brush ?? Palette.DynamicBrush("Text");
+        const double thickness = 1.6;
+        var diameter = Math.Max(8, size - thickness);
+        // Keep the slash inside the ring: endpoints sit on the 45° chord,
+        // shortened by one stroke so neither cap pokes past the circle.
+        var center = size / 2.0;
+        // Ring centreline radius minus half a stroke on both ends: the slash
+        // stops before the inner edge of the ring, never poking past it.
+        var innerRadius = diameter / 2.0 - 2.0 * thickness;
+        var chord = innerRadius / Math.Sqrt(2.0);
+        return new Grid
+        {
+            Width = size,
+            Height = size,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new Microsoft.UI.Xaml.Shapes.Ellipse
+                {
+                    Width = diameter,
+                    Height = diameter,
+                    Stroke = stroke,
+                    StrokeThickness = thickness,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+                new Microsoft.UI.Xaml.Shapes.Line
+                {
+                    X1 = center - chord,
+                    Y1 = center + chord,
+                    X2 = center + chord,
+                    Y2 = center - chord,
+                    Stroke = stroke,
+                    StrokeThickness = thickness,
+                },
+            },
         };
     }
 }

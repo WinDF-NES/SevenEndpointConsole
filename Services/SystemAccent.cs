@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.UI.Dispatching;
 using Windows.UI.ViewManagement;
 
@@ -48,14 +48,14 @@ public static class SystemAccent
             _settings = new UISettings();
             _settings.ColorValuesChanged += (s, e) =>
                 _queue?.TryEnqueue(() =>
-                {
+                UiSafe.Run("SystemAccent.cs:50", () => {
                     // The developer rainbow owns the brushes while it runs;
                     // following yields until the wheel is off again.
                     if (AppSettings.AccentFollowSystem && !AppSettings.AccentRainbow)
                     {
                         Apply(animate: true);
                     }
-                });
+                }));
         }
         catch
         {

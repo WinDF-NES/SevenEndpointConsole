@@ -77,13 +77,6 @@ public sealed partial class DevPage : Page
                 Title = Localization.T("Tool_UninstallTitle"),
                 Description = Localization.T("Tool_UninstallDesc"),
             },
-            new()
-            {
-                Tag = "device",
-                Glyph = "\uE772",   // tablet + phone
-                Title = Localization.T("Tool_DeviceTitle"),
-                Description = Localization.T("Tool_DeviceDesc"),
-            },
         };
     }
 
@@ -156,7 +149,6 @@ public sealed partial class DevPage : Page
             XamlRoot = XamlRoot,
         };
         ShellTheme.ApplyTo(dialog);
-
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
         {
             return;
@@ -337,6 +329,17 @@ public sealed partial class DevPage : Page
             SetStatus(threat ? "Dev_ToastUnsafeOn" : "Dev_ToastSafeOn");
         }
     }
+
+    private void Simulate(EnginePhase? phase)
+    {
+        if (MainWindow.Shell?.Vm is ConsoleViewModel vm) vm.SimulatePhase(phase);
+    }
+
+    private void OnSimWaiting(object sender, RoutedEventArgs e) => Simulate(EnginePhase.Waiting);
+    private void OnSimConnected(object sender, RoutedEventArgs e) => Simulate(EnginePhase.Connected);
+    private void OnSimDisconnected(object sender, RoutedEventArgs e) => Simulate(EnginePhase.Disconnected);
+    private void OnSimAbnormal(object sender, RoutedEventArgs e) => Simulate(EnginePhase.Abnormal);
+    private void OnSimReset(object sender, RoutedEventArgs e) => Simulate(null);
 
     private void OnExportDiagnostics(object sender, RoutedEventArgs e)
     {

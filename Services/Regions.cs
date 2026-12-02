@@ -308,9 +308,10 @@ public static class Regions
     public static bool IsKnown(string? id) => Find(id) is not null;
 
     /// <summary>
-    /// The name to show. Chinese names only in the two Chinese UIs; everywhere
-    /// else the English name, which is the one name guaranteed to exist for
-    /// every entry.
+    /// The name to show, in the current UI language when a translation exists.
+    /// zh-CN/zh-TW keep their hand-written names; the other 16 translated UIs
+    /// come from <see cref="RegionNames"/>. Anything untranslated keeps the
+    /// English name — the one name guaranteed to exist for every entry.
     /// </summary>
     public static string DisplayName(string? id)
     {
@@ -318,8 +319,13 @@ public static class Regions
         if (region is null) return id ?? "";
 
         var lang = Localization.Current;
-        var zh = lang.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-        return zh ? region.ChineseName : region.EnglishName;
+        var localized = RegionNames.For(region.Id, lang);
+        if (localized is not null) return localized;
+        // Untranslated locale: the two Chinese UIs still get their names from
+        // the packed list, everyone else keeps English.
+        return lang.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+            ? region.ChineseName
+            : region.EnglishName;
     }
 
     /// <summary>
@@ -331,9 +337,13 @@ public static class Regions
         if (string.IsNullOrWhiteSpace(query)) return All;
 
         var q = query.Trim();
+        // Match the localized name too: a Japanese UI user types "ドイツ", not
+        // "Germany". Check every translated row so the search stays language-
+        // independent (and finds a region by any of its names).
         return All.Where(r =>
             r.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
             || r.EnglishName.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || r.ChineseName.Contains(q, StringComparison.OrdinalIgnoreCase));
+            || r.ChineseName.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || RegionNames.MatchesAny(r.Id, q));
     }
 }

@@ -100,19 +100,17 @@ public sealed class CloudScanClient : IDisposable
 
     /// <summary>True when the engine answers /api/health. Used by the page and
     /// by the download guard before it decides to lock a file.</summary>
-    public async Task<CloudEngineInfo?> GetHealthAsync(TimeSpan? timeout = null)
+    public async Task<CloudEngineInfo?> GetHealthAsync(TimeSpan? timeout = null,
+        System.Threading.CancellationToken ct = default)
     {
         try
         {
-            if (timeout is not null)
-            {
-                using var cts = new System.Threading.CancellationTokenSource(timeout.Value);
-                using var resp = await _http.GetAsync(Url("/api/health"), cts.Token);
-                return ParseHealth(await resp.Content.ReadAsStringAsync());
-            }
-
-            using var resp2 = await _http.GetAsync(Url("/api/health"));
-            return ParseHealth(await resp2.Content.ReadAsStringAsync());
+            using var timer = timeout is TimeSpan t
+                ? new System.Threading.CancellationTokenSource(t) : null;
+            using var budget = System.Threading.CancellationTokenSource
+                .CreateLinkedTokenSource(ct, timer?.Token ?? System.Threading.CancellationToken.None);
+            using var resp = await _http.GetAsync(Url("/api/health"), budget.Token);
+            return ParseHealth(await resp.Content.ReadAsStringAsync(budget.Token));
         }
         catch
         {
@@ -146,13 +144,21 @@ public sealed class CloudScanClient : IDisposable
     }
 
     /// <summary>Recent scans from the server-side ring buffer (max 500).</summary>
-    public async Task<System.Collections.Generic.IReadOnlyList<CloudHistoryItem>?> GetHistoryAsync(int limit = 30)
+    public async Task<System.Collections.Generic.IReadOnlyList<CloudHistoryItem>?> GetHistoryAsync(
+        int limit = 30, TimeSpan? timeout = null, System.Threading.CancellationToken ct = default)
     {
         try
         {
-            using var resp = await _http.GetAsync(Url($"/api/history?limit={limit}"));
+            // A cold Render instance can take tens of seconds to answer. The
+            // page's history card must fail fast to "offline" rather than hold
+            // the whole page load hostage.
+            using var timer = timeout is TimeSpan t
+                ? new System.Threading.CancellationTokenSource(t) : null;
+            using var budget = System.Threading.CancellationTokenSource
+                .CreateLinkedTokenSource(ct, timer?.Token ?? System.Threading.CancellationToken.None);
+            using var resp = await _http.GetAsync(Url($"/api/history?limit={limit}"), budget.Token);
             if (!resp.IsSuccessStatusCode) return null;
-            var body = await resp.Content.ReadAsStringAsync();
+            var body = await resp.Content.ReadAsStringAsync(budget.Token);
             using var doc = JsonDocument.Parse(body);
             var root = doc.RootElement;
             if (!root.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True ||
@@ -184,10 +190,11 @@ public sealed class CloudScanClient : IDisposable
     /// Uploads the file for a full scan. Returns null on transport/HTTP failure.
     /// Callers must have checked the size and the MZ marker first.
     /// </summary>
-    public async Task<CloudScanResult?> ScanFileAsync(string path)
+    public async Task<CloudScanResult?> ScanFileAsync(string path,
+        System.Threading.CancellationToken ct = default)
     {
         await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return await ScanFileAsync(fs, Path.GetFileName(path));
+        return await ScanFileAsync(fs, Path.GetFileName(path), ct);
     }
 
     /// <summary>
@@ -205,11 +212,23 @@ public sealed class CloudScanClient : IDisposable
     /// <paramref name="progress"/> receives 0..1 across whichever phases run.
     /// Returns null only when the transport/HTTP itself failed.
     /// </summary>
-    public async Task<CloudScanResult?> ScanAsync(Stream stream, string displayName,
-        AppSettings.CloudScanMode mode, Action<double>? progress = null)
+    public Task<CloudScanResult?> ScanAsync(Stream stream, string displayName,
+        AppSettings.CloudScanMode mode, Action<double>? progress = null,
+        System.Threading.CancellationToken ct = default)
+        // Hashing a few hundred MB is CPU work, and an async method runs on its
+        // caller's context until the first await that actually yields. Called
+        // from a UI button, the whole SHA-256 loop used to execute on the UI
+        // thread and the window went "not responding" for the entire read.
+        // Hop to the pool once, up front; the progress callback marshals itself.
+        => Task.Run(() => ScanAsyncCore(stream, displayName, mode, progress, ct), ct);
+
+    private async Task<CloudScanResult?> ScanAsyncCore(Stream stream, string displayName,
+        AppSettings.CloudScanMode mode, Action<double>? progress,
+        System.Threading.CancellationToken ct)
     {
         try
         {
+            ct.ThrowIfCancellationRequested();
             // 隐私保护 is a promise about bytes, not about the verdict: with it on
             // the engine may look at the hash and nothing else. Capping here — at
             // the single point every scan goes through — is what makes the switch
@@ -227,11 +246,11 @@ public sealed class CloudScanClient : IDisposable
 
             if (mode != AppSettings.CloudScanMode.Full)
             {
-                sha256 = await HashSha256Async(stream, length, progress);
+                sha256 = await HashSha256Async(stream, length, progress, ct);
                 if (stream.CanSeek) stream.Seek(0, SeekOrigin.Begin);
                 progress?.Invoke(0.25);
 
-                var known = await LookupHashAsync(sha256);
+                var known = await LookupHashAsync(sha256, ct);
                 if (known is { Found: true })
                 {
                     progress?.Invoke(1.0);
@@ -262,9 +281,9 @@ public sealed class CloudScanClient : IDisposable
             fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
             content.Add(fileContent, "file", displayName);
 
-            using var resp = await _http.PostAsync(Url("/api/scan"), content);
+            using var resp = await _http.PostAsync(Url("/api/scan"), content, ct);
             if (!resp.IsSuccessStatusCode) return null;
-            var parsed = ParseScan(await resp.Content.ReadAsStringAsync());
+            var parsed = ParseScan(await resp.Content.ReadAsStringAsync(ct));
             progress?.Invoke(1.0);
             // The upload answer carries no digest of its own in some builds;
             // keep the one we computed when we were allowed to hash.
@@ -278,13 +297,14 @@ public sealed class CloudScanClient : IDisposable
 
     /// <summary>SHA-256 of the stream, reporting 0..0.25 as it reads. Leaves the
     /// position at the end; the caller rewinds before uploading.</summary>
-    private static async Task<string> HashSha256Async(Stream stream, long length, Action<double>? progress)
+    private static async Task<string> HashSha256Async(Stream stream, long length,
+        Action<double>? progress, System.Threading.CancellationToken ct)
     {
         using var sha = System.Security.Cryptography.SHA256.Create();
         var buffer = new byte[64 * 1024];
         long total = 0;
         int n;
-        while ((n = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length))) > 0)
+        while ((n = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
         {
             sha.TransformBlock(buffer, 0, n, null, 0);
             total += n;
@@ -307,7 +327,8 @@ public sealed class CloudScanClient : IDisposable
     /// lookup instead.
     /// </para>
     /// </summary>
-    public async Task<CloudScanResult?> ScanFileAsync(Stream stream, string displayName)
+    public async Task<CloudScanResult?> ScanFileAsync(Stream stream, string displayName,
+        System.Threading.CancellationToken ct = default)
     {
         if (AppSettings.PrivacyOnly)
         {
@@ -321,9 +342,9 @@ public sealed class CloudScanClient : IDisposable
             fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
             content.Add(fileContent, "file", displayName);
 
-            using var resp = await _http.PostAsync(Url("/api/scan"), content);
+            using var resp = await _http.PostAsync(Url("/api/scan"), content, ct);
             if (!resp.IsSuccessStatusCode) return null;
-            return ParseScan(await resp.Content.ReadAsStringAsync());
+            return ParseScan(await resp.Content.ReadAsStringAsync(ct));
         }
         catch
         {
@@ -361,17 +382,18 @@ public sealed class CloudScanClient : IDisposable
     /// "the cloud has never seen this file", not "safe"; the caller must fall
     /// back to a full scan before lifting the lock.
     /// </summary>
-    public async Task<CloudHashResult?> LookupHashAsync(string hexHash)
+    public async Task<CloudHashResult?> LookupHashAsync(string hexHash,
+        System.Threading.CancellationToken ct = default)
     {
         try
         {
             using var content = new StringContent(
                 JsonSerializer.Serialize(new { hash = hexHash.ToLowerInvariant() }),
                 System.Text.Encoding.UTF8, "application/json");
-            using var resp = await _http.PostAsync(Url("/api/scan/hash"), content);
+            using var resp = await _http.PostAsync(Url("/api/scan/hash"), content, ct);
             if (!resp.IsSuccessStatusCode) return null;
 
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
             var root = doc.RootElement;
             if (!root.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True)
             {

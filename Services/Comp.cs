@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Numerics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
@@ -33,7 +33,13 @@ public static class Comp
         {
             timer.Stop();
             Live.Remove(timer);
-            done();
+            try { done(); }
+            catch (Exception ex)
+            {
+                // an escaped tick exception becomes a CoreMessaging stowed
+                // fail-fast (0xC000027B); log instead and keep the shell up
+                App.DevLog("comp tick: " + ex.Message);
+            }
         };
         Live.Add(timer);
         timer.Start();
@@ -225,5 +231,66 @@ public static class Comp
             visual.Scale = new Vector3(to);
             done?.Invoke();
         });
+    }
+
+    // Fluent standard decelerate curve — the one Windows 11 entrance motion
+    // uses. Shared so every entrance in the shell reads as one motion language
+    // instead of each call site hand-picking control points.
+    private static readonly Vector2 DecelC1 = new(0.10f, 0.90f);
+    private static readonly Vector2 DecelC2 = new(0.20f, 1.00f);
+
+    /// <summary>
+    /// Staggered entrance for sibling cards: each element fades in while
+    /// rising 14 px, starting <paramref name="stepMs"/> after the previous one.
+    /// Composition-driven, so the cascade stays smooth even while the UI
+    /// thread rebuilds data behind it. Elements are parked at opacity 0 first,
+    /// so there is no flash frame between layout and the first tick.
+    /// </summary>
+    public static void StaggerEntrance(IReadOnlyList<UIElement> targets,
+                                       int stepMs = 45, int ms = 320,
+                                       Action? done = null)
+    {
+        if (targets.Count == 0) { done?.Invoke(); return; }
+
+        for (var i = 0; i < targets.Count; i++)
+        {
+            // Park each element before its run starts — a visible element that
+            // only starts fading 200 ms in would flash at full opacity first.
+            ElementCompositionPreview.GetElementVisual(targets[i]).Opacity = 0f;
+        }
+
+        var remaining = targets.Count;
+        for (var i = 0; i < targets.Count; i++)
+        {
+            var target = targets[i];
+            FadeDelayed(target, 0, 1, ms, i * stepMs, () =>
+            {
+                if (--remaining == 0) done?.Invoke();
+            });
+            // The fade alone leaves the card static; run the rise concurrently
+            // on the same visual. Both write opacity — identical values, so the
+            // double writer is harmless.
+            FadeSlide(target, 0, 1, 14, 0, ms, DecelC1, DecelC2);
+        }
+    }
+
+    /// <summary>Entrance for one element: fade in while rising 14 px on the
+    /// Fluent decelerate curve. The default page/card arrival motion.</summary>
+    public static void RiseIn(UIElement target, int ms = 320, double yFrom = 14,
+                              Action? done = null)
+        => FadeSlide(target, 0, 1, yFrom, 0, ms, DecelC1, DecelC2, done);
+
+    /// <summary>Popup arrival: fade plus a 96%→100% scale anchored on the top
+    /// edge, so a drop-down grows from its anchor row instead of its centre.
+    /// Parks the target at the "from" state first — no flash frame.</summary>
+    public static void PopIn(UIElement target, int ms = 180)
+    {
+        var visual = ElementCompositionPreview.GetElementVisual(target);
+        visual.CenterPoint = new Vector3(
+            (float)(target is FrameworkElement fe ? fe.ActualWidth / 2 : 0),
+            0f, 0f);
+        visual.Scale = new Vector3(0.96f);
+        Fade(target, 0, 1, ms);
+        ScaleIn(target, 0.96f, 1f, ms, DecelC1, DecelC2);
     }
 }

@@ -1,6 +1,6 @@
 ﻿<Page
     x:Class="SevenEndpoint.Console.Views.EventsPage"
-    NavigationCacheMode="Required"
+    NavigationCacheMode="Enabled"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     >

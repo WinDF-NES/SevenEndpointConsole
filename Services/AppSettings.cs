@@ -863,13 +863,17 @@ public static class AppSettings
         return raw.Where(v => v is >= 0 and <= 2).Distinct().OrderBy(v => v).ToArray();
     }
 
+    private static readonly object SaveGate = new();
+
     private static void Save()
     {
+        lock (SaveGate)
+        {
         try
         {
             var dir = Path.GetDirectoryName(FilePath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(new Data
+            var json = JsonSerializer.Serialize(new Data
             {
                 Language = LanguageId,
                 Theme = (int)Theme,
@@ -926,11 +930,15 @@ public static class AppSettings
                 ScanMode = (int)ScanMode,
                 DemoData = DemoData,
                 Flags = new Dictionary<string, bool>(_flags),
-            }));
+            });
+            var tmp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            File.WriteAllText(tmp, json);
+            File.Move(tmp, FilePath, overwrite: true);
         }
-        catch
+        catch (Exception ex)
         {
-            // preferences are best-effort
+            App.DevLog("settings: save failed — " + ex.Message);
+        }
         }
     }
 

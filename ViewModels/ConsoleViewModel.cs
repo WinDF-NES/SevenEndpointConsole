@@ -51,7 +51,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
     private string _interceptionsSignature = "";
     private string _chainsSignature = "";
     private string _eventsSignature = "";
-    private string _logsText = Localization.T("Detail_Loading");
+    private string _logsText = "";
     private string _interceptionCountText = "0";
     private string _uptimeText = "-";
     /// <summary>SevenAgent ETA counters, shown on the events page header.</summary>
@@ -165,7 +165,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
 
     public string LogsText
     {
-        get => _logsText;
+        get => _logsText.Length == 0 ? Localization.T("Detail_Loading") : _logsText;
         private set => Set(ref _logsText, value);
     }
 

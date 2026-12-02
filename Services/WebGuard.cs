@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -58,23 +58,22 @@ public static class WebGuard
     {
         get
         {
-            if (_loaded) return _store;
-
-            try
+            lock (Gate)
             {
-                if (File.Exists(StorePath))
+                if (_loaded) return _store;
+                try
                 {
-                    _store = JsonSerializer.Deserialize<Store>(File.ReadAllText(StorePath)) ?? new Store();
+                    if (File.Exists(StorePath))
+                        _store = JsonSerializer.Deserialize<Store>(File.ReadAllText(StorePath)) ?? new Store();
                 }
+                catch (Exception ex)
+                {
+                    App.DevLog("webguard: settings unreadable — " + ex.Message);
+                    _store = new Store();
+                }
+                _loaded = true;
+                return _store;
             }
-            catch (Exception ex)
-            {
-                App.DevLog("webguard: settings unreadable — " + ex.Message);
-                _store = new Store();
-            }
-
-            _loaded = true;
-            return _store;
         }
     }
 
@@ -94,9 +93,9 @@ public static class WebGuard
 
     public static bool Enabled => State.Enabled;
 
-    public static IReadOnlyList<string> Blocklist => State.Block;
+    public static IReadOnlyList<string> Blocklist => State.Block.ToArray();
 
-    public static IReadOnlyList<string> Allowlist => State.Allow;
+    public static IReadOnlyList<string> Allowlist => State.Allow.ToArray();
 
     /// <summary>
     /// What actually goes into the hosts file: every domain of the enabled
@@ -105,7 +104,7 @@ public static class WebGuard
     /// </summary>
     public static HashSet<string> EffectiveBlocklist()
     {
-        var allowed = new HashSet<string>(State.Allow, StringComparer.OrdinalIgnoreCase);
+        var allowed = new HashSet<string>(State.Allow.ToArray(), StringComparer.OrdinalIgnoreCase);
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var host in WebGuardRules.EnabledDomains())
@@ -113,7 +112,7 @@ public static class WebGuard
             if (!allowed.Contains(host)) set.Add(host);
         }
 
-        foreach (var host in State.Block)
+        foreach (var host in State.Block.ToArray())
         {
             if (!allowed.Contains(host)) set.Add(host);
         }
@@ -305,6 +304,11 @@ public static class WebGuard
             // reported instead of being swallowed into the log.
             if (!Serving)
             {
+                // Roll the flag and hosts back: otherwise the UI claims the
+                // block is on while port 80 belongs to another process.
+                lock (Gate) { State.Enabled = false; Save(); }
+                DnsCache.Flush();
+                _ = await WriteHostsAsync();
                 return Localization.T("Web_FailedPort");
             }
         }
@@ -327,8 +331,10 @@ public static class WebGuard
         }
         catch (Exception ex)
         {
-            App.DevLog("webguard: hosts unreadable — " + ex.Message);
-            content = "";
+            // A failed read must never fall through to a write: that would
+            // replace the user's hosts file with only our block.
+            App.DevLog("webguard: hosts unreadable, abort — " + ex.Message);
+            return "hosts unreadable: " + ex.Message;
         }
 
         var stripped = StripBlock(content);
@@ -426,7 +432,7 @@ public static class WebGuard
     {
         Serving = false;
 
-        try { _cancel?.Cancel(); } catch { }
+        try { _cancel?.Cancel(); } catch (Exception ex) { App.DevLog("webguard: cancel failed — " + ex.Message); }
         try { _listener?.Stop(); } catch { }
 
         _listener = null;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -327,7 +327,7 @@ public static class CleanupScanner
                     continue;
                 }
 
-                foreach (var item in cat.Items)
+                foreach (var item in cat.Items.Where(i => i.Selected))
                 {
                     ct.ThrowIfCancellationRequested();
                     if (TryDelete(item, out var freed))
@@ -343,7 +343,7 @@ public static class CleanupScanner
 
                 // Remove the folders the emptied files left behind, so the
                 // cleanup does not leave a tree of empty directories.
-                PruneEmptyDirs(cat.Items, ct);
+                PruneEmptyDirs(cat.Items.Where(i => i.Selected).ToList(), ct);
                 outcome.CategoriesCleaned++;
             }
 

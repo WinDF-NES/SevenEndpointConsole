@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -164,14 +164,21 @@ public static class DownloadGuard
             {
                 NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
                 IncludeSubdirectories = false,
-                EnableRaisingEvents = true,
+                // Enable only after handlers are attached, otherwise the first
+                // events are silently dropped.
+                EnableRaisingEvents = false,
             };
             _watcher.Created += (_, e) => Enqueue(e.FullPath);
             _watcher.Renamed += (_, e) => Enqueue(e.FullPath);
+            _watcher.Error += (_, e) => App.DevLog("cloud guard watcher error — " + e.GetException().Message);
+            _watcher.EnableRaisingEvents = true;
         }
-        catch
+        catch (Exception ex)
         {
-            // a missing or hostile watch folder must not take the shell down
+            // A failed watcher must be retryable: leave the switch off so the
+            // settings page can call Start() again.
+            App.DevLog("cloud guard watcher failed — " + ex.Message);
+            lock (Gate) _started = false;
         }
 
         // A previous run may have died with files still locked. Requeue them so
@@ -184,9 +191,25 @@ public static class DownloadGuard
                 Enqueue(locked[..^LockSuffix.Length]);
             }
         }
-        catch
+        catch (Exception ex)
         {
+            App.DevLog("cloud guard resume failed — " + ex.Message);
         }
+    }
+
+    /// <summary>Stops the file watcher. Safe to call repeatedly.</summary>
+    public static void Stop()
+    {
+        FileSystemWatcher? watcher;
+        lock (Gate)
+        {
+            watcher = _watcher;
+            _watcher = null;
+            _started = false;
+        }
+        if (watcher is null) return;
+        watcher.EnableRaisingEvents = false;
+        watcher.Dispose();
     }
 
     private static void Enqueue(string path)
@@ -243,7 +266,14 @@ public static class DownloadGuard
             string? path;
             lock (Gate)
             {
-                if (Queue.Count == 0) return;
+                if (Queue.Count == 0)
+                {
+                    // Clear the worker slot inside the same lock: otherwise a
+                    // producer enqueuing just before this return sees a live
+                    // worker and never starts a replacement.
+                    _worker = null;
+                    return;
+                }
                 path = Queue.Dequeue();
             }
             try
@@ -294,8 +324,9 @@ public static class DownloadGuard
             {
                 File.Move(originalPath, lockedPath);
             }
-            catch
+            catch (Exception ex)
             {
+                App.DevLog("cloud guard lock failed — " + ex.Message);
                 return; // vanished or held by its downloader; not ours to fight
             }
             App.DevLog($"cloud guard locked {lockedPath}");
@@ -498,13 +529,14 @@ public static class DownloadGuard
 
         if (decision == AppSettings.MalwarePolicy.Ask)
         {
-            ThreatDetected?.Invoke(record);
-
             bool remove;
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // Register first: a fast subscriber answering inside ThreatDetected
+            // used to be dropped, leaving the file locked for ten minutes.
+            lock (Gate) PendingPrompts[lockedPath] = tcs;
             try
             {
-                var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                lock (Gate) PendingPrompts[lockedPath] = tcs;
+                ThreatDetected?.Invoke(record);
                 remove = await tcs.Task.WaitAsync(PromptTimeout) == true; // timeout keeps it locked
             }
             catch (TimeoutException)

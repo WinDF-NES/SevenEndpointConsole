@@ -277,7 +277,9 @@ public sealed class CloudScanClient : IDisposable
             Stream body = progress is null
                 ? stream
                 : new ProgressStream(stream, length, f => progress(uploadBase + (1 - uploadBase) * f));
-            var fileContent = new StreamContent(body);
+            // StreamContent disposes its stream with the request. The caller
+            // owns this one and rewinds it for the next scan attempt.
+            var fileContent = new StreamContent(new NonDisposingStream(body));
             fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
             content.Add(fileContent, "file", displayName);
 
@@ -289,10 +291,34 @@ public sealed class CloudScanClient : IDisposable
             // keep the one we computed when we were allowed to hash.
             return parsed is null || sha256.Length == 0 ? parsed : parsed with { Sha256 = parsed.Sha256.Length == 0 ? sha256 : parsed.Sha256 };
         }
-        catch
+        catch (OperationCanceledException)
         {
+            throw; // cancellation is not a transport failure
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("cloud scan: upload failed — " + ex.Message);
             return null;
         }
+    }
+
+    /// <summary>Delegating stream whose Dispose leaves the underlying stream
+    /// open. Only used to keep StreamContent from stealing ownership.</summary>
+    private sealed class NonDisposingStream(Stream inner) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => inner.CanSeek;
+        public override bool CanWrite => inner.CanWrite;
+        public override long Length => inner.Length;
+        public override long Position { get => inner.Position; set => inner.Position = value; }
+        public override void Flush() => inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct)
+            => inner.ReadAsync(buffer, offset, count, ct);
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+        public override void SetLength(long value) => inner.SetLength(value);
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+        protected override void Dispose(bool disposing) { /* caller owns inner */ }
     }
 
     /// <summary>SHA-256 of the stream, reporting 0..0.25 as it reads. Leaves the

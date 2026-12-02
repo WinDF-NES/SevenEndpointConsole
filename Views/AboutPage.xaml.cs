@@ -36,7 +36,8 @@ public sealed partial class AboutPage : Page
         BuildChannelCombo();
         // Cache mode is Required: without this, switching language leaves the
         // channel list in the old language everywhere else updates.
-        Localization.Changed += (_, _) =>
+        Localization.Changed += OnLocalizationChanged;
+        void OnLocalizationChanged(object? _, System.EventArgs __)
         {
             RowLanguage.Text = Localization.Languages
                 .FirstOrDefault(l => l.Id == Localization.Current)?.Name
@@ -45,6 +46,7 @@ public sealed partial class AboutPage : Page
             ChannelCombo.RequestedTheme = ShellTheme.Resolve(AppSettings.Theme);
         };
         ChannelCombo.RequestedTheme = ShellTheme.Resolve(AppSettings.Theme);
+        Unloaded += (_, _) => Localization.Changed -= OnLocalizationChanged;
 
         // the echo cave is opt-in: the Settings toggle controls the card
         CaveCard.Visibility = AppSettings.CaveVisible ? Visibility.Visible : Visibility.Collapsed;

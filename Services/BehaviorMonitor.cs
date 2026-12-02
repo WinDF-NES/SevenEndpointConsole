@@ -356,7 +356,9 @@ public static class BehaviorMonitor
     // ============================ network ============================
 
     private static readonly HashSet<string> NetSeen = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly Dictionary<int, string> PidCache = new();
+    private static readonly Dictionary<int, (string Path, long Stamp)> PidCache = new();
+    // PIDs get reused; never trust a path forever.
+    private static readonly TimeSpan PidCacheTtl = TimeSpan.FromSeconds(30);
 
     [DllImport("iphlpapi.dll", SetLastError = true)]
     private static extern uint GetExtendedTcpTable(IntPtr pTcpTable, ref int dwOutBufLen,
@@ -423,7 +425,9 @@ public static class BehaviorMonitor
                 {
                     // A denied program that still tries: log, firewall rule
                     // already in place from Execute.
-                    if (decision == "deny" && !NetSeen.Contains(path + "|" + remoteIp))
+                    // The old tag was path+"|asked", so this test could never
+                    // match and every tick rewrote the trust store.
+                    if (decision == "deny" && NetSeen.Add(path + "|" + remoteIp))
                         TrustStore.AddLog(Path.GetFileName(path), "network", remoteIp,
                             "cached", decision);
                     continue;
@@ -442,7 +446,9 @@ public static class BehaviorMonitor
 
     private static string PathForPid(int pid)
     {
-        if (PidCache.TryGetValue(pid, out var cached)) return cached;
+        var now = Environment.TickCount64;
+        if (PidCache.TryGetValue(pid, out var cached)
+            && now - cached.Stamp < PidCacheTtl.TotalMilliseconds) return cached.Path;
         string path = "";
         try
         {
@@ -450,7 +456,9 @@ public static class BehaviorMonitor
             path = proc.MainModule?.FileName ?? "";
         }
         catch { /* access denied / gone */ }
-        PidCache[pid] = path;
+        PidCache[pid] = (path, now);
+        if (PidCache.Count > 512)
+            PidCache.Clear(); // bounded: a long-running console must not grow forever
         return path;
     }
 
@@ -464,11 +472,13 @@ public static class BehaviorMonitor
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                RedirectStandardOutput = true,
+                // An unread stdout pipe can deadlock netsh; we never used it.
+                RedirectStandardOutput = false,
             };
             using var proc = Process.Start(psi);
             proc?.WaitForExit(8000);
-            App.DevLog($"behavior: firewall block for {programPath} exit={proc?.ExitCode}");
+            var exit = proc is not null && proc.HasExited ? proc.ExitCode : -1;
+            App.DevLog($"behavior: firewall block for {programPath} exit={exit}");
         }
         catch (Exception ex)
         {
@@ -592,8 +602,12 @@ public static class BehaviorMonitor
                     // Keep the tampered content for review, then roll back.
                     File.Copy(hosts, hosts + ".SevenEndpoint." +
                         DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".bak", overwrite: true);
-                    if (_hostsSnapshot.Length > 0)
-                        File.WriteAllText(hosts, _hostsSnapshot);
+                    if (_hostsSnapshot.Length == 0)
+                    {
+                        App.DevLog("behavior: hosts rollback skipped — no trusted snapshot");
+                        return;
+                    }
+                    File.WriteAllText(hosts, _hostsSnapshot);
                 }
                 _hostsHash = HashHosts();
                 App.DevLog("behavior: hosts rolled back from snapshot");
@@ -1029,8 +1043,14 @@ public static class BehaviorMonitor
             var type = Type.GetTypeFromProgID("Schedule.Service");
             if (type is null) return map;
             dynamic svc = Activator.CreateInstance(type)!;
-            svc.Connect();
-            WalkFolder(svc.GetFolder("\\"), map);
+            try
+            {
+                svc.Connect();
+                dynamic root = svc.GetFolder("\\");
+                try { WalkFolder(root, map); }
+                finally { Marshal.FinalReleaseComObject(root); }
+            }
+            finally { Marshal.FinalReleaseComObject(svc); }
         }
         catch (Exception ex)
         {
@@ -1103,11 +1123,19 @@ public static class BehaviorMonitor
             var type = Type.GetTypeFromProgID("Schedule.Service");
             if (type is null) return;
             dynamic svc = Activator.CreateInstance(type)!;
-            svc.Connect();
-            var idx = path.LastIndexOf('\\');
-            dynamic parent = svc.GetFolder(idx <= 0 ? "\\" : path[..idx]);
-            parent.DeleteTask(path[(idx + 1)..], 0);
-            App.DevLog("behavior: task deleted " + path);
+            try
+            {
+                svc.Connect();
+                var idx = path.LastIndexOf('\\');
+                dynamic parent = svc.GetFolder(idx <= 0 ? "\\" : path[..idx]);
+                try
+                {
+                    parent.DeleteTask(path[(idx + 1)..], 0);
+                    App.DevLog("behavior: task deleted " + path);
+                }
+                finally { Marshal.FinalReleaseComObject(parent); }
+            }
+            finally { Marshal.FinalReleaseComObject(svc); }
         }
         catch (Exception ex)
         {

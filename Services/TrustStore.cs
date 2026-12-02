@@ -30,6 +30,9 @@ public sealed record RequestLogEntry(
 public static class TrustStore
 {
     private static readonly object Gate = new();
+    // AddLog (worker thread) and SetDecision (UI thread) both persist; without
+    // a separate write gate they race on the same .tmp file and lose decisions.
+    private static readonly object SaveGate = new();
     private static readonly List<TrustEntry> Entries = new();
     private static readonly List<RequestLogEntry> Logs = new();
     private static readonly Dictionary<string, string> AdviceCache = new(StringComparer.OrdinalIgnoreCase);
@@ -193,6 +196,8 @@ public static class TrustStore
 
     private static void Save()
     {
+        lock (SaveGate)
+        {
         try
         {
             List<TrustEntry> entries; List<RequestLogEntry> logs;
@@ -237,13 +242,14 @@ public static class TrustStore
                 w.WriteEndObject();
             }
 
-            var tmp = StorePath + ".tmp";
+            var tmp = StorePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             File.WriteAllBytes(tmp, ms.ToArray());
             File.Move(tmp, StorePath, overwrite: true);
         }
         catch (Exception ex)
         {
             App.DevLog("trust store: save failed — " + ex.Message);
+        }
         }
     }
 

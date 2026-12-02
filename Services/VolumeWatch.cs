@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -48,14 +48,19 @@ public static class VolumeWatch
 
     /// <summary>A disk or volume interface arrived; the drive letter does not
     /// exist yet, so look again in a moment.</summary>
+    private static readonly object VolumeGate = new();
+
     public static void NoteArrival(string? deviceName)
     {
         var now = DateTime.UtcNow;
-        if (_pending || now - _last < Debounce) return;
-
-        _pending = true;
-        _last = now;
-        _fallbackName = deviceName;
+        string? name;
+        lock (VolumeGate)
+        {
+            if (_pending || now - _last < Debounce) return;
+            _pending = true;
+            _last = now;
+            name = deviceName; // per-event, not shared across overlapping arrivals
+        }
 
         _ = Task.Run(async () =>
         {
@@ -63,9 +68,13 @@ public static class VolumeWatch
             {
                 await Task.Delay(MountDelay);
                 var snapshot = Snapshot();
-                var added = snapshot.Where(d => !_seen.Contains(d)).ToList();
-                _seen = snapshot;
-                DevicePopupHost.Post(() => Show(added));
+                List<string> added;
+                lock (VolumeGate)
+                {
+                    added = snapshot.Where(d => !_seen.Contains(d)).ToList();
+                    _seen = snapshot;
+                }
+                DevicePopupHost.Post(() => Show(added, name));
             }
             catch (Exception ex)
             {
@@ -75,7 +84,7 @@ public static class VolumeWatch
             {
                 // Without this, one failed snapshot leaves _pending true and
                 // every later plug-in is silently ignored for the session.
-                _pending = false;
+                lock (VolumeGate) _pending = false;
             }
         });
     }
@@ -84,7 +93,7 @@ public static class VolumeWatch
     /// plug of the same letter diffs to nothing.</summary>
     public static void NoteRemoval()
     {
-        _seen = Snapshot();
+        lock (VolumeGate) _seen = Snapshot();
     }
 
     /// <summary>Support hook: pretends the letter was not there when the watcher
@@ -102,7 +111,7 @@ public static class VolumeWatch
         else App.DevLog($"volume: nothing to forget for '{letter}' (have {string.Join(" ", _seen)})");
     }
 
-    private static void Show(List<string> added)
+    private static void Show(List<string> added, string? deviceName = null)
     {
         if (added.Count == 0)
         {
@@ -115,7 +124,7 @@ public static class VolumeWatch
 
         var letter = added.OrderBy(d => d, StringComparer.OrdinalIgnoreCase).First();
         var kind = DevicePopupKind.PortableDrive;
-        var text = _fallbackName ?? letter;
+        var text = deviceName ?? letter;
 
         try
         {

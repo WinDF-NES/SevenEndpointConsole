@@ -141,21 +141,40 @@ public static class LocalEngineService
 
     /// <summary>Path actually used, or null when neither override nor
     /// embedded engine could be prepared.</summary>
+    private static readonly object ExeGate = new();
+    private static string? _exePath;
+    private static bool _exePathResolved;
+
     public static string? ExePath
     {
         get
         {
-            var env = Environment.GetEnvironmentVariable("SEVENENGINE_PATH");
-            if (!string.IsNullOrWhiteSpace(env) && File.Exists(env)) return env;
-            try
+            lock (ExeGate)
             {
-                EnsureEmbedded();
-                return File.Exists(BundledExe) ? BundledExe : null;
-            }
-            catch (Exception ex)
-            {
-                App.DevLog("engine: extract failed — " + ex.Message);
-                return null;
+                if (_exePathResolved) return _exePath;
+                var env = Environment.GetEnvironmentVariable("SEVENENGINE_PATH");
+                if (!string.IsNullOrWhiteSpace(env) && File.Exists(env))
+                {
+                    _exePath = env;
+                }
+                else
+                {
+                    try
+                    {
+                        // Do not scan every fixed volume on a UI thread: that
+                        // was happening three times per dashboard refresh.
+                        ExtractEmbedded();
+                        _exePath = File.Exists(BundledExe) ? BundledExe : null;
+                        _ = Task.Run(CleanupStagingOrphans);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.DevLog("engine: extract failed — " + ex.Message);
+                        _exePath = null;
+                    }
+                }
+                _exePathResolved = true;
+                return _exePath;
             }
         }
     }
@@ -169,14 +188,15 @@ public static class LocalEngineService
     /// <summary>Releases the embedded engine once. Versioned by file length so
     /// a newer build silently replaces an older extraction on the next launch.
     /// </summary>
-    private static void EnsureEmbedded()
+    private static void ExtractEmbedded()
     {
         Directory.CreateDirectory(EngineDir);
         Directory.CreateDirectory(Path.Combine(EngineDir, "Model"));
         Extract(ExeResource, BundledExe);
         Extract(ModelResource, Path.Combine(EngineDir, "Model", "SevenML.onnx"));
-        CleanupStagingOrphans();
     }
+
+    private static void EnsureEmbedded() => ExtractEmbedded();
 
     /// <summary>Removes staging directories left behind when a scan was cut
     /// short (process killed mid-run, power loss, a hard link that would not
@@ -385,6 +405,7 @@ public static class LocalEngineService
                     }
                     App.DevLog($"engine: batch b{batchIndex} staged {map.Count}/{batch.Count} links in {stageSw.ElapsedMilliseconds} ms");
 
+                    if (ct.IsCancellationRequested) { TryDelete(batchDir); break; }
                     if (map.Count == 0) { TryDelete(batchDir); continue; }
 
                     // Full-disk runs emit one output line per file — 20k+
@@ -392,7 +413,7 @@ public static class LocalEngineService
                     // dispatcher message that starves the UI thread ("not
                     // responding"). Throttle: report at most ~10 Hz, but always
                     // immediately for threats so findings stay live.
-                    var progressSw = Stopwatch.StartNew();
+                    long lastReportTick = Stopwatch.GetTimestamp();
                     void OnLine(string line)
                     {
                         if (ct.IsCancellationRequested) return;
@@ -410,16 +431,17 @@ public static class LocalEngineService
                             var t = Interlocked.Increment(ref threats);
                             lock (findings)
                                 if (findings.Count < opt.MaxFindings) findings.Add(v);
-                            progressSw.Restart();
+                            Interlocked.Exchange(ref lastReportTick, Stopwatch.GetTimestamp());
                             progress?.Report(new EngineScanProgress(c, total, t,
                                 Path.GetFileName(absolute), "scan"));
                         }
                         else
                         {
                             if (v.Error) Interlocked.Increment(ref errors);
-                            if (progressSw.ElapsedMilliseconds >= 100)
+                            if (Stopwatch.GetTimestamp() - Interlocked.Read(ref lastReportTick)
+                                >= Stopwatch.Frequency / 10)
                             {
-                                progressSw.Restart();
+                                Interlocked.Exchange(ref lastReportTick, Stopwatch.GetTimestamp());
                                 progress?.Report(new EngineScanProgress(c, total,
                                     Volatile.Read(ref threats), Path.GetFileName(absolute), "scan"));
                             }

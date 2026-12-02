@@ -1,4 +1,4 @@
-using Microsoft.UI.Xaml;
+﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SevenEndpoint.Console.ViewModels;
 
@@ -14,9 +14,12 @@ public sealed partial class NotificationsPage : Page
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
 
-        _vm.Notifications.CollectionChanged += (s, e) => UpdateEmpty();
+        _vm.Notifications.CollectionChanged += OnCollectionChanged;
+        Unloaded += (_, _) => _vm.Notifications.CollectionChanged -= OnCollectionChanged;
         Loaded += (s, e) => UpdateEmpty();
     }
+
+    private void OnCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateEmpty();
 
     private void UpdateEmpty()
     {

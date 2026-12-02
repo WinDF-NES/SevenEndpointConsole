@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SevenEndpoint.Console.Services;
@@ -16,8 +16,10 @@ public sealed partial class DashboardPage : Page
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
 
-        _vm.RecentNotifications.CollectionChanged += (s, e) => UpdateEmpty();
-        _vm.RecentInterceptions.CollectionChanged += (s, e) => UpdateEmpty();
+        _vm.RecentNotifications.CollectionChanged += OnCollectionChanged;
+        Unloaded += (_, _) => _vm.RecentNotifications.CollectionChanged -= OnCollectionChanged;
+        _vm.RecentInterceptions.CollectionChanged += OnInterceptionChanged;
+        Unloaded += (_, _) => _vm.RecentInterceptions.CollectionChanged -= OnInterceptionChanged;
         Loaded += (s, e) => { UpdateEmpty(); UpdateRegionBar(); RunEntrance(); };
     }
 
@@ -47,6 +49,10 @@ public sealed partial class DashboardPage : Page
         foreach (var fe in Root.Children)
             yield return fe;
     }
+
+    private void OnCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateEmpty();
+
+    private void OnInterceptionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateEmpty();
 
     private void UpdateEmpty()
     {

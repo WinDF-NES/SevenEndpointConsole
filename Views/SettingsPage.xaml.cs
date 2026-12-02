@@ -23,7 +23,7 @@ public sealed partial class SettingsPage : Page
         InitializeComponent();
         _vm = MainWindow.Shell!.Vm;
 
-        _vm.SettingRows.CollectionChanged += (s, e) => BuildSettings();
+        _vm.SettingRows.CollectionChanged += OnSettingRowsChanged;
         Loaded += (s, e) =>
         {
             BuildGeneral();
@@ -44,6 +44,7 @@ public sealed partial class SettingsPage : Page
         {
             AccessControl.ManagementLockChanged -= OnManageLockChanged;
             AppSettings.FlagChanged -= OnStoredFlagChanged;
+            _vm.SettingRows.CollectionChanged -= OnSettingRowsChanged;
             AccessControl.LockManagement();
             // The uptime ticker must not outlive the page (nor the window it
             // dispatches on): the shell re-creates this page on every language
@@ -582,6 +583,8 @@ public sealed partial class SettingsPage : Page
     }
 
     // ===================== settings rows (rebuilt when the payload changes) =====================
+
+    private void OnSettingRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => BuildSettings();
 
     private void BuildSettings()
     {

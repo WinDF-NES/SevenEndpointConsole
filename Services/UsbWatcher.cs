@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -41,6 +41,19 @@ public static class UsbWatcher
     public static event Action<UsbDrive>? Removed;
 
     public static bool Running => _timer is not null;
+
+    /// <summary>Stops the poll timer. Called when the USB float is switched off
+    /// so a closed card does not keep scanning every 1.5 seconds.</summary>
+    public static void Stop()
+    {
+        var timer = _timer;
+        _timer = null;
+        if (timer is null) return;
+        timer.Stop();
+        _ui = null;
+        Known.Clear();
+        App.DevLog("usb: watcher stopped");
+    }
 
     public static void Start()
     {

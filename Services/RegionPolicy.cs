@@ -181,7 +181,7 @@ public static class RegionPolicy
     public static Capability[] DisabledFor(string? regionId)
     {
         if (string.IsNullOrWhiteSpace(regionId)) return Array.Empty<Capability>();
-        return Rules.TryGetValue(regionId, out var caps) ? caps : Array.Empty<Capability>();
+        return Rules.TryGetValue(regionId, out var caps) ? (Capability[])caps.Clone() : Array.Empty<Capability>();
     }
 
     /// <summary>

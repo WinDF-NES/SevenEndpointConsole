@@ -2,7 +2,7 @@
     x:Class="SevenEndpoint.Console.Views.PermissionsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    NavigationCacheMode="Required"
+    NavigationCacheMode="Enabled"
     >
 
     <!-- Permission chain: the permanently-trusted programs the user can

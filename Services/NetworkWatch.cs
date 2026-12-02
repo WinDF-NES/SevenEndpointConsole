@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Enumeration;
 using Windows.Networking.Connectivity;
@@ -37,12 +37,12 @@ public static class NetworkWatch
     private static readonly TimeSpan Debounce = TimeSpan.FromSeconds(3);
 
     private static bool _started;
-    private static bool _wifiUp;
+    private static volatile bool _wifiUp;
     private static string _ssid = string.Empty;
     private static DateTime _lastWifi = DateTime.MinValue;
 
     private static BtWatcher? _bluetooth;
-    private static bool _bluetoothReady;
+    private static volatile bool _bluetoothReady;
     private static long _lastBtRestart;
 
     public static void Start()
@@ -73,6 +73,20 @@ public static class NetworkWatch
         {
             App.DevLog("network: bluetooth watch failed — " + ex.Message);
         }
+    }
+
+    /// <summary>Unsubscribes OS callbacks and stops the Bluetooth watcher.</summary>
+    public static void Stop()
+    {
+        if (!_started) return;
+        _started = false;
+        try { NetworkInformation.NetworkStatusChanged -= OnNetworkStatusChanged; }
+        catch (Exception ex) { App.DevLog("network: unsubscribe failed — " + ex.Message); }
+        var bt = _bluetooth;
+        _bluetooth = null;
+        if (bt is null) return;
+        try { bt.Stop(); } catch (Exception ex) { App.DevLog("network: bt stop failed — " + ex.Message); }
+        bt.Dispose();
     }
 
     // ---------------------------------------------------------------- wifi

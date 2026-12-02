@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
@@ -192,8 +192,12 @@ public sealed class NotificationRow
     {
         Item = item;
         var t = (item.Title ?? "").ToLowerInvariant();
-        Kind = t.Contains("quarantin") ? NotiKind.Quar
-            : t.Contains("block") || t.Contains("threat") || t.Contains("ransom") || t.Contains("intercept") ? NotiKind.Block
+        // Engine titles can be localised; keep the common CJK tokens so a
+        // translated quarantine never degrades into a generic info row.
+        Kind = t.Contains("quarantin") || t.Contains("隔离") || t.Contains("隔離") ? NotiKind.Quar
+            : t.Contains("block") || t.Contains("threat") || t.Contains("ransom") || t.Contains("intercept")
+              || t.Contains("拦截") || t.Contains("攔截") || t.Contains("阻止") || t.Contains("威脅")
+              || t.Contains("威胁") || t.Contains("木马") || t.Contains("病毒") ? NotiKind.Block
             : NotiKind.Info;
     }
 

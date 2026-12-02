@@ -27,7 +27,7 @@
             <!-- CardBackgroundFillColorDefault + CardStrokeColorDefaultBrush. -->
             <SolidColorBrush x:Key="Panel" Color="#B3FFFFFF"/>
             <SolidColorBrush x:Key="PanelSolid" Color="#FFF9F9F9"/>
-            <Color x:Key="ContentDialogBackgroundColor">#99F9F9F9</Color>
+            <SolidColorBrush x:Key="ContentDialogBackground" Color="#99F9F9F9"/>
             <SolidColorBrush x:Key="Border" Color="#0F000000"/>
             <!-- TextFillColorPrimary / Secondary / Tertiary. -->
             <SolidColorBrush x:Key="Text" Color="#E4000000"/>
@@ -137,7 +137,7 @@
             <SolidColorBrush x:Key="SidebarHover" Color="#0FFFFFFF"/>
             <SolidColorBrush x:Key="Panel" Color="#0DFFFFFF"/>
             <SolidColorBrush x:Key="PanelSolid" Color="#FF282828"/>
-            <Color x:Key="ContentDialogBackgroundColor">#B2282828</Color>
+            <SolidColorBrush x:Key="ContentDialogBackground" Color="#B2282828"/>
             <SolidColorBrush x:Key="Border" Color="#19FFFFFF"/>
             <SolidColorBrush x:Key="Text" Color="#FFFFFFFF"/>
             <SolidColorBrush x:Key="Muted" Color="#C5FFFFFF"/>

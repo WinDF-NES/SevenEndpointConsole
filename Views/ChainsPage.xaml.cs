@@ -1,4 +1,4 @@
-using Microsoft.UI.Xaml;
+﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using SevenEndpoint.Console.ViewModels;
@@ -15,9 +15,12 @@ public sealed partial class ChainsPage : Page
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
 
-        _vm.Chains.CollectionChanged += (s, e) => UpdateEmpty();
+        _vm.Chains.CollectionChanged += OnCollectionChanged;
+        Unloaded += (_, _) => _vm.Chains.CollectionChanged -= OnCollectionChanged;
         Loaded += (s, e) => UpdateEmpty();
     }
+
+    private void OnCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateEmpty();
 
     private void UpdateEmpty()
     {

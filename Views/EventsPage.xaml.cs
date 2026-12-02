@@ -1,4 +1,4 @@
-using Microsoft.UI.Xaml;
+﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SevenEndpoint.Console.ViewModels;
 
@@ -20,9 +20,12 @@ public sealed partial class EventsPage : Page
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
 
-        _vm.Events.CollectionChanged += (s, e) => UpdateEmpty();
+        _vm.Events.CollectionChanged += OnCollectionChanged;
+        Unloaded += (_, _) => _vm.Events.CollectionChanged -= OnCollectionChanged;
         Loaded += (s, e) => UpdateEmpty();
     }
+
+    private void OnCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateEmpty();
 
     private void UpdateEmpty()
     {

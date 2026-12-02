@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -133,7 +133,7 @@ public static class UpdateService
         var winner = new TaskCompletionSource<(string Name, List<(string Tag, bool Prerelease)> Releases)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var racers = Sources.Select(source => Task.Run(async () =>
+        var racerTasks = Sources.Select(source => Task.Run(async () =>
         {
             try
             {
@@ -149,13 +149,14 @@ public static class UpdateService
                 // this source lost the race: network error, bad payload or
                 // cancelled after someone else won
             }
-        }));
+        })).ToArray(); // materialise once: deferred Select was enumerated twice
 
-        _ = Task.WhenAll(racers); // every racer catches its own failures
+        // Observe every racer so no unobserved task exception is left behind.
+        _ = Task.WhenAll(racerTasks); // every racer catches its own failures
 
         // Either a winner emerges or every source has failed; the shared
         // token also aborts the whole race at the budget.
-        var done = await Task.WhenAny(winner.Task, Task.WhenAll(racers)).ConfigureAwait(false);
+        var done = await Task.WhenAny(winner.Task, Task.WhenAll(racerTasks)).ConfigureAwait(false);
         if (done != winner.Task || !winner.Task.IsCompletedSuccessfully)
         {
             return (null, null);

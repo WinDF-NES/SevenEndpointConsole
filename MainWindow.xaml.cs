@@ -1230,7 +1230,7 @@ public sealed partial class MainWindow : Window
 
                 ApplyCaptionTheme();
                 Vm.Invalidate();
-                _ = Vm.RefreshAsync();
+                _ = PollAsync(); // single guarded refresh entry point
 
                 if (ContentFrame.Content?.GetType() is { } type)
                 {
@@ -2297,7 +2297,11 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Called by Settings when the whole feature is switched off.</summary>
-    public void CloseUsbFloat() => DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:2198", () => _usbFloat?.Dismiss()));
+    public void CloseUsbFloat() => DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:2198", () =>
+    {
+        Services.UsbWatcher.Stop();
+        _usbFloat?.Dismiss();
+    }));
 
     /// <summary>
     /// Runs a scan the user asked for from Explorer's context menu. It goes

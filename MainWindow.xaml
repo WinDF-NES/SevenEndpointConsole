@@ -58,12 +58,12 @@
                      lives in Settings under "Security tools" — this rail stays
                      a status surface instead of a launchpad. -->
                 <NavigationViewItemHeader x:Name="NavMonitorHeader" Content="{Binding Strings.Nav_GroupMonitor}"/>
-                <NavigationViewItem Content="{Binding Strings.Nav_Dashboard}" Tag="dash">
+                <NavigationViewItem Content="{Binding Strings.Nav_Dashboard}" Tag="dash" AutomationProperties.AutomationId="nav-dash">
                     <NavigationViewItem.Icon>
                         <SymbolIcon Symbol="Home"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="{Binding Strings.Nav_Notifications}" Tag="notis">
+                <NavigationViewItem Content="{Binding Strings.Nav_Notifications}" Tag="notis" AutomationProperties.AutomationId="nav-notis">
                     <NavigationViewItem.Icon>
                         <SymbolIcon Symbol="Message"/>
                     </NavigationViewItem.Icon>
@@ -74,12 +74,12 @@
                      A FontIcon, not a SymbolIcon: the Symbol enum has no
                      pulse, and E9D9 is the rounded square with the waveform
                      in it. -->
-                <NavigationViewItem Content="{Binding Strings.Nav_Events}" Tag="events">
+                <NavigationViewItem Content="{Binding Strings.Nav_Events}" Tag="events" AutomationProperties.AutomationId="nav-events">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE9D9;" FontFamily="Segoe Fluent Icons" FontSize="16"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="{Binding Strings.Nav_Interceptions}" Tag="inter">
+                <NavigationViewItem Content="{Binding Strings.Nav_Interceptions}" Tag="inter" AutomationProperties.AutomationId="nav-inter">
                     <NavigationViewItem.Icon>
                         <SymbolIcon Symbol="BlockContact"/>
                     </NavigationViewItem.Icon>
@@ -90,17 +90,17 @@
                      The archive box, not the bin: the bin belongs to the
                      cleanup page below, and two identical bins in one pane
                      are two questions the user cannot tell apart. -->
-                <NavigationViewItem Content="{Binding Strings.Nav_Quarantine}" Tag="quar">
+                <NavigationViewItem Content="{Binding Strings.Nav_Quarantine}" Tag="quar" AutomationProperties.AutomationId="nav-quar">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE7B8;"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="{Binding Strings.Nav_AttackChains}" Tag="chains">
+                <NavigationViewItem Content="{Binding Strings.Nav_AttackChains}" Tag="chains" AutomationProperties.AutomationId="nav-chains">
                     <NavigationViewItem.Icon>
                         <SymbolIcon Symbol="Link"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="{Binding Strings.Nav_Logs}" Tag="logs">
+                <NavigationViewItem Content="{Binding Strings.Nav_Logs}" Tag="logs" AutomationProperties.AutomationId="nav-logs">
                     <NavigationViewItem.Icon>
                         <SymbolIcon Symbol="Document"/>
                     </NavigationViewItem.Icon>
@@ -112,34 +112,34 @@
                      buried in Settings, and collapse back out of the way. -->
                 <NavigationViewItem x:Name="ToolsGroupItem"
                                     Content="{Binding Strings.Nav_GroupTools}"
-                                    Tag="tools-group"
+                                    Tag="tools-group" AutomationProperties.AutomationId="nav-tools-group"
                                     SelectsOnInvoked="False"
                                     IsExpanded="False">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE15E;" FontFamily="Segoe Fluent Icons"/>
                     </NavigationViewItem.Icon>
                     <NavigationViewItem.MenuItems>
-                        <NavigationViewItem Content="{Binding Strings.Nav_Scan}" Tag="scan">
+                        <NavigationViewItem Content="{Binding Strings.Nav_Scan}" Tag="scan" AutomationProperties.AutomationId="nav-scan">
                             <NavigationViewItem.Icon>
                                 <FontIcon Glyph="&#xE945;" FontFamily="Segoe Fluent Icons"/>
                             </NavigationViewItem.Icon>
                         </NavigationViewItem>
-                        <NavigationViewItem Content="{Binding Strings.Nav_CloudScan}" Tag="cloud">
+                        <NavigationViewItem Content="{Binding Strings.Nav_CloudScan}" Tag="cloud" AutomationProperties.AutomationId="nav-cloud">
                             <NavigationViewItem.Icon>
                                 <FontIcon Glyph="&#xE753;" FontFamily="Segoe Fluent Icons"/>
                             </NavigationViewItem.Icon>
                         </NavigationViewItem>
-                        <NavigationViewItem Content="{Binding Strings.Nav_Perm}" Tag="perm">
+                        <NavigationViewItem Content="{Binding Strings.Nav_Perm}" Tag="perm" AutomationProperties.AutomationId="nav-perm">
                             <NavigationViewItem.Icon>
                                 <FontIcon Glyph="&#xE72E;" FontFamily="Segoe Fluent Icons"/>
                             </NavigationViewItem.Icon>
                         </NavigationViewItem>
-                        <NavigationViewItem Content="{Binding Strings.Nav_Cleanup}" Tag="cleanup">
+                        <NavigationViewItem Content="{Binding Strings.Nav_Cleanup}" Tag="cleanup" AutomationProperties.AutomationId="nav-cleanup">
                             <NavigationViewItem.Icon>
                                 <FontIcon Glyph="&#xE74D;" FontFamily="Segoe Fluent Icons"/>
                             </NavigationViewItem.Icon>
                         </NavigationViewItem>
-                        <NavigationViewItem Content="{Binding Strings.Nav_Boost}" Tag="boost">
+                        <NavigationViewItem Content="{Binding Strings.Nav_Boost}" Tag="boost" AutomationProperties.AutomationId="nav-boost">
                             <NavigationViewItem.Icon>
                                 <FontIcon Glyph="&#xE9F5;" FontFamily="Segoe Fluent Icons"/>
                             </NavigationViewItem.Icon>
@@ -152,12 +152,12 @@
                  Fluent info glyph (E946), not the question-mark Help symbol,
                  which reads as a support link rather than an identity page. -->
             <NavigationView.FooterMenuItems>
-                <NavigationViewItem Content="{Binding Strings.Nav_Settings}" Tag="set">
+                <NavigationViewItem Content="{Binding Strings.Nav_Settings}" Tag="set" AutomationProperties.AutomationId="nav-set">
                     <NavigationViewItem.Icon>
                         <SymbolIcon Symbol="Setting"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="{Binding Strings.Nav_About}" Tag="about">
+                <NavigationViewItem Content="{Binding Strings.Nav_About}" Tag="about" AutomationProperties.AutomationId="nav-about">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE946;"/>
                     </NavigationViewItem.Icon>
@@ -177,7 +177,7 @@
                                Margin="36,24,36,12"/>
                     <!-- Stock page transition: the platform's own entrance /
                          drill-in, instead of a hand-driven composition fade. -->
-                    <Frame x:Name="ContentFrame" Grid.Row="1" Navigated="OnFrameNavigated">
+                    <Frame x:Name="ContentFrame" Grid.Row="1" CacheSize="12" Navigated="OnFrameNavigated">
                         <Frame.ContentTransitions>
                             <TransitionCollection>
                                 <NavigationThemeTransition/>

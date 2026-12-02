@@ -1,4 +1,4 @@
-using Microsoft.UI.Xaml;
+﻿using Microsoft.UI.Xaml;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -93,9 +93,11 @@ public partial class App : Application
         catch (Exception ex)
         {
             Log("watch: wait failed: " + ex.Message);
+            proc.Dispose();
             Exit();
             return;
         }
+        proc.Dispose();
 
         // A normal shutdown sets our event before the process leaves; a
         // killed or crashed one does not. The exit code is the second signal:

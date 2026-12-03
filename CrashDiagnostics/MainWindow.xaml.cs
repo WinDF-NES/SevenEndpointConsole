@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
@@ -314,6 +315,7 @@ public sealed partial class MainWindow : Window
         DetailPath.Text = hasLog ? _logPath : string.Empty;
         OpenLogButton.Content = T("Btn_OpenLog");
         OpenLogButton.Visibility = hasLog ? Visibility.Visible : Visibility.Collapsed;
+        ExportLogButton.Content = T("Btn_ExportLog");
         RestoreButton.Content = T("Btn_Restore");
         RepairButton.Content = T("Btn_Repair");
         RestartButton.Content = T("Btn_Restart");
@@ -390,6 +392,92 @@ public sealed partial class MainWindow : Window
                 UseShellExecute = false,
                 ArgumentList = { _logPath },
             });
+        }
+        catch (Exception ex)
+        {
+            SetStatus("St_Error", ex.Message);
+        }
+    }
+
+    /// <summary>Log files the export bundles, in %LOCALAPPDATA%\SevenEndpoint.
+    /// All four are optional — whatever exists ships, whatever does not is
+    /// skipped without complaint.</summary>
+    private static string[] LogFiles { get; } =
+    {
+        "crash-log.txt",
+        "debug-log.txt",
+        "crash-log.old.txt",
+        "debug-log.old.txt",
+    };
+
+    /// <summary>Exports every log the recovery environment can see — the crash
+    /// log, the debug log and their rotated copies — plus a small diagnostic
+    /// summary, into one zip the user picks a destination for. A support
+    /// request then needs a single attachment instead of a scavenger hunt
+    /// through %LOCALAPPDATA%.</summary>
+    private async void OnExportLogClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileSavePicker
+            {
+                SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.Desktop,
+                SuggestedFileName = $"SevenEndpoint-logs-{DateTime.Now:yyyyMMdd-HHmmss}",
+            };
+            picker.FileTypeChoices.Add("Zip archive", new List<string> { ".zip" });
+            WinRT.Interop.InitializeWithWindow.Initialize(
+                picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+
+            var file = await picker.PickSaveFileAsync();
+            if (file is null) return; // user cancelled
+
+            var collected = LogFiles
+                .Select(name => Path.Combine(SettingsDir, name))
+                .Where(File.Exists)
+                .ToList();
+
+            // A crash log passed on the command line may live anywhere; bundle
+            // it too when it is not one of the standard four.
+            if (File.Exists(_logPath) &&
+                !collected.Contains(_logPath, StringComparer.OrdinalIgnoreCase))
+            {
+                collected.Add(_logPath);
+            }
+
+            if (collected.Count == 0)
+            {
+                SetStatus("St_NoLogs");
+                return;
+            }
+
+            var stream = await file.OpenStreamForWriteAsync();
+            using (stream)
+            using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                foreach (var path in collected)
+                {
+                    zip.CreateEntryFromFile(path, Path.GetFileName(path), System.IO.Compression.CompressionLevel.Optimal);
+                }
+
+                // One human-readable header: version, time, paths, and the
+                // plugin list the recovery window itself shows — the same rows
+                // a support conversation starts from.
+                var entry = zip.CreateEntry("diag-info.txt");
+                using (var writer = new StreamWriter(entry.Open()))
+                {
+                    writer.WriteLine("SevenEndpoint Crash Diagnostics bundle");
+                    writer.WriteLine("Created : " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                    writer.WriteLine("Main exe: " + _mainExe);
+                    writer.WriteLine("Crash log: " + _logPath);
+                    writer.WriteLine("Plugins :");
+                    foreach (var p in SevenEndpoint.Console.Services.PluginStore.Scan())
+                    {
+                        writer.WriteLine($"  - {p.Id}  v{p.Version}  {(p.Enabled ? "enabled" : "disabled")}  ({p.Type})");
+                    }
+                }
+            }
+
+            SetStatus("St_Exported", file.Path);
         }
         catch (Exception ex)
         {

@@ -120,6 +120,13 @@ plugins/
 
 未知键回退到行自身 `value`，不报错。
 
+此外还有三个**通配键**，任何键名都可读：
+
+| 键 | 含义 |
+|---|---|
+| `flag:<key>` | 读取任意行为开关（`AppSettings.Flag`），显示为已启用/已禁用 |
+| `setting:<key>` | 读取修改性插件覆盖表的原始条目（theme/backdrop/accent/…） |
+
 ### 4.3 动作（actions 与 link 行的 `action` 通用）
 
 | `kind` | 行为 |
@@ -129,6 +136,10 @@ plugins/
 | `open-url:<http(s)地址>` | 浏览器打开外部链接 |
 | `set-theme:<Follow\|Light\|Dark>` | 切换主题（立即生效并持久化） |
 | `set-backdrop:<Mica\|MicaAlt\|Acrylic\|None>` | 切换材质（立即生效并持久化） |
+| `set-accent:<#RRGGBB>` | 切换强调色（立即生效并持久化） |
+| `set-language:<语言ID>` | 切换整壳语言（如 `zh-CN`、`en-US`） |
+| `set:<键>=<值>` | 通用设置：`theme` / `backdrop` / `accent` / `language` / `pollRate` / `flag:<key>` |
+| `run:<exe 参数>` | 启动任意进程（`exe [参数]`，ShellExecute 规则）——插件页面可以驱动机器上的任何程序 |
 | `copy:<文字或 bind 键>` | 解析后复制到剪贴板 |
 | `homepage` | 打开插件主页 |
 | `refresh` | 重新渲染本页（刷新绑定数据） |
@@ -138,7 +149,7 @@ plugins/
 
 ## 5. 修改性插件：body/modification.json
 
-`overrides` 下的每个键都是**可逆覆盖层**——启用即生效，禁用即还原，永不写 `settings.json`。
+修改性插件可以**随意修改 SevenEndpoint 的任何内容**：文字、颜色、材质、设置、侧栏、窗口标题、语言，乃至给画刷表里塞新键。`overrides` 下的每个键都是**可逆覆盖层**——启用即生效，禁用即还原，永不写 `settings.json`。
 
 ```json
 {
@@ -150,7 +161,20 @@ plugins/
     "titleSuffix": " · 深空",
     "flags": { "privacy_enabled": "true" },
     "hidePages": ["cloud", "tool-uninstall", "tool-autorun"],
-    "strings": { "Dash_Protection": "防护状态（青少年模式）" }
+    "strings": { "Dash_Protection": "防护状态（青少年模式）" },
+    "settings": {
+      "windowTitle": "SevenEndpoint 深空控制台",
+      "language": "zh-CN",
+      "theme": "Dark",
+      "flag:quiet_start": "true"
+    },
+    "resources": {
+      "Accent": "#3D6EFF",
+      "Panel": "#CC1B1E27",
+      "Bg": "#00000000",
+      "Muted": "#9EFFFFFF",
+      "MyCustomBrush": "#FF112233"
+    }
   }
 }
 ```
@@ -163,8 +187,10 @@ plugins/
 | `pollRate` | `Fast` / `Normal` / `Eco` | 引擎轮询间隔 |
 | `titleSuffix` | 任意文字 | 追加到页面标题与任务栏标题 |
 | `flags.<key>` | `"true"` / `"false"` | 强制覆盖任意行为开关（如 `privacy_enabled`） |
-| `hidePages` | tag 数组 | 折叠侧边栏入口（`dash/about/store/plugins/dev` 受保护不可藏） |
+| `hidePages` | tag 数组 | 折叠侧边栏任意入口，**包括商店与管理页**——恢复环境（独立进程）永远能停用插件，所以藏掉卸载入口也藏不坏宿主 |
 | `strings.<词条>` | 任意文字 | 覆盖宿主本地化词条（如 `Dash_Protection`、`Nav_*`） |
+| `settings.<键>` | 任意值 | **自由设置覆盖表**：键原样进入插件覆盖层，宿主按需消费（`windowTitle` 改窗口标题、`language` 切语言（需为已注册语言 ID）、`theme`/`backdrop`/`accent`/`pollRate` 同上、`flag:<key>` 写行为开关……以后新增的旋钮自动可被覆盖，无需改协议） |
+| `resources.<键>` | `#RGB` / `#RRGGBB` / `#AARRGGBB` | **任意画刷覆盖**：改写 Theme.xaml 调色板里的任何键（`Bg` `Panel` `Text` `Muted` `Border` `Accent` `Sidebar`…），不存在的键会作为新画刷注册；整壳实时重绘，禁用即逐键还原 |
 
 多个修改性插件同时启用时后装者覆盖先装者；同类键冲突不做仲裁，请在自己的插件里写清说明。
 

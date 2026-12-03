@@ -89,6 +89,7 @@ public static class PluginRuntime
 
         var settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var strings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var resources = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var p in Enabled)
         {
             if (p.Kind != PluginKind.Modification) continue;
@@ -105,6 +106,36 @@ public static class PluginRuntime
                         foreach (var s in prop.Value.EnumerateObject())
                             if (s.Value.ValueKind == JsonValueKind.String) strings[s.Name] = s.Value.GetString() ?? "";
                     }
+                    else if (prop.NameEquals("resources"))
+                    {
+                        // Arbitrary ThemeResource colour overrides. Any key the
+                        // Theme.xaml palette owns (Bg, Panel, Text, Muted,
+                        // Border, Accent, Sidebar…) plus brand-new names — a
+                        // plugin may repaint the entire shell, not just its
+                        // own page. Reversible: PluginResources keeps the
+                        // originals and restores them when the plugin goes.
+                        foreach (var r in prop.Value.EnumerateObject())
+                            if (r.Value.ValueKind == JsonValueKind.String) resources[r.Name] = r.Value.GetString() ?? "";
+                    }
+                    else if (prop.NameEquals("settings"))
+                    {
+                        // Free-form settings overlay: every entry lands in the
+                        // plugin-override table verbatim, so a plugin may bend
+                        // any AppSettings knob (theme, backdrop, accent,
+                        // pollRate, titleSuffix, windowTitle, flag:<key>…)
+                        // without the host enumerating keys for it.
+                        foreach (var s in prop.Value.EnumerateObject())
+                        {
+                            settings[s.Name] = s.Value.ValueKind switch
+                            {
+                                JsonValueKind.String => s.Value.GetString() ?? "",
+                                JsonValueKind.True => "true",
+                                JsonValueKind.False => "false",
+                                JsonValueKind.Number => s.Value.GetRawText(),
+                                _ => "",
+                            };
+                        }
+                    }
                     else if (prop.NameEquals("flags"))
                     {
                         // Boolean behaviour overlays: each entry forces
@@ -118,8 +149,11 @@ public static class PluginRuntime
                     else if (prop.NameEquals("hidePages"))
                     {
                         // Rail rows to collapse while the plugin is enabled.
-                        // MainWindow filters protected tags, so the manager and
-                        // the store stay reachable no matter what a plugin lists.
+                        // Nothing is filtered: a plugin may hide any row it
+                        // likes, including the store and the manager. The
+                        // recovery environment still lists every plugin with
+                        // enable/disable/delete, so a plugin that hides its
+                        // own uninstaller has not escaped the host.
                         if (prop.Value.ValueKind == JsonValueKind.Array)
                         {
                             var tags = prop.Value.EnumerateArray()
@@ -142,8 +176,21 @@ public static class PluginRuntime
 
         AppSettings.ApplyPluginOverrides(settings);
         Localization.SetOverlay(strings);
+        // Brush overlay: NOT applied here. At App-ctor time the XAML resource
+        // tree is only half-armed (FindPaletteOwner would cache a null owner
+        // and every later lookup would miss), so the merged map is parked in
+        // <see cref="PendingResources"/> and MainWindow stamps it onto the
+        // palette once the window is live — and re-stamps on every overlay
+        // refresh, which is also what reverts it when a plugin is disabled.
+        PendingResources = new Dictionary<string, string>(resources, StringComparer.Ordinal);
         if (invalidateRules) WebGuardRules.InvalidatePluginRules();
     }
+
+    /// <summary>Merged ThemeResource colour overlay of every enabled
+    /// modification plugin ("resources" blocks). Empty when none. Consumed by
+    /// <see cref="MainWindow"/> — see <see cref="Services.PluginResources"/>.</summary>
+    public static IReadOnlyDictionary<string, string> PendingResources { get; private set; }
+        = new Dictionary<string, string>();
 
     /// <summary>Loads a feature plugin's declarative page.</summary>
     public static PluginPageModel? PageModel(string? id)

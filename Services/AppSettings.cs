@@ -47,6 +47,14 @@ public static class AppSettings
     public const string DefaultAccent = AccentPalette.Default;
 
     public static string LanguageId { get; private set; } = Localization.DefaultId;  // en-US
+
+    /// <summary>The window caption a modification plugin may rename
+    /// ("settings": { "windowTitle": "…" }). Empty override = the product
+    /// name. Reversible: lives only in the plugin-override table.</summary>
+    public static string WindowTitle =>
+        PluginOverride("windowTitle") is { Length: > 0 } title
+            ? title
+            : "SevenEndpoint Security Console";
     // The getter applies a reversible modification-plugin override on top
     // ("theme": "Follow"|"Light"|"Dark"). Save() writes the backing field, so
     // a plugin can never contaminate settings.json — disabling the plugin
@@ -761,6 +769,16 @@ public static class AppSettings
         LanguageId = id;
         Save();
     }
+
+    /// <summary>The effective UI language: a modification plugin's
+    /// "settings": { "language": "…" } outranks the user's stored choice while
+    /// it is enabled. Only ids Localization actually registers resolve — an
+    /// unknown one falls through to the stored value instead of blanking the
+    /// shell.</summary>
+    public static string EffectiveLanguageId =>
+        PluginOverride("language") is { Length: > 0 } id && Localization.IsKnownLanguage(id)
+            ? id
+            : LanguageId;
 
     public static void SetTheme(ThemeMode mode)
     {

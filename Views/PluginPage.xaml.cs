@@ -227,7 +227,20 @@ public sealed partial class PluginPage : Page
             case "backdrop": return AppSettings.Backdrop.ToString();
             case "accent": return "#" + AppSettings.Accent.TrimStart('#').ToUpperInvariant();
             case "language": return AppSettings.LanguageId;
-            default: return null;
+            default:
+                // Generic surfaces a plugin may read:
+                //   "flag:<key>"    -> AppSettings.Flag(key) as 已启用/已禁用
+                //   "setting:<key>" -> the raw plugin-override table entry
+                if (key.StartsWith("flag:", StringComparison.OrdinalIgnoreCase))
+                {
+                    var flag = key["flag:".Length..].Trim();
+                    return AppSettings.Flag(flag, false) ? T("Plug_StatusOn") : T("Plug_StatusOff");
+                }
+                if (key.StartsWith("setting:", StringComparison.OrdinalIgnoreCase))
+                {
+                    return AppSettings.PluginOverride(key["setting:".Length..].Trim()) ?? "";
+                }
+                return null;
         }
     }
 
@@ -313,6 +326,77 @@ public sealed partial class PluginPage : Page
             return;
         }
 
+        // "run:<command>" starts an arbitrary process. This is the full-power
+        // lever: a plugin page can drive anything on the machine — open an
+        // app, run a script, call a tool. The command is "exe [args]" with a
+        // single space separating the two; shell execution rules apply.
+        if (kind.StartsWith("run:", StringComparison.OrdinalIgnoreCase))
+        {
+            var command = kind["run:".Length..].Trim();
+            if (command.Length > 0)
+            {
+                try
+                {
+                    var space = command.IndexOf(' ');
+                    var file = space > 0 ? command[..space] : command;
+                    var arguments = space > 0 ? command[(space + 1)..] : "";
+                    System.Diagnostics.Process.Start(
+                        new System.Diagnostics.ProcessStartInfo(file, arguments)
+                        {
+                            UseShellExecute = true,
+                        });
+                    status.Text = T("Plug_Applied") + ": " + file;
+                }
+                catch (Exception) { status.Text = T("Plug_InstallFail"); }
+            }
+            return;
+        }
+
+        // "set-accent:<#RRGGBB>" — one-click accent from a plugin page, through
+        // the same Set* path the accent picker uses (persists, repaints live).
+        if (kind.StartsWith("set-accent:", StringComparison.OrdinalIgnoreCase))
+        {
+            var raw = kind["set-accent:".Length..].Trim();
+            try
+            {
+                AppSettings.SetAccent(raw);
+                AccentPalette.Apply(AppSettings.Accent);
+                status.Text = T("Plug_Applied") + ": " + AppSettings.Accent;
+            }
+            catch (Exception) { status.Text = T("Plug_InstallFail"); }
+            return;
+        }
+
+        // "set-language:<id>" — switch the whole shell language.
+        if (kind.StartsWith("set-language:", StringComparison.OrdinalIgnoreCase))
+        {
+            var id = kind["set-language:".Length..].Trim();
+            if (Localization.IsKnownLanguage(id))
+            {
+                AppSettings.SetLanguage(id);
+                Localization.SetLanguage(id);
+                status.Text = T("Plug_Applied") + ": " + id;
+            }
+            else
+            {
+                status.Text = T("Plug_InstallFail");
+            }
+            return;
+        }
+
+        // "set:<key>=<value>" — one generic setter for any knob the host knows
+        // how to apply. Unknown keys land in the flag table as booleans.
+        if (kind.StartsWith("set:", StringComparison.OrdinalIgnoreCase))
+        {
+            var body = kind["set:".Length..];
+            var eq = body.IndexOf('=');
+            if (eq > 0)
+            {
+                ApplySetting(body[..eq].Trim(), body[(eq + 1)..].Trim(), status);
+            }
+            return;
+        }
+
         switch (kind)
         {
             case "homepage":
@@ -347,6 +431,75 @@ public sealed partial class PluginPage : Page
                 catch (Exception) { status.Text = T("Plug_InstallFail"); }
                 break;
         }
+    }
+
+    /// <summary>The shared routing behind "set:<key>=<value>". Every branch
+    /// goes through the same Set* path the Settings page uses, so choices
+    /// persist and repaint live; "flag:<key>" writes the boolean flag table.
+    /// An unknown non-flag key is refused rather than silently dropped.</summary>
+    private void ApplySetting(string key, string value, TextBlock status)
+    {
+        if (key.Length == 0) return;
+        try
+        {
+            switch (key.ToLowerInvariant())
+            {
+                case "theme":
+                    if (Enum.TryParse<ThemeMode>(value, true, out var mode))
+                    {
+                        AppSettings.SetTheme(mode);
+                        MainWindow.Shell?.ApplyThemeMode(AppSettings.Theme);
+                        status.Text = T("Plug_Applied") + ": " + mode;
+                    }
+                    break;
+
+                case "backdrop":
+                    if (Enum.TryParse<BackdropKind>(value, true, out var kindValue))
+                    {
+                        AppSettings.SetBackdrop(kindValue);
+                        MainWindow.Shell?.ApplyBackdrop(AppSettings.Backdrop);
+                        status.Text = T("Plug_Applied") + ": " + kindValue;
+                    }
+                    break;
+
+                case "accent":
+                    AppSettings.SetAccent(value);
+                    AccentPalette.Apply(AppSettings.Accent);
+                    status.Text = T("Plug_Applied") + ": " + AppSettings.Accent;
+                    break;
+
+                case "language":
+                    if (Localization.IsKnownLanguage(value))
+                    {
+                        AppSettings.SetLanguage(value);
+                        Localization.SetLanguage(value);
+                        status.Text = T("Plug_Applied") + ": " + value;
+                    }
+                    break;
+
+                case "pollrate":
+                    if (Enum.TryParse<PollRate>(value, true, out var rate))
+                    {
+                        AppSettings.SetPoll(rate);
+                        MainWindow.Shell?.ApplyPollInterval();
+                        status.Text = T("Plug_Applied") + ": " + rate;
+                    }
+                    break;
+
+                default:
+                    if (key.StartsWith("flag:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        key = key["flag:".Length..].Trim();
+                    }
+                    if (bool.TryParse(value, out var flagValue))
+                    {
+                        AppSettings.SetFlag(key, flagValue);
+                        status.Text = T("Plug_Applied") + ": " + key + "=" + flagValue;
+                    }
+                    break;
+            }
+        }
+        catch (Exception) { status.Text = T("Plug_InstallFail"); }
     }
 
     private static string Csv(string value)

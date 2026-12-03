@@ -117,6 +117,9 @@ public static class CrashLoc
         ["St_NoExe"] = "Could not locate the main app executable.",
         ["St_NoLog"] = "No crash log was found on disk.",
         ["St_Error"] = "Action failed:",
+        ["Btn_ExportLog"] = "Export logs",
+        ["St_Exported"] = "Logs exported:",
+        ["St_NoLogs"] = "No logs were found on disk.",
     };
 
     private static readonly Dictionary<string, string> EnGB = new(EnUS);
@@ -160,6 +163,9 @@ public static class CrashLoc
         ["St_NoExe"] = "无法找到主程序可执行文件。",
         ["St_NoLog"] = "磁盘上未找到崩溃日志。",
         ["St_Error"] = "操作失败：",
+        ["Btn_ExportLog"] = "导出日志",
+        ["St_Exported"] = "日志已导出：",
+        ["St_NoLogs"] = "磁盘上没有可导出的日志。",
     };
 
     // ============================ zh-TW ============================
@@ -201,6 +207,9 @@ public static class CrashLoc
         ["St_NoExe"] = "找不到主程式可執行檔。",
         ["St_NoLog"] = "磁碟上找不到崩潰記錄檔。",
         ["St_Error"] = "操作失敗：",
+        ["Btn_ExportLog"] = "匯出記錄檔",
+        ["St_Exported"] = "記錄檔已匯出：",
+        ["St_NoLogs"] = "磁碟上沒有可匯出的記錄檔。",
     };
 
     // ============================ ja-JP ============================
@@ -240,6 +249,9 @@ public static class CrashLoc
         ["St_Restart"] = "アプリを再起動しています…",
         ["St_NoExe"] = "メイン アプリの実行ファイルが見つかりません。",
         ["St_Error"] = "操作に失敗しました：",
+        ["Btn_ExportLog"] = "ログをエクスポート",
+        ["St_Exported"] = "ログをエクスポートしました：",
+        ["St_NoLogs"] = "エクスポートできるログがありません。",
         ["Btn_OpenLog"] = "ログを開く",
         ["St_NoLog"] = "ディスクにクラッシュ ログが見つかりません。",
     };
@@ -281,6 +293,9 @@ public static class CrashLoc
         ["St_Restart"] = "Перезапуск приложения…",
         ["St_NoExe"] = "Не удалось найти исполняемый файл приложения.",
         ["St_Error"] = "Действие не удалось:",
+        ["Btn_ExportLog"] = "Экспортировать журналы",
+        ["St_Exported"] = "Журналы экспортированы:",
+        ["St_NoLogs"] = "На диске нет журналов для экспорта.",
         ["Btn_OpenLog"] = "Открыть журнал",
         ["St_NoLog"] = "На диске не найден журнал сбоев.",
     };
@@ -322,6 +337,9 @@ public static class CrashLoc
         ["St_Restart"] = "Reiniciando la aplicación…",
         ["St_NoExe"] = "No se encontró el ejecutable de la aplicación principal.",
         ["St_Error"] = "La acción falló:",
+        ["Btn_ExportLog"] = "Exportar registros",
+        ["St_Exported"] = "Registros exportados:",
+        ["St_NoLogs"] = "No hay registros que exportar en el disco.",
         ["Btn_OpenLog"] = "Abrir registro",
         ["St_NoLog"] = "No se encontró ningún registro de errores en el disco.",
     };
@@ -363,6 +381,9 @@ public static class CrashLoc
         ["St_Restart"] = "앱을 다시 시작하는 중…",
         ["St_NoExe"] = "기본 앱 실행 파일을 찾을 수 없습니다.",
         ["St_Error"] = "작업 실패:",
+        ["Btn_ExportLog"] = "로그 내보내기",
+        ["St_Exported"] = "로그를 내보냈습니다:",
+        ["St_NoLogs"] = "디스크에 내보낼 로그가 없습니다.",
         ["Btn_OpenLog"] = "로그 열기",
         ["St_NoLog"] = "디스크에서 충돌 로그를 찾을 수 없습니다.",
     };
@@ -404,6 +425,9 @@ public static class CrashLoc
         ["St_Restart"] = "Redémarrage de l'application…",
         ["St_NoExe"] = "Impossible de localiser l'exécutable de l'application principale.",
         ["St_Error"] = "Échec de l'action :",
+        ["Btn_ExportLog"] = "Exporter les journaux",
+        ["St_Exported"] = "Journaux exportés :",
+        ["St_NoLogs"] = "Aucun journal à exporter sur le disque.",
         ["Btn_OpenLog"] = "Ouvrir le journal",
         ["St_NoLog"] = "Aucun journal d'incident trouvé sur le disque.",
     };
@@ -445,6 +469,9 @@ public static class CrashLoc
         ["St_Restart"] = "Die App wird neu gestartet…",
         ["St_NoExe"] = "Die Programmdatei der Haupt-App wurde nicht gefunden.",
         ["St_Error"] = "Aktion fehlgeschlagen:",
+        ["Btn_ExportLog"] = "Protokolle exportieren",
+        ["St_Exported"] = "Protokolle exportiert:",
+        ["St_NoLogs"] = "Keine Protokolle zum Exportieren gefunden.",
         ["Btn_OpenLog"] = "Protokoll öffnen",
         ["St_NoLog"] = "Auf der Festplatte wurde kein Absturzprotokoll gefunden.",
     };
@@ -486,6 +513,9 @@ public static class CrashLoc
         ["St_Restart"] = "Riavvio dell'applicazione…",
         ["St_NoExe"] = "Impossibile trovare il file eseguibile dell'app principale.",
         ["St_Error"] = "Azione non riuscita:",
+        ["Btn_ExportLog"] = "Esporta registri",
+        ["St_Exported"] = "Registri esportati:",
+        ["St_NoLogs"] = "Nessun registro da esportare sul disco.",
         ["Btn_OpenLog"] = "Apri registro",
         ["St_NoLog"] = "Nessun registro degli errori trovato sul disco.",
     };
@@ -527,6 +557,9 @@ public static class CrashLoc
         ["St_Restart"] = "Reiniciando o aplicativo…",
         ["St_NoExe"] = "Não foi possível localizar o executável do aplicativo principal.",
         ["St_Error"] = "Falha na ação:",
+        ["Btn_ExportLog"] = "Exportar logs",
+        ["St_Exported"] = "Logs exportados:",
+        ["St_NoLogs"] = "Nenhum log para exportar no disco.",
         ["Btn_OpenLog"] = "Abrir log",
         ["St_NoLog"] = "Nenhum log de falha encontrado no disco.",
     };
@@ -568,6 +601,9 @@ public static class CrashLoc
         ["St_Restart"] = "Đang khởi động lại ứng dụng…",
         ["St_NoExe"] = "Không tìm thấy tệp thực thi của ứng dụng chính.",
         ["St_Error"] = "Thao tác thất bại:",
+        ["Btn_ExportLog"] = "Xuất nhật ký",
+        ["St_Exported"] = "Đã xuất nhật ký:",
+        ["St_NoLogs"] = "Không có nhật ký để xuất trên đĩa.",
         ["Btn_OpenLog"] = "Mở nhật ký",
         ["St_NoLog"] = "Không tìm thấy nhật ký lỗi trên đĩa.",
     };
@@ -609,6 +645,9 @@ public static class CrashLoc
         ["St_Restart"] = "กำลังรีสตาร์ทแอป…",
         ["St_NoExe"] = "ไม่พบไฟล์เรียกทำงานของแอปหลัก",
         ["St_Error"] = "การดำเนินการล้มเหลว:",
+        ["Btn_ExportLog"] = "ส่งออกบันทึก",
+        ["St_Exported"] = "ส่งออกบันทึกแล้ว:",
+        ["St_NoLogs"] = "ไม่พบบันทึกที่จะส่งออกบนดิสก์",
         ["Btn_OpenLog"] = "เปิดบันทึก",
         ["St_NoLog"] = "ไม่พบบันทึกข้อขัดข้องบนดิสก์",
     };
@@ -650,6 +689,9 @@ public static class CrashLoc
         ["St_Restart"] = "Memulai ulang aplikasi…",
         ["St_NoExe"] = "Tidak dapat menemukan berkas eksekusi aplikasi utama.",
         ["St_Error"] = "Tindakan gagal:",
+        ["Btn_ExportLog"] = "Ekspor log",
+        ["St_Exported"] = "Log diekspor:",
+        ["St_NoLogs"] = "Tidak ada log untuk diekspor di disk.",
         ["Btn_OpenLog"] = "Buka log",
         ["St_NoLog"] = "Tidak ada log kerusakan yang ditemukan di disk.",
     };
@@ -691,6 +733,9 @@ public static class CrashLoc
         ["St_Restart"] = "Ponowne uruchamianie aplikacji…",
         ["St_NoExe"] = "Nie można odnaleźć pliku wykonywalnego głównej aplikacji.",
         ["St_Error"] = "Akcja nie powiodła się:",
+        ["Btn_ExportLog"] = "Eksportuj dzienniki",
+        ["St_Exported"] = "Dzienniki wyeksportowano:",
+        ["St_NoLogs"] = "Brak dzienników do wyeksportowania na dysku.",
         ["Btn_OpenLog"] = "Otwórz dziennik",
         ["St_NoLog"] = "Na dysku nie znaleziono dziennika awarii.",
     };
@@ -732,6 +777,9 @@ public static class CrashLoc
         ["St_Restart"] = "Uygulama yeniden başlatılıyor…",
         ["St_NoExe"] = "Ana uygulamanın yürütülebilir dosyası bulunamadı.",
         ["St_Error"] = "İşlem başarısız oldu:",
+        ["Btn_ExportLog"] = "Günlükleri dışa aktar",
+        ["St_Exported"] = "Günlükler dışa aktarıldı:",
+        ["St_NoLogs"] = "Diskte dışa aktarılacak günlük bulunamadı.",
         ["Btn_OpenLog"] = "Günlüğü aç",
         ["St_NoLog"] = "Diskte kilit günlüğü bulunamadı.",
     };
@@ -773,6 +821,9 @@ public static class CrashLoc
         ["St_Restart"] = "جارٍ إعادة تشغيل التطبيق…",
         ["St_NoExe"] = "تعذر العثور على الملف القابل للتنفيذ للتطبيق الرئيسي.",
         ["St_Error"] = "فشل الإجراء:",
+        ["Btn_ExportLog"] = "تصدير السجلات",
+        ["St_Exported"] = "تم تصدير السجلات:",
+        ["St_NoLogs"] = "لا توجد سجلات للتصدير على القرص.",
         ["Btn_OpenLog"] = "فتح السجل",
         ["St_NoLog"] = "لم يتم العثور على سجل أعطال على القرص.",
     };

@@ -27,7 +27,8 @@
             <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
                         IsHitTestVisible="False">
                 <Image Source="/Assets/SevenEndpoint.png" Width="16" Height="16"/>
-                <TextBlock Text="SevenEndpoint Security Console"
+                <TextBlock x:Name="AppTitleText"
+                           Text="SevenEndpoint Security Console"
                            Style="{StaticResource CaptionTextBlockStyle}"
                            Foreground="{ThemeResource Muted}"
                            VerticalAlignment="Center"/>

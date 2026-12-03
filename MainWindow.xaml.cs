@@ -236,10 +236,12 @@ public sealed partial class MainWindow : Window
         // page and nav bindings ({Binding Strings.*}) resolve.
         RootGrid.DataContext = Vm;
 
-        Title = "SevenEndpoint Security Console";
-        // A modification plugin's titleSuffix lands in the taskbar caption too;
-        // applied at construction, refreshed with the rest of the overlays.
-        Title += AppSettings.TitleSuffix;
+        // A modification plugin may rename the window (windowTitle) and append
+        // a suffix (titleSuffix); both land in the taskbar caption and the
+        // extended title bar. Applied at construction, refreshed with the rest
+        // of the overlays.
+        Title = AppSettings.WindowTitle + AppSettings.TitleSuffix;
+        AppTitleText.Text = Title;
         ExtendsContentIntoTitleBar = true;
         // The Window-level property is only a WinUI-side flag; the actual window
         // chrome is owned by AppWindow. Keep both in sync.
@@ -1452,8 +1454,16 @@ public sealed partial class MainWindow : Window
     /// <summary>Expands any group that contains the given row, so a selection
     /// made from outside the rail (dashboard button, tray, --goto:) reveals
     /// its pill rather than leaving it under a collapsed chevron.</summary>
+    /// <remarks>Runs only when the pane is OPEN. WinUI answers an
+    /// <c>IsExpanded = true</c> on a collapsed (compact) pane by popping the
+    /// group's child flyout over the content — the "menu opens by itself when
+    /// I navigate to the plugin store / manager" bug. With the pane closed the
+    /// expansion carries no visible benefit anyway, so it is simply skipped;
+    /// <see cref="OnPaneOpened"/> re-runs it the moment the user opens the
+    /// pane again.</remarks>
     private void ExpandAncestors(NavigationViewItem target)
     {
+        if (!NavView.IsPaneOpen) return;
         foreach (var item in NavView.MenuItems)
         {
             if (item is not NavigationViewItem group) continue;
@@ -1618,8 +1628,8 @@ public sealed partial class MainWindow : Window
     /// <summary>Applies a plugin overlay without rebuilding the current page.
     /// ReloadChrome would construct a fresh store/manager instance and throw
     /// away the install result the user is looking at; this refreshes only the
-    /// things an overlay can affect: accent, theme, backdrop, page title,
-    /// plugin rail rows and page hiding.</summary>
+    /// things an overlay can affect: accent, theme, backdrop, window title,
+    /// language, page title, plugin rail rows and page hiding.</summary>
     public void ApplyPluginOverlays()
     {
         if (!AppSettings.AccentRainbow) AccentPalette.Apply(AppSettings.Accent);
@@ -1639,28 +1649,57 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception) { /* backdrop pipeline busy: next launch applies it */ }
 
+        // Language override: a plugin's "settings": { "language": "en-US" }
+        // bends the shell language without touching settings.json. The setter
+        // fires Localization.Changed, so every bound string re-translates.
+        // On plugin disable the effective id falls back to the user's stored
+        // one and this call re-applies it.
+        try { Localization.SetLanguage(AppSettings.EffectiveLanguageId); }
+        catch (Exception) { /* unknown id: keep the current language */ }
+
+        // windowTitle override: re-stamp the caption each refresh so enabling
+        // or disabling a plugin renames (and un-renames) the window live. The
+        // extended title bar text is stamped too — it is the caption the user
+        // actually sees; Window.Title only feeds the taskbar and Alt-Tab.
+        Title = AppSettings.WindowTitle + AppSettings.TitleSuffix;
+        if (AppTitleText is not null)
+        {
+            AppTitleText.Text = AppSettings.WindowTitle + AppSettings.TitleSuffix;
+        }
+
+        // Theme-resource colour overlay: re-stamped on every refresh, which is
+        // also the revert path when a plugin is disabled or deleted.
+        ApplyPluginResources();
+
         UpdatePageTitle();
         RefreshPluginNav();
         ApplyPageHiding();
+        ApplyPluginResources();
     }
 
-    /// <summary>Tags a modification plugin may never hide: the dashboard home,
-    /// the About escape hatch, the plugin manager and the store — a bad plugin
-    /// must always be uninstallable from inside the shell. The recovery
-    /// environment is a separate process and is out of reach by construction.</summary>
-    private static readonly System.Collections.Generic.HashSet<string> UnhideableTags = new()
-    { "dash", "about", "store", "plugins", "dev" };
+    /// <summary>Stamps the modification plugins' theme-resource overlay onto
+    /// the palette. Runs once the window is live (the App constructor must
+    /// never touch the resource tree — see PluginRuntime.PendingResources)
+    /// and again on every overlay refresh, which is what reverts the colours
+    /// when a plugin is disabled or deleted.</summary>
+    private void ApplyPluginResources()
+    {
+        try { Services.PluginResources.Apply(PluginRuntime.PendingResources); }
+        catch (Exception) { /* cosmetic — never block the shell */ }
+    }
 
     /// <summary>Collapses rail rows listed by an enabled modification plugin's
     /// "hidePages" overlay and restores everything else. Called on startup and
-    /// with every overlay refresh.</summary>
+    /// with every overlay refresh. Nothing is protected any more — a plugin may
+    /// hide any row, including the store and the manager; the recovery
+    /// environment (a separate process that never reads these overlays) is the
+    /// guaranteed way back, so hiding cannot brick the host.</summary>
     public void ApplyPageHiding()
     {
         var hidden = AppSettings.HiddenPages;
         foreach (var item in NavItems())
         {
             if (item is not NavigationViewItem nav || nav.Tag is not string tag) continue;
-            if (UnhideableTags.Contains(tag)) { nav.Visibility = Visibility.Visible; continue; }
             nav.Visibility = hidden.Contains(tag) ? Visibility.Collapsed : Visibility.Visible;
         }
     }
@@ -2277,6 +2316,14 @@ public sealed partial class MainWindow : Window
     private void OnPaneOpened(NavigationView sender, object args)
     {
         if (!_restoringPane) AppSettings.SetNavCollapsed(false);
+
+        // The compact pane skips group expansion (see ExpandAncestors), so a
+        // row selected while the pane was closed is still sitting under a
+        // collapsed chevron. Now that the pane is open, reveal it.
+        if (NavView.SelectedItem is NavigationViewItem selected)
+        {
+            ExpandAncestors(selected);
+        }
     }
 
     private void OnPaneClosed(NavigationView sender, object args)

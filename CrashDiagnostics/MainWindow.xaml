@@ -85,10 +85,15 @@
                                    Margin="0,2,0,0"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     </StackPanel>
-                    <HyperlinkButton x:Name="OpenLogButton" Grid.Column="1"
-                                     Margin="12,0,0,0" VerticalAlignment="Center"
-                                     Click="OnOpenLogClick"
-                                     AutomationProperties.Name="diag-open-log"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                Margin="12,0,0,0" VerticalAlignment="Center">
+                        <HyperlinkButton x:Name="OpenLogButton"
+                                         Click="OnOpenLogClick"
+                                         AutomationProperties.Name="diag-open-log"/>
+                        <HyperlinkButton x:Name="ExportLogButton"
+                                         Click="OnExportLogClick"
+                                         AutomationProperties.Name="diag-export-log"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 

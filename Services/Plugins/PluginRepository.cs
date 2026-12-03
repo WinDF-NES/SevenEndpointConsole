@@ -108,6 +108,105 @@ public static class PluginRepository
     public const string IndexUrl = "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/index.json";
     public const string DefaultRaw = "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/";
 
+    // ============ GitHub mirror failover ============
+
+    /// <summary>Mirror candidates, tried in order when the direct
+    /// raw.githubusercontent.com connection fails or stalls. Each entry is a
+    /// prefix template: the full raw URL is appended after the host. All
+    /// entries are verified against the real .NET 8 HttpClient — curl-only
+    /// mirrors (ghfast.top rejects non-browser TLS fingerprints, ghproxy.link
+    /// answers redirects with garbage bodies) are deliberately absent.</summary>
+    private static readonly string[] MirrorPrefixes =
+    {
+        "https://gh-proxy.com/",
+        "https://ghproxy.net/",
+    };
+
+    /// <summary>The mirror that answered most recently, persisted next to the
+    /// plugin cache so the next launch skips the dead-host roulette.</summary>
+    private static string? _preferredMirror;
+
+    /// <summary>Host name of the mirror that produced the current index, or
+    /// "" when the direct connection worked. The store status line reads it.</summary>
+    public static string LastMirrorHost { get; private set; } = "";
+
+    private static string MirrorStateFile => Path.Combine(CacheDir, "mirror.txt");
+
+    private static void RememberMirror(string? prefix)
+    {
+        LastMirrorHost = string.IsNullOrEmpty(prefix) ? "" : HostOf(prefix);
+        _preferredMirror = string.IsNullOrEmpty(prefix) ? null : prefix;
+        try
+        {
+            Directory.CreateDirectory(CacheDir);
+            if (prefix is null) File.Delete(MirrorStateFile);
+            else File.WriteAllText(MirrorStateFile, prefix);
+        }
+        catch (Exception) { }
+    }
+
+    private static string HostOf(string url)
+    {
+        try
+        {
+            var rest = url.AsSpan(url.IndexOf("://", StringComparison.Ordinal) + 3);
+            var slash = rest.IndexOf('/');
+            return (slash < 0 ? rest : rest[..slash]).ToString();
+        }
+        catch (Exception) { return url; }
+    }
+
+    /// <summary>Full candidate list for one raw URL: the remembered mirror
+    /// first (if any), then the direct connection, then every other mirror.
+    /// Duplicates removed while preserving order.</summary>
+    private static IEnumerable<string> Candidates(string rawUrl)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        if (_preferredMirror is not null && seen.Add(_preferredMirror))
+            yield return _preferredMirror + rawUrl;
+        if (seen.Add(""))
+            yield return rawUrl;
+        foreach (var m in MirrorPrefixes)
+            if (seen.Add(m))
+                yield return m + rawUrl;
+    }
+
+    /// <summary>Fetches one raw file trying every mirror in turn. A candidate
+    /// gets ~5s before the next one is tried; the first byte-carrying answer
+    /// wins and its mirror is remembered. Null means every route failed.</summary>
+    private static async Task<byte[]?> FetchMirroredAsync(string rawUrl, CancellationToken ct)
+    {
+        foreach (var candidate in Candidates(rawUrl))
+        {
+            try
+            {
+                App.DevLog($"store-fetch try {HostOf(candidate)} -> {rawUrl}");
+                using var per = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                per.CancelAfter(TimeSpan.FromSeconds(5));
+                var bytes = await Http.GetByteArrayAsync(candidate, per.Token).ConfigureAwait(false);
+                if (bytes is { Length: > 0 })
+                {
+                    App.DevLog($"store-fetch ok via {HostOf(candidate)} ({bytes.Length}B)");
+                    RememberMirror(candidate.Length == rawUrl.Length ? null : candidate[..^rawUrl.Length]);
+                    return bytes;
+                }
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                App.DevLog($"store-fetch fail {HostOf(candidate)}: {ex.GetType().Name} {ex.Message}");
+            }
+            if (ct.IsCancellationRequested) return null;
+        }
+        return null;
+    }
+
+    /// <summary>Maps a raw.githubusercontent base URL through the currently
+    /// preferred mirror so the index's own "raw" field keeps pointing files at
+    /// the route that actually works. Returns the input untouched when no
+    /// mirror is in play.</summary>
+    private static string MirrorPrefix(string rawBase)
+        => _preferredMirror is null ? rawBase : _preferredMirror + rawBase;
+
     /// <summary>The most recent index (online or embedded). The manager page
     /// reads it to offer version upgrades without doing its own networking.</summary>
     public static StoreIndex? LastIndex { get; internal set; }
@@ -120,6 +219,17 @@ public static class PluginRepository
     static PluginRepository()
     {
         try { Http.DefaultRequestHeaders.UserAgent.ParseAdd("SevenEndpointConsole/1.2"); } catch { }
+        try
+        {
+            // Resume the mirror that worked last time; direct stays first
+            // when none was ever recorded.
+            if (File.Exists(MirrorStateFile))
+            {
+                var prefix = File.ReadAllText(MirrorStateFile).Trim();
+                if (Array.IndexOf(MirrorPrefixes, prefix) >= 0) _preferredMirror = prefix;
+            }
+        }
+        catch (Exception) { }
     }
 
     /// <summary>Reads an embedded plugins/ file. Logical names are
@@ -193,36 +303,46 @@ public static class PluginRepository
         return new StoreIndex { Repository = RepositoryUrl, Raw = DefaultRaw };
     }
 
-    /// <summary>Online index when GitHub answers, embedded copy otherwise.</summary>
+    /// <summary>Online index when GitHub (or a mirror) answers, embedded copy
+    /// otherwise. The raw route tries the direct connection first and fails
+    /// over through the mirror list automatically; whichever answered is
+    /// remembered and reported via <see cref="LastMirrorHost"/>.</summary>
     public static async Task<(StoreIndex Index, bool Online)> GetIndexAsync()
     {
         var offline = OfflineIndex();
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            var json = await Http.GetStringAsync(IndexUrl, cts.Token).ConfigureAwait(false);
-            var idx = JsonSerializer.Deserialize<StoreIndex>(json);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(14));
+            var json = await FetchMirroredAsync(IndexUrl, cts.Token).ConfigureAwait(false);
+            var idx = json is null ? null : JsonSerializer.Deserialize<StoreIndex>(json);
             if (idx is { Plugins.Count: > 0 })
             {
                 if (string.IsNullOrWhiteSpace(idx.Raw)) idx.Raw = DefaultRaw;
+                // Point every card at the route that just worked: when the
+                // index arrived through a mirror, file downloads skip the
+                // dead direct connection entirely.
+                idx.Raw = MirrorPrefix(idx.Raw);
                 foreach (var p in idx.Plugins) p.RawPrefix = idx.Raw;
                 LastIndex = idx;
                 return (idx, true);
             }
         }
         catch (Exception) { /* offline / rate-limited / 502: use the embedded copy */ }
+        RememberMirror(null);
         LastIndex = offline;
         return (offline, false);
     }
 
-    /// <summary>Downloads a single file, falling back to the embedded copy.</summary>
+    /// <summary>Downloads a single file, falling back to the embedded copy.
+    /// Mirrored first: the store install must survive the same GFW roulette
+    /// the index survived.</summary>
     private static async Task<byte[]?> FetchAsync(string url, string rel, CancellationToken ct)
     {
         if (!string.IsNullOrEmpty(url))
         {
             try
             {
-                var bytes = await Http.GetByteArrayAsync(url, ct).ConfigureAwait(false);
+                var bytes = await FetchMirroredAsync(url, ct).ConfigureAwait(false);
                 if (bytes is { Length: > 0 }) return bytes;
             }
             catch (Exception) { /* fall through to embedded */ }

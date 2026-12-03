@@ -101,6 +101,18 @@ public sealed partial class PluginStorePage : Page
         _ => FeatureBrush,
     };
 
+    /// <summary>Status line for a successful index fetch: plain "connected"
+    /// when the direct GitHub route worked, "connected via mirror &lt;host&gt;"
+    /// when the failover had to detour. Tells the user why the store is slow
+    /// without exposing any of the retry machinery.</summary>
+    private string OnlineStatusText()
+    {
+        var host = PluginRepository.LastMirrorHost;
+        return host.Length == 0
+            ? T("Plug_Online")
+            : string.Format(T("Plug_Mirror"), host);
+    }
+
     private async Task LoadAsync()
     {
         if (_loadedOnce) return;
@@ -124,7 +136,7 @@ public sealed partial class PluginStorePage : Page
             return;
         }
         _index = index;
-        StatusText.Text = T("Plug_Online");
+        StatusText.Text = OnlineStatusText();
         IndexStamp.Text = string.IsNullOrEmpty(index.Updated)
             ? "" : string.Format(T("Plug_Updated"), index.Updated);
         BuildCategoryChips();
@@ -378,7 +390,7 @@ public sealed partial class PluginStorePage : Page
             return;
         }
         _index = index;
-        StatusText.Text = T("Plug_Online");
+        StatusText.Text = OnlineStatusText();
         IndexStamp.Text = string.IsNullOrEmpty(index.Updated)
             ? "" : string.Format(T("Plug_Updated"), index.Updated);
         BuildCategoryChips();

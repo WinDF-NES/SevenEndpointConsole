@@ -8,7 +8,12 @@
     <!-- Three fixed regions: heading, filter row, scrolling card grid. The
          detail sheet is a sibling overlay so it never fights the GridView's
          own scroll viewer. Every colour comes from a theme resource. -->
-    <Grid x:Name="Root" Margin="36,24,36,24">
+    <Grid x:Name="Root" Margin="36,24,36,24"
+          KeyboardAcceleratorPlacementMode="Hidden">
+        <!-- Esc closes the detail sheet. The accelerator itself is invisible:
+             WinUI's automatic "Esc" keycap tooltip pops up under the cursor
+             after hovering the page for a second, which reads as a random
+              overlay — placement is hidden, the key still works. -->
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="Escape" Modifiers="None" Invoked="OnEscInvoked"/>
         </Grid.KeyboardAccelerators>

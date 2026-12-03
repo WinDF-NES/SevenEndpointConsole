@@ -81,8 +81,8 @@
                     <Button x:Name="FilterModification" Click="OnFilterModification" MinWidth="96"/>
                     <Button x:Name="FilterResource" Click="OnFilterResource" MinWidth="96"/>
                 </StackPanel>
-                <TextBox x:Name="SearchBox" Grid.Column="1" MinWidth="300" MaxWidth="520"
-                         HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                <TextBox x:Name="SearchBox" Grid.Column="1" Width="460"
+                         HorizontalAlignment="Right" VerticalAlignment="Center"
                          PlaceholderText="{Binding Strings.Plug_Search}"
                          TextChanged="OnSearchChanged"/>
             </Grid>

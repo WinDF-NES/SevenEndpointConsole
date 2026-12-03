@@ -364,7 +364,10 @@ public static class PluginRepository
     {
         var entries = Directory.EnumerateFileSystemEntries(staging).ToList();
         if (entries.Count != 1 || !Directory.Exists(entries[0])) return staging;
-        if (File.Exists(Path.Combine(entries[0], "plugin.json"))) return staging;
+        // The staged root itself must be missing plugin.json — when it is
+        // present there is no wrapper folder and extraction already landed
+        // in the right place.
+        if (File.Exists(Path.Combine(staging, "plugin.json"))) return staging;
 
         var inner = Path.Combine(PluginStore.RootDir, ".staging-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(inner);

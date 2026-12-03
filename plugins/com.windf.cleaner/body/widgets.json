@@ -1,0 +1,65 @@
+[
+  {
+    "id": "recycle",
+    "title": "回收站",
+    "icon": "\uE74D",
+    "type": "stat",
+    "bind": "recycle",
+    "span": 1,
+    "order": 10
+  },
+  {
+    "id": "cpu",
+    "title": "CPU 占用",
+    "icon": "\uE950",
+    "type": "progress",
+    "bind": "cpu",
+    "span": 1,
+    "order": 11
+  },
+  {
+    "id": "ram",
+    "title": "内存占用",
+    "icon": "\uEEA0",
+    "type": "progress",
+    "bind": "ram-percent",
+    "span": 1,
+    "order": 12
+  },
+  {
+    "id": "quick",
+    "title": "一键操作",
+    "icon": "\uE74E",
+    "type": "buttons",
+    "span": 1,
+    "order": 13,
+    "buttons": [
+      { "label": "清理垃圾", "action": "clean-now" },
+      { "label": "提速", "action": "boost-now" }
+    ]
+  },
+  {
+    "id": "status-list",
+    "title": "系统快照",
+    "icon": "\uE9F9",
+    "type": "list",
+    "span": 2,
+    "order": 20,
+    "rows": [
+      { "label": "引擎状态", "bind": "engine" },
+      { "label": "拦截次数", "bind": "interceptions" },
+      { "label": "隔离区", "bind": "quarantine" },
+      { "label": "系统盘剩余", "bind": "disk-free" },
+      { "label": "运行时长", "bind": "uptime" }
+    ]
+  },
+  {
+    "id": "xaml-card",
+    "title": "任意 XAML 卡片（完全体演示）",
+    "icon": "\uE943",
+    "type": "xaml",
+    "span": 2,
+    "order": 21,
+    "xaml": "body/widget-clean.xaml"
+  }
+]

@@ -19,6 +19,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -97,8 +98,15 @@
                             Label="{Binding Strings.Dash_Uptime}" Value="{Binding UptimeText}"/>
         </Grid>
 
+        <!-- ============ plugin widget cards ============ -->
+        <!-- Feature plugins may contribute dashboard cards via
+             body/widgets.json (stat / progress / list / buttons / free XAML).
+             The host packs them into flow rows under the stat cards. No
+             widgets, no row: the host collapses itself entirely. -->
+        <StackPanel x:Name="PluginWidgetsHost" Grid.Row="3" Margin="0,0,0,16"/>
+
         <!-- ============ recent lists ============ -->
-        <Grid Grid.Row="3" Margin="0,0,0,0">
+        <Grid Grid.Row="4" Margin="0,0,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="16"/>

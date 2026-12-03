@@ -238,6 +238,28 @@
         "screenshots/1.png"
       ],
       "size": 21273
+    },
+    {
+      "id": "com.windf.cleaner",
+      "name": "一键清理大师",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "WinDF-NES",
+      "description": "把垃圾清理做成首页小组件：回收站体积、CPU / 内存占用直接钉在仪表盘，一键清理、一键提速、开关自动清理，并演示任意 XAML 自绘卡片的完全体玩法。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "垃圾清理",
+        "仪表盘小组件",
+        "提速优化"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": ""
     }
   ]
 }

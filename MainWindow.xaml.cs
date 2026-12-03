@@ -299,6 +299,12 @@ public sealed partial class MainWindow : Window
         // up even though the window never shows.
         SetupTray();
 
+        // Host-side plugin capabilities: the auto-clean timer (silent, flag
+        // gated) and the localhost Bridge for ClassIsland / scripts. Both are
+        // guarded no-ops when their flags are off.
+        App.GuardSync("autoclean.startup", () => Services.AutoCleanService.Start());
+        App.GuardSync("bridge.startup", () => Services.PluginBridge.Start());
+
         // Pin the code-behind palette before any page builds its rows, and honour
         // the saved light/dark override.
         ApplyThemeMode(AppSettings.Theme);
@@ -1696,6 +1702,11 @@ public sealed partial class MainWindow : Window
         // Theme-resource colour overlay: re-stamped on every refresh, which is
         // also the revert path when a plugin is disabled or deleted.
         ApplyPluginResources();
+
+        // Bridge: a plugin may have just flipped the "bridge" flag or the port
+        // override; Restart is a no-op when nothing changed.
+        try { Services.PluginBridge.Restart(); }
+        catch (Exception) { /* bridge is optional; never break the refresh */ }
 
         UpdatePageTitle();
         RefreshPluginNav();

@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.UI.Xaml.Media;
@@ -85,6 +86,12 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
         // next poll. The VM lives as long as the shell, so this subscription is
         // once-per-process, not once-per-navigation.
         AppSettings.FlagChanged += OnFlagChanged;
+
+        // Plugin-side services (auto-clean, the Bridge, plugin notify actions)
+        // push into PluginNotifier from arbitrary threads; the feed merge must
+        // run on the UI thread, so the push event is marshalled here once.
+        var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        Services.PluginNotifier.Changed += () => queue.TryEnqueue(() => ApplyNotifications(null));
 
         SeedFlagRows();
     }
@@ -575,9 +582,12 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
 
     private void ApplyNotifications(List<NotificationItem>? list)
     {
-        // The download guard's cloud-scan notices lead the merged list — they
-        // are about what just happened, the engine's list is a rolling log.
-        var combined = DownloadGuard.MergeNotifications(list);
+        // Local plugin-service notices lead the merged list — they are about
+        // what just happened on this machine (cleanups, boosts, Bridge
+        // commands) and must never drown below the engine's rolling log.
+        var combined = Services.PluginNotifier.Snapshot()
+            .Concat(DownloadGuard.MergeNotifications(list))
+            .ToList();
         var sig = string.Join('\n', combined.Select(n => $"{n.Title}|{n.Body}|{n.Name}|{n.Pid}|{n.Path}|{n.Time}"));
         if (sig == _notificationsSignature) return;
         _notificationsSignature = sig;

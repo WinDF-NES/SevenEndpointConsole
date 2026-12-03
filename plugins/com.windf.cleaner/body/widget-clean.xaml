@@ -1,0 +1,38 @@
+<!-- 插件自由 XAML 卡片：宿主用 XamlReader.Load 加载这棵树。
+     约定：任何元素只要 Tag 以动作前缀开头（open: / set: / clean-now /
+     notify: / run: …），宿主就会把它接到动作引擎上——按钮点它，其他元素
+     Tapped 触发。主题画刷用 {ThemeResource ...} 引用宿主调色板。
+     无代码文件、无 DLL，纯声明。 -->
+<StackPanel
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Spacing="10">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock Text="清理完全体"
+               FontSize="15" FontWeight="SemiBold"
+               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+    <Border Grid.Column="1" Background="{ThemeResource Accent}"
+            CornerRadius="6" Padding="8,2,8,4">
+      <TextBlock Text="XAML"
+                 FontSize="11" FontWeight="Bold"
+                 Foreground="White"/>
+    </Border>
+  </Grid>
+
+  <TextBlock Text="这张卡片是插件塞进来的整棵 XAML 树，布局、控件、画刷全部由插件说了算；带动作 Tag 的控件由宿主接线。"
+             FontSize="12" TextWrapping="Wrap"
+             Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+
+  <StackPanel Orientation="Horizontal" Spacing="8">
+    <Button Content="清空回收站前先清理" Tag="clean-now"
+            Padding="14,4,14,6"/>
+    <Button Content="推送通知" Tag="notify:一键清理大师|来自任意 XAML 卡片的通知"
+            Padding="14,4,14,6"/>
+    <Button Content="去清理页" Tag="open:cleanup"
+            Padding="14,4,14,6"/>
+  </StackPanel>
+</StackPanel>

@@ -1,0 +1,49 @@
+{
+  "title": "一键清理大师",
+  "subtitle": "垃圾清理 / 提速 / 自动清理，全部面板化",
+  "sections": [
+    {
+      "title": "实时状态",
+      "icon": "\uE9D2",
+      "rows": [
+        { "label": "回收站体积", "bind": "recycle" },
+        { "label": "CPU 占用", "bind": "cpu" },
+        { "label": "内存占用", "bind": "ram-percent" },
+        { "label": "内存已用", "bind": "ram-used" },
+        { "label": "系统盘剩余", "bind": "disk-free" },
+        { "label": "清理引擎", "bind": "cleaning" }
+      ]
+    },
+    {
+      "title": "一键操作",
+      "icon": "\uE74E",
+      "rows": [
+        { "label": "立即清理垃圾", "type": "link", "action": "clean-now", "hint": "默认类目 · 完成后推送通知" },
+        { "label": "内存提速", "type": "link", "action": "boost-now", "hint": "修剪后台工作集" },
+        { "label": "打开清理页面", "type": "link", "action": "open:cleanup", "hint": "勾选类目精细清理" }
+      ]
+    },
+    {
+      "title": "自动清理",
+      "icon": "\uE823",
+      "rows": [
+        { "label": "开启自动清理（默认 24h 一次）", "type": "link", "action": "set:flag:autoClean=true", "hint": "后台静默执行，结果推送通知" },
+        { "label": "关闭自动清理", "type": "link", "action": "set:flag:autoClean=false" },
+        { "label": "改 12 小时一次", "type": "link", "action": "set:autoCleanHours=12" },
+        { "label": "立刻跑一次（不计入周期）", "type": "link", "action": "clean-now" }
+      ]
+    },
+    {
+      "title": "通知演示",
+      "icon": "\uE7E7",
+      "rows": [
+        { "label": "推送一条插件通知", "type": "link", "action": "notify:一键清理大师|这条通知来自插件，与引擎通知走同一条流" }
+      ]
+    }
+  ],
+  "actions": [
+    { "label": "立即清理", "kind": "clean-now" },
+    { "label": "内存提速", "kind": "boost-now" },
+    { "label": "导出报告", "kind": "export-csv:com.windf.cleaner" }
+  ]
+}

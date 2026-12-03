@@ -184,6 +184,9 @@ public static class PluginRuntime
         // refresh, which is also what reverts it when a plugin is disabled.
         PendingResources = new Dictionary<string, string>(resources, StringComparer.Ordinal);
         if (invalidateRules) WebGuardRules.InvalidatePluginRules();
+        // Widget cache: feature plugins may ship dashboard cards, so any
+        // install / enable / disable / delete rebuilds the widget list.
+        PluginWidgets.Invalidate();
     }
 
     /// <summary>Merged ThemeResource colour overlay of every enabled

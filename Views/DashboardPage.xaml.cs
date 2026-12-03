@@ -20,7 +20,24 @@ public sealed partial class DashboardPage : Page
         Unloaded += (_, _) => _vm.RecentNotifications.CollectionChanged -= OnCollectionChanged;
         _vm.RecentInterceptions.CollectionChanged += OnInterceptionChanged;
         Unloaded += (_, _) => _vm.RecentInterceptions.CollectionChanged -= OnInterceptionChanged;
-        Loaded += (s, e) => { UpdateEmpty(); UpdateRegionBar(); RunEntrance(); };
+        Loaded += (s, e) => { UpdateEmpty(); UpdateRegionBar(); RebuildPluginWidgets(); RunEntrance(); };
+
+        // Plugin changes (install / enable / disable / delete) rebuild the
+        // widget row live — only meaningful while the dashboard is the page on
+        // screen; the Loaded rebuild covers every other arrival.
+        Services.PluginWidgets.Changed += OnPluginWidgetsChanged;
+        Unloaded += (_, _) => Services.PluginWidgets.Changed -= OnPluginWidgetsChanged;
+    }
+
+    private void OnPluginWidgetsChanged()
+    {
+        DispatcherQueue.TryEnqueue(RebuildPluginWidgets);
+    }
+
+    private void RebuildPluginWidgets()
+    {
+        try { Services.PluginWidgets.Populate(PluginWidgetsHost); }
+        catch (Exception) { /* a broken widget never takes the dashboard down */ }
     }
 
     /// <summary>

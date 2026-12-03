@@ -94,7 +94,7 @@ plugins/
 | `action` | `type:"link"` 时的内跳动作，见 4.3 |
 | `bind` | 实时数据绑定键，见 4.2 |
 
-### 4.2 `bind` 实时数据键（22 个）
+### 4.2 `bind` 实时数据键（32 个）
 
 | 键 | 含义 |
 |---|---|
@@ -118,6 +118,14 @@ plugins/
 | `backdrop` | 当前材质 |
 | `accent` | 当前强调色十六进制 |
 | `language` | 当前语言 ID |
+| `cpu` | CPU 占用（缓存 2 秒，仪表盘友好） |
+| `ram` | CPU 占用（`cpu` 的别名） |
+| `ram-percent` | 内存占用百分比 |
+| `ram-used` / `ram-free` | 内存已用 / 可用（人类可读） |
+| `disk-free` | 系统盘剩余空间 |
+| `recycle` | 回收站体积 |
+| `cleaning` | 清理引擎状态（清理中 / 空闲） |
+| `bridge-port` / `bridge-url` | 联动 Bridge 端口与状态地址 |
 
 未知键回退到行自身 `value`，不报错。
 
@@ -144,7 +152,42 @@ plugins/
 | `copy:<文字或 bind 键>` | 解析后复制到剪贴板 |
 | `homepage` | 打开插件主页 |
 | `refresh` | 重新渲染本页（刷新绑定数据） |
-| `export-csv` | 把当前页面数据导出为 CSV |
+| `export-csv[:<插件id>]` | 把页面数据导出为 CSV（可指定另一插件） |
+| `clean-now` | **立即清理垃圾**：跑默认选中类目的扫描+清理，完成后推送通知并回显释放体积 |
+| `boost-now` | **内存提速**：修剪后台进程工作集，完成后推送通知 |
+| `notify:<标题>\|<正文>` | 推送一条本地通知进控制台通知流（正文可省略） |
+
+所有动作跑同一条引擎（`PluginActions`），页面、仪表盘小组件、XAML 自绘卡、Bridge 命令全走它。
+
+### 4.4 仪表盘小组件：body/widgets.json（首页小组件化）
+
+功能插件可以往**首页仪表盘**钉卡片。每个启用的功能插件贡献 0..N 张，按 `order` 排序、按 `span` 排行；禁用即消失。
+
+```json
+[
+  { "id": "recycle", "title": "回收站", "icon": "", "type": "stat",
+    "bind": "recycle", "span": 1, "order": 10 },
+  { "id": "cpu", "title": "CPU 占用", "type": "progress", "bind": "cpu" },
+  { "id": "quick", "title": "一键操作", "type": "buttons",
+    "buttons": [ { "label": "清理垃圾", "action": "clean-now" } ] },
+  { "id": "custom", "title": "完全体", "type": "xaml", "span": 2,
+    "xaml": "body/widget-clean.xaml" }
+]
+```
+
+| 字段 | 说明 |
+|---|---|
+| `id` / `title` / `subtitle` / `icon` | 卡片标识与头部（icon 为 Segoe Fluent Icons 字形） |
+| `type` | `stat`（大数值）/ `progress`（进度条）/ `list`（行表）/ `buttons`（动作条）/ `xaml`（自由 UI） |
+| `bind` / `value` | 实时绑定键 / 静态回退值 |
+| `max` | progress 进度上限（默认 100） |
+| `rows` | list 行：`label` + `bind`/`value`，或 `label` + `action`（渲染成按钮） |
+| `buttons` | buttons 卡的动作条，`label` + `action`（同 4.3 引擎） |
+| `xaml` | 插件内 XAML 文件相对路径 |
+| `span` | 宽度格数 1..4（1=四分之一，2=半宽，4=整行） |
+| `order` | 全局排序键 |
+
+**`xaml` 类型 = 完全自由 UI**：宿主用 `XamlReader.Load` 加载插件给的整棵 XAML 树——任意布局、任意控件、`{ThemeResource ...}` 画刷可用，无 DLL 无代码。接线靠 Tag 约定：任何元素 `Tag` 以动作前缀开头（`open:` `set:` `run:` `clean-now` `notify:` …），宿主自动把 `Button`/`HyperlinkButton` 的 Click、`ToggleSwitch` 的 Toggled（Tag 写 `set:<key>`，开关状态即值）、其他元素的 Tapped 接到动作引擎。坏 XAML 只丢弃该卡，宿主不倒。
 
 ---
 
@@ -266,3 +309,47 @@ plugins/
 - **feature**：`title` `subtitle` `sections[].{title,icon,rows[].{label,value,hint,type,url,action,bind}}` `actions[].{label,kind}`
 - **modification**：`overrides.{theme,backdrop,accent,pollRate,titleSuffix,flags{},hidePages[],strings{}}`
 - **resource**：`body/rules/<分类>-extra.txt`
+
+---
+
+## 10. ClassIsland 联动 Bridge（本机 HTTP API）
+
+控制台内置一个 **localhost Bridge**，其他程序（ClassIsland 插件、脚本、任何本机进程）可以直接读写。默认关闭；开启方式三选一：
+
+- 插件 overlay：`"flags": { "bridge": "true" }`
+- 插件动作：按钮 `"action": "set:flag:bridge=true"`
+- 设置页任意自定义 flag 开关（键名 `bridge`）
+
+端口用插件覆盖键 `bridgePort`（默认 **29527**）。只绑 `127.0.0.1`，永不监听外网。
+
+| 端点 | 说明 |
+|---|---|
+| `GET /` | 能力说明（端点与动作清单） |
+| `GET /api/status` | 状态快照 JSON：版本、防护状态、拦截/通知/隔离计数、CPU、内存%、回收站体积、自动清理状态 |
+| `GET /api/plugins` | 已装插件列表（id/名称/版本/类型/启停） |
+| `POST /api/command` | `{"cmd":"open:scan"}` —— 执行任意 4.3 动作（与按钮同管线，UI 线程） |
+
+**ClassIsland 接入示例**：ClassIsland 插件里 `HttpClient` 每 2 秒 `GET http://127.0.0.1:29527/api/status`，把 `protectionStatus` 显示在桌面卡片；触发器绑定 `POST /api/command {"cmd":"clean-now"}` 一键清理。C# 示例：
+
+```csharp
+var status = await new HttpClient()
+    .GetFromJsonAsync<BridgeStatus>("http://127.0.0.1:29527/api/status");
+await new HttpClient().PostAsJsonAsync("http://127.0.0.1:29527/api/command",
+    new { cmd = "open:cloud" });
+```
+
+## 11. 自动清理垃圾（host 能力，插件可驱动）
+
+自动清理是宿主内置服务（`AutoCleanService`）：后台定时跑默认类目的扫描+清理，结果推送通知，时间戳记录在 `%LOCALAPPDATA%\SevenEndpointautoclean.stamp`。默认关闭，插件可这样驱动：
+
+- overlay 强开：修改性插件 `"flags": { "autoClean": "true" }` + `"settings": { "autoCleanHours": "12" }`
+- 页面/小组件按钮：`"action": "set:flag:autoClean=true"`、`"action": "set:autoCleanHours=12"`、`"action": "clean-now"`
+- `clean-now` 是手动触发，不写周期戳；定时跑才写
+
+安全边界与清理页一致：只清扫描器已知根目录下、默认选中的缓存类目，用户文件永不自动删除。
+
+---
+
+## 12. 示例插件 com.windf.cleaner（照抄起点）
+
+仓库 `plugins/com.windf.cleaner/` 是上面全部能力的完整示例：首页 6 张小组件（stat / 2×progress / buttons / list / XAML 卡）、清理页（实时绑定 + clean-now / boost-now / 自动清理开关）、通知演示。装上即见，是二次开发最好的抄写起点。

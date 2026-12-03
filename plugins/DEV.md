@@ -49,6 +49,7 @@ plugins/
 | `description` | ✅ | 商店卡片描述（3 行内截断） |
 | `homepage` / `homepageLabel` | 可选 | 详情页外链按钮 |
 | `icon` | 可选 | 相对路径图标 |
+| `navIcon` | 可选 | **侧边栏注入按钮的自定义图标**：单个 Segoe Fluent Icons 字符（JSON 写 `\uE9F5` 转义，[官方码点表](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font)）或任意 emoji。优先级：`navIcon` → 插件 `icon.png` → 默认地球图标 |
 | `screenshots` | 可选 | 相对路径数组，详情页轮播 |
 | `tags` | 可选 | 参与商店搜索 |
 | `minVersion` | 可选 | 要求的宿主最低版本 |

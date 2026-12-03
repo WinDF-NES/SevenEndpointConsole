@@ -30,6 +30,10 @@ public sealed class PluginManifest
     [JsonPropertyName("homepage")] public string Homepage { get; set; } = "";
     [JsonPropertyName("homepageLabel")] public string HomepageLabel { get; set; } = "";
     [JsonPropertyName("icon")] public string Icon { get; set; } = "icon.png";
+    /// <summary>Optional sidebar glyph for the injected rail row: a single
+    /// Segoe Fluent Icons character (or any other font glyph / emoji). Empty
+    /// falls back to the plugin's icon.png, then to the stock globe glyph.</summary>
+    [JsonPropertyName("navIcon")] public string NavIcon { get; set; } = "";
     [JsonPropertyName("screenshots")] public List<string> Screenshots { get; set; } = new();
     [JsonPropertyName("tags")] public List<string> Tags { get; set; } = new();
     [JsonPropertyName("minVersion")] public string MinVersion { get; set; } = "";

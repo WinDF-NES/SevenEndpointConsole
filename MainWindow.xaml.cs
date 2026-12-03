@@ -1609,15 +1609,41 @@ public sealed partial class MainWindow : Window
 
         foreach (var plugin in PluginRuntime.Features)
         {
+            Microsoft.UI.Xaml.Controls.IconElement icon;
+            // Author-defined glyph wins (any Segoe Fluent Icons character or
+            // emoji), then the plugin's own icon.png, then the stock globe.
+            if (!string.IsNullOrWhiteSpace(plugin.NavIcon))
+            {
+                icon = new Microsoft.UI.Xaml.Controls.FontIcon
+                {
+                    Glyph = plugin.NavIcon,
+                    FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe Fluent Icons"),
+                };
+            }
+            else
+            {
+                var iconFile = plugin.IconPath;
+                if (iconFile.Length > 0)
+                {
+                    icon = new Microsoft.UI.Xaml.Controls.ImageIcon
+                    {
+                        Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new System.Uri(iconFile)),
+                    };
+                }
+                else
+                {
+                    icon = new Microsoft.UI.Xaml.Controls.FontIcon
+                    {
+                        Glyph = "\uEA86",
+                        FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe Fluent Icons"),
+                    };
+                }
+            }
             var item = new NavigationViewItem
             {
                 Content = plugin.Name,
                 Tag = "plugin:" + plugin.Id,
-                Icon = new Microsoft.UI.Xaml.Controls.FontIcon
-                {
-                    Glyph = "\uEA86",
-                    FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe Fluent Icons"),
-                },
+                Icon = icon,
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(
                 item, "nav-plugin-" + plugin.Id);

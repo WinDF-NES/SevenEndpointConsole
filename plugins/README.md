@@ -29,11 +29,13 @@ plugins/
 
 ## 发布一个新插件
 
+完整流程与审核清单见 **[上架指南 PUBLISH.md](PUBLISH.md)**，页面/覆盖层开发协议见 **[开发文档 DEV.md](DEV.md)**。速览：
+
 1. 复制任一示例目录，改 `plugin.json` 的 `id`（全局唯一，仅允许字母、数字、`.` `_` `-`）。
-2. 放好 `icon.png` 与 `screenshots/*.png`。
+2. 放好 `icon.png` 与 `screenshots/*.png`；可选 `navIcon` 字段自定义侧边栏按钮图标（Segoe Fluent Icons 码点或 emoji）。
 3. 按类型放好 `body/` 本体文件。
-4. 在 `index.json` 的 `plugins` 数组里追加条目，`path` 指向目录，`files` 列出**所有**需要下载的文件（商店按此清单拉取，并同时作为嵌入资源的离线副本）。
-5. 提交到 `main` 分支即可，控制台下次打开商店自动可见。
+4. 运行 `python shots/_gen_index.py` 自动重新生成 `index.json`（文件清单与大小自动推导，不要手改）。
+5. 提交到 `main` 分支即可，约 4 分钟后控制台商店自动可见。
 
 `files` 必须与实际文件一致：商店离线安装时按同一清单从程序集内嵌资源读取，缺项会被跳过并在状态栏提示。
 

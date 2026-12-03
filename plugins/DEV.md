@@ -1,0 +1,241 @@
+# SevenEndpoint 插件开发指南（DEV.md）
+
+> 从零写一个能上架插件商店的扩展。三种插件类型、全部可写字段、测试与发布流程，一篇讲完。
+> 配套示例：本仓库 `plugins/` 下的 8 个真实插件，全部字段均有可用参照。
+
+---
+
+## 1. 总览
+
+插件是**声明式**的：没有可执行代码，全部能力来自 `plugin.json` + body 声明文件，宿主解析后渲染/应用。因此插件崩溃不了宿主——最坏的结局是写错 JSON 被忽略。
+
+| 类型 | `type` | 能力 | 参照 |
+|---|---|---|---|
+| 功能性 | `feature` | 新增一个侧边栏页面（实时数据 + 按钮 + 链接） | `com.newera.live-overview`、`com.windf.sysinfo` |
+| 修改性 | `modification` | 可逆地覆盖宿主外观与行为（主题/材质/强调色/隐藏页面/文案/开关/轮询） | `com.windf.midnight`、`com.newera.focus-mode` |
+| 资源性 | `resource` | 向 Web 防护规则库合并扩展域名规则 | `com.windf.phish-rules`、`com.newera.ads-rules` |
+
+**安全边界**（宿主强制，声明也无效）：
+- 恢复环境是独立进程，任何插件都触不到；
+- `hidePages` 永远无法隐藏 `dash / about / store / plugins / dev`——坏插件必须能被卸载；
+- 插件不写 `settings.json`：修改性插件的覆盖只存在于内存，禁用即还原。
+
+---
+
+## 2. 目录结构
+
+```
+plugins/
+  com.windf.midnight/          ← 目录名随意，id 才是唯一键
+    plugin.json                ← 必须：清单
+    icon.png                   ← 推荐：256×256 PNG，圆角底板自带
+    screenshots/1.png          ← 可选：720×405 商店预览图
+    body/
+      page.json                ← feature 必需：页面声明
+      modification.json        ← modification 必需：覆盖声明
+      rules/xxx-extra.txt      ← resource 必需：规则文件
+```
+
+## 3. plugin.json 清单字段
+
+| 字段 | 必需 | 说明 |
+|---|---|---|
+| `id` | ✅ | 全局唯一，习惯用 `com.<作者>.<名称>`；决定本地落盘目录 |
+| `name` | ✅ | 商店与侧边栏显示名 |
+| `version` | ✅ | 语义化版本，与商店 `index.json` 比较触发「可升级」 |
+| `type` | ✅ | `feature` / `modification` / `resource` |
+| `category` | ✅ | `report` / `appearance` / `security` / `tool` / `other`（决定商店分类 chip） |
+| `author` | ✅ | 商店卡片署名行 |
+| `description` | ✅ | 商店卡片描述（3 行内截断） |
+| `homepage` / `homepageLabel` | 可选 | 详情页外链按钮 |
+| `icon` | 可选 | 相对路径图标 |
+| `screenshots` | 可选 | 相对路径数组，详情页轮播 |
+| `tags` | 可选 | 参与商店搜索 |
+| `minVersion` | 可选 | 要求的宿主最低版本 |
+
+---
+
+## 4. 功能性插件：body/page.json
+
+页面 = 标题 + 若干区块 + 底部动作栏。
+
+```json
+{
+  "title": "页面标题",
+  "subtitle": "副标题",
+  "sections": [
+    {
+      "title": "区块标题",
+      "icon": "\uE946",
+      "rows": [
+        { "label": "防护评分", "bind": "protection", "hint": "说明文字" },
+        { "label": "GitHub ↗", "type": "link", "url": "https://…", "hint": "外部链接" },
+        { "label": "切深色", "type": "link", "action": "set-theme:Dark", "hint": "内跳动作" }
+      ]
+    }
+  ],
+  "actions": [
+    { "label": "打开扫描", "kind": "open:scan" },
+    { "label": "导出 CSV", "kind": "export-csv" }
+  ]
+}
+```
+
+### 4.1 行（rows）字段
+
+| 字段 | 说明 |
+|---|---|
+| `label` | 左列文字 |
+| `value` | 右列默认值（被 `bind` 覆盖） |
+| `hint` | 右列下方小字 |
+| `type` | `metric`（默认，数值行）或 `link`（按钮行） |
+| `url` | `type:"link"` 时的外部地址（http/https） |
+| `action` | `type:"link"` 时的内跳动作，见 4.3 |
+| `bind` | 实时数据绑定键，见 4.2 |
+
+### 4.2 `bind` 实时数据键（22 个）
+
+| 键 | 含义 |
+|---|---|
+| `protection` | 防护评分 |
+| `protection-status` | 防护状态文字 |
+| `file-protect-status` | 文件防护开关状态 |
+| `blocked` / `released` | 拦截 / 放行计数 |
+| `interceptions` | 拦截记录条数 |
+| `notifications` | 通知条数 |
+| `chains` | 权限链条目数 |
+| `events` | 事件数 |
+| `quarantine` | 隔离区文件数 |
+| `rules` | 插件贡献的规则条数 |
+| `plugins` | 已装插件数 |
+| `engine` | 引擎在线状态 |
+| `uptime` | 本次运行时长 |
+| `poll` | 当前轮询间隔 |
+| `version` | 控制台程序集版本 |
+| `channel` | 更新通道（Ga/Preview/Exp） |
+| `theme` | 当前主题（深色/浅色） |
+| `backdrop` | 当前材质 |
+| `accent` | 当前强调色十六进制 |
+| `language` | 当前语言 ID |
+
+未知键回退到行自身 `value`，不报错。
+
+### 4.3 动作（actions 与 link 行的 `action` 通用）
+
+| `kind` | 行为 |
+|---|---|
+| `open:<tag>` | 跳转宿主任意页面，tag 与 `--goto` 相同（`scan` `quar` `cleanup` `boost` `cloud` `tool-autorun` `tool-uninstall` `inter` `chains` `notis` `events` `logs` `perm` `set` `plugins` `store`…） |
+| `open-plugin:<id>` | 打开另一个已启用的功能插件页面 |
+| `open-url:<http(s)地址>` | 浏览器打开外部链接 |
+| `set-theme:<Follow\|Light\|Dark>` | 切换主题（立即生效并持久化） |
+| `set-backdrop:<Mica\|MicaAlt\|Acrylic\|None>` | 切换材质（立即生效并持久化） |
+| `copy:<文字或 bind 键>` | 解析后复制到剪贴板 |
+| `homepage` | 打开插件主页 |
+| `refresh` | 重新渲染本页（刷新绑定数据） |
+| `export-csv` | 把当前页面数据导出为 CSV |
+
+---
+
+## 5. 修改性插件：body/modification.json
+
+`overrides` 下的每个键都是**可逆覆盖层**——启用即生效，禁用即还原，永不写 `settings.json`。
+
+```json
+{
+  "overrides": {
+    "theme": "Dark",
+    "backdrop": "Acrylic",
+    "accent": "#3D6EFF",
+    "pollRate": "Eco",
+    "titleSuffix": " · 深空",
+    "flags": { "privacy_enabled": "true" },
+    "hidePages": ["cloud", "tool-uninstall", "tool-autorun"],
+    "strings": { "Dash_Protection": "防护状态（青少年模式）" }
+  }
+}
+```
+
+| 键 | 取值 | 行为 |
+|---|---|---|
+| `theme` | `Follow` / `Light` / `Dark` | 实时切换深浅色 |
+| `backdrop` | `Mica` / `MicaAlt` / `Acrylic` / `None` | 实时切换材质 |
+| `accent` | `#RRGGBB` | 覆盖强调色（用户手动选过色则用户优先） |
+| `pollRate` | `Fast` / `Normal` / `Eco` | 引擎轮询间隔 |
+| `titleSuffix` | 任意文字 | 追加到页面标题与任务栏标题 |
+| `flags.<key>` | `"true"` / `"false"` | 强制覆盖任意行为开关（如 `privacy_enabled`） |
+| `hidePages` | tag 数组 | 折叠侧边栏入口（`dash/about/store/plugins/dev` 受保护不可藏） |
+| `strings.<词条>` | 任意文字 | 覆盖宿主本地化词条（如 `Dash_Protection`、`Nav_*`） |
+
+多个修改性插件同时启用时后装者覆盖先装者；同类键冲突不做仲裁，请在自己的插件里写清说明。
+
+---
+
+## 6. 资源性插件：body/rules/
+
+文件名映射规则分类：`<分类>-extra.txt` → `gambling` `scam` `phishing`（别名到 scam）等。`#` 开头为注释，每行一个域名，以**并集去重**合并进内置规则库——不覆盖任何内置条目；禁用插件即从规则库移除，无需重启。
+
+---
+
+## 7. 测试与发布
+
+### 本地测试（三选一）
+
+1. **直接拷贝**：把插件目录（去掉 `screenshots/`）拷到 `%LOCALAPPDATA%\SevenEndpoint\Plugins\<id>\`，重启控制台。
+2. **商店「本地安装」**：把目录压成 zip（或直接选文件夹）从商店页安装——生产路径，会走完整校验。
+3. **zip 结构**：`plugin.json` 可在压缩包根目录，或包一层同名文件夹（自动展平）。
+
+### 上架商店
+
+1. 在 `plugins/` 下建好完整插件目录；
+2. 跑 `python shots/_gen_index.py`——它会读取每个 `plugin.json` 自动重建 `index.json`（文件清单 + 体积）；
+3. 提交推送 `main`，商店约 5 分钟后拉到新索引（raw CDN 缓存）；
+4. 升级版本时改 `plugin.json` 的 `version` 并重跑第 2 步，老用户商店卡片出现「可升级」徽标。
+
+### 图标与截图规格
+
+- `icon.png`：256×256，圆角底板配色任意，宿主会再裁圆角；
+- `screenshots/*.png`：720×405，商店详情页 FlipView 轮播。
+
+---
+
+## 8. 完整最小示例
+
+「Hello 页」功能插件，两个文件即可上架：
+
+`plugins/com.example.hello/plugin.json`
+```json
+{
+  "id": "com.example.hello",
+  "name": "Hello 页",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "other",
+  "author": "你的名字",
+  "description": "最小功能插件示例。",
+  "icon": "icon.png",
+  "tags": ["示例"]
+}
+```
+
+`plugins/com.example.hello/body/page.json`
+```json
+{
+  "title": "Hello",
+  "subtitle": "我的第一个插件",
+  "sections": [
+    { "title": "实时数据", "rows": [
+      { "label": "拦截", "bind": "blocked" },
+      { "label": "版本", "bind": "version" }
+    ]}
+  ],
+  "actions": [ { "label": "打开仪表板", "kind": "open:dash" } ]
+}
+```
+
+---
+
+## 9. 字段速查（打印 friendly）
+
+- **feature**：`title` `subtitle` `sections[].{title,icon,rows[].{label,value,hint,type,url,action,bind}}` `actions[].{label,kind}`
+- **modification**：`overrides.{theme,backdrop,accent,pollRate,titleSuffix,flags{},hidePages[],strings{}}`
+- **resource**：`body/rules/<分类>-extra.txt`

@@ -629,4 +629,8 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Plug_Category => T("Plug_Category");
     public string Plug_Upgrade => T("Plug_Upgrade");
     public string Plug_UpdateBadge => T("Plug_UpdateBadge");
+    public string Plug_ThemeDark => T("Plug_ThemeDark");
+    public string Plug_ThemeLight => T("Plug_ThemeLight");
+    public string Plug_Applied => T("Plug_Applied");
+    public string Plug_Copied => T("Plug_Copied");
 }

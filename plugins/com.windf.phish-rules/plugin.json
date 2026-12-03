@@ -1,0 +1,15 @@
+{
+  "id": "com.windf.phish-rules",
+  "name": "钓鱼与诈骗规则扩展包",
+  "version": "1.0.0",
+  "type": "resource",
+  "category": "security",
+  "author": "WinDF-NES",
+  "description": "为 Web 防护的「诈骗」分类贡献 36 条扩展域名规则（钓鱼/仿冒/短信诈骗拦截站），以并集去重方式合并进内置规则库，不覆盖任何内置条目；禁用插件即从规则库移除，无需重启。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": ["screenshots/1.png"],
+  "tags": ["规则包", "钓鱼", "诈骗", "并集合并"],
+  "minVersion": "1.3.0"
+}

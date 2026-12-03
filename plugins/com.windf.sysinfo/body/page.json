@@ -1,0 +1,45 @@
+{
+  "title": "系统信息中心",
+  "subtitle": "环境数据实时绑定，主题与材质一键切换",
+  "sections": [
+    {
+      "title": "控制台环境",
+      "icon": "\uE946",
+      "rows": [
+        { "label": "控制台版本", "bind": "version", "hint": "当前程序集版本" },
+        { "label": "更新通道", "bind": "channel", "hint": "Ga / Preview / Exp" },
+        { "label": "界面语言", "bind": "language", "hint": "当前语言 ID" },
+        { "label": "当前主题", "bind": "theme", "hint": "实时反映切换结果" },
+        { "label": "背景材质", "bind": "backdrop", "hint": "Mica / MicaAlt / Acrylic / None" },
+        { "label": "强调色", "bind": "accent", "hint": "当前十六进制值" },
+        { "label": "引擎状态", "bind": "engine", "hint": "本地引擎链路" },
+        { "label": "运行时长", "bind": "uptime", "hint": "自控制台启动起" }
+      ]
+    },
+    {
+      "title": "外观快捷切换",
+      "icon": "\uE790",
+      "rows": [
+        { "label": "切换浅色主题", "type": "link", "action": "set-theme:Light", "hint": "立即生效并保存" },
+        { "label": "切换深色主题", "type": "link", "action": "set-theme:Dark", "hint": "立即生效并保存" },
+        { "label": "跟随系统主题", "type": "link", "action": "set-theme:Follow", "hint": "随 Windows 设置" },
+        { "label": "材质 → Acrylic", "type": "link", "action": "set-backdrop:Acrylic", "hint": "模糊材质" },
+        { "label": "材质 → Mica", "type": "link", "action": "set-backdrop:Mica", "hint": "Win11 默认" }
+      ]
+    },
+    {
+      "title": "外部资源",
+      "icon": "\uE8A7",
+      "rows": [
+        { "label": "GitHub 仓库 ↗", "type": "link", "url": "https://github.com/WinDF-NES/SevenEndpointConsole", "hint": "插件开发文档" },
+        { "label": "插件开发指南 ↗", "type": "link", "url": "https://github.com/WinDF-NES/SevenEndpointConsole/blob/main/plugins/DEV.md", "hint": "从零写一个插件" }
+      ]
+    }
+  ],
+  "actions": [
+    { "label": "复制版本号", "kind": "copy:version" },
+    { "label": "打开设置", "kind": "open:set" },
+    { "label": "刷新数据", "kind": "refresh" },
+    { "label": "导出 CSV", "kind": "export-csv" }
+  ]
+}

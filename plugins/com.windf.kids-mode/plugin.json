@@ -1,0 +1,15 @@
+{
+  "id": "com.windf.kids-mode",
+  "name": "青少年模式",
+  "version": "1.0.0",
+  "type": "modification",
+  "category": "security",
+  "author": "WinDF-NES",
+  "description": "为孩子收起危险入口：隐藏「云端查杀 / 软件卸载 / 自启动管理」，强制开启隐私上传保护，轮询降为 Eco 省电，窗口标题追加「· 青少年模式」。禁用插件立即还原全部设置。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": ["screenshots/1.png"],
+  "tags": ["家长管控", "隐私", "可逆覆盖"],
+  "minVersion": "1.3.0"
+}

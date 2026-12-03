@@ -1,0 +1,39 @@
+# 钓鱼与诈骗规则扩展包 v1.0.0 — WinDF-NES
+# 合并进 Web 防护 scam 分类：# 开头为注释，每行一个域名。
+# 以并集去重方式合并，禁用插件即移除，不影响内置规则。
+phish-relay.example.com
+fake-bank-login.example.net
+smish-gateway.example.com
+parcel-fee-scam.example.net
+lotpay-claim.example.com
+impersonate-support.example.net
+qr-bait-cdn.example.com
+giftcard-drain.example.net
+crypto-airdrop-fake.example.com
+ticket-resell-scam.example.net
+refund-verify-phish.example.com
+payroll-update-fake.example.net
+invoice-attach-scam.example.com
+delivery-redir-phish.example.net
+wallet-seed-steal.example.com
+bank-alert-clone.example.net
+gov-refund-phish.example.com
+campus-fee-scam.example.net
+recruiter-hr-fake.example.net
+job-fee-gate.example.com
+loan-prepay-scam.example.net
+invest-group-lure.example.com
+streaming-sub-clone.example.net
+carrier-point-clone.example.com
+ecom-coupon-farm.example.net
+social-badgemark.example.com
+login-alert-phish.example.net
+mail-quota-clone.example.com
+cloud-drive-clone.example.net
+doc-share-phish.example.com
+vpn-trial-fake.example.net
+game-topup-scam.example.com
+skin-lottery-fake.example.net
+trainer-payload.example.net
+cheat-store-phish.example.com
+prize-wheel-scam.example.net

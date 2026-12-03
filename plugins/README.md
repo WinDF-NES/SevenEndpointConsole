@@ -102,3 +102,5 @@ plugins/
 ## 资源插件
 
 `body/rules/<category>[-extra].txt`：文件名映射到 Web 防护分类（`gambling`、`scam` 等，`phishing` 别名到 `scam`），`#` 开头为注释，以并集去重方式合并进规则库，不覆盖内置规则。
+
+> 完整开发指南（从零写一个插件、全部字段、发布流程）：见 [DEV.md](DEV.md)

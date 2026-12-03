@@ -217,6 +217,16 @@ public sealed partial class PluginPage : Page
             case "engine": return _vm.IsConnected ? T("Plug_StatusOn") : T("Plug_StatusOff");
             case "uptime": return _vm.UptimeText;
             case "poll": return AppSettings.PollIntervalMs + " ms";
+            case "version":
+                return (typeof(MainWindow).Assembly.GetName().Version is { } v)
+                    ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
+            case "channel": return AppSettings.Channel.ToString();
+            case "theme":
+                return ActualTheme == ElementTheme.Dark
+                    ? T("Plug_ThemeDark") : T("Plug_ThemeLight");
+            case "backdrop": return AppSettings.Backdrop.ToString();
+            case "accent": return "#" + AppSettings.Accent.TrimStart('#').ToUpperInvariant();
+            case "language": return AppSettings.LanguageId;
             default: return null;
         }
     }
@@ -241,6 +251,65 @@ public sealed partial class PluginPage : Page
             var target = kind["open-plugin:".Length..].Trim();
             if (PluginRuntime.Find(target) is { Enabled: true } p && p.Kind == PluginKind.Feature)
                 MainWindow.Shell?.OpenTag("plugin:" + p.Id);
+            return;
+        }
+
+        // "open-url:<address>" launches an external link in the user's browser.
+        if (kind.StartsWith("open-url:", StringComparison.OrdinalIgnoreCase))
+        {
+            var raw = kind["open-url:".Length..].Trim();
+            if (Uri.TryCreate(raw, UriKind.Absolute, out var link)
+                && link.Scheme is "http" or "https")
+            {
+                try { await Windows.System.Launcher.LaunchUriAsync(link); }
+                catch (Exception) { }
+            }
+            return;
+        }
+
+        // "set-theme:<Follow|Light|Dark>" and "set-backdrop:<Mica|MicaAlt|
+        // Acrylic|None>" let a declarative page offer one-click appearance
+        // switches. Both go through the same Set* paths the Settings page
+        // uses, so the choice persists and repaints live.
+        if (kind.StartsWith("set-theme:", StringComparison.OrdinalIgnoreCase))
+        {
+            var raw = kind["set-theme:".Length..].Trim();
+            if (Enum.TryParse<ThemeMode>(raw, true, out var mode) && mode != AppSettings.Theme)
+            {
+                AppSettings.SetTheme(mode);
+                MainWindow.Shell?.ApplyThemeMode(AppSettings.Theme);
+                status.Text = T("Plug_Applied") + ": " + mode;
+            }
+            return;
+        }
+        if (kind.StartsWith("set-backdrop:", StringComparison.OrdinalIgnoreCase))
+        {
+            var raw = kind["set-backdrop:".Length..].Trim();
+            if (Enum.TryParse<BackdropKind>(raw, true, out var kindValue) && kindValue != AppSettings.Backdrop)
+            {
+                AppSettings.SetBackdrop(kindValue);
+                MainWindow.Shell?.ApplyBackdrop(AppSettings.Backdrop);
+                status.Text = T("Plug_Applied") + ": " + kindValue;
+            }
+            return;
+        }
+
+        // "copy:<text-or-bind>" resolves like a row value (bind keys pull live
+        // data) and drops the result on the clipboard.
+        if (kind.StartsWith("copy:", StringComparison.OrdinalIgnoreCase))
+        {
+            var text = Resolve(kind["copy:".Length..].Trim());
+            if (text.Length > 0)
+            {
+                try
+                {
+                    var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                    package.SetText(text);
+                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+                    status.Text = T("Plug_Copied") + ": " + text;
+                }
+                catch (Exception) { status.Text = T("Plug_InstallFail"); }
+            }
             return;
         }
 

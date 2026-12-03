@@ -5,6 +5,64 @@
   "raw": "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/",
   "plugins": [
     {
+      "id": "com.newera.ads-rules",
+      "name": "广告与追踪规则扩展包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "SevenEndpoint官方",
+      "description": "为 Web 防护的「广告 / 跟踪器」分类贡献 42 条扩展域名规则，以并集去重方式合并进内置规则库，不覆盖任何内置条目；禁用插件即从规则库移除，无需重启。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "广告拦截",
+        "并集合并"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.ads-rules/",
+      "files": [
+        "plugin.json",
+        "body/rules/ads-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 24046
+    },
+    {
+      "id": "com.newera.focus-mode",
+      "name": "专注模式",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "SevenEndpoint官方",
+      "description": "一键进入专注模式：轮询降为 Eco（3000ms）、强制开启隐私上传保护、隐藏「垃圾清理 / 提速优化」入口、窗口标题追加「· 专注」标记。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "专注",
+        "省电",
+        "可逆覆盖"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.focus-mode/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 22837
+    },
+    {
       "id": "com.newera.live-overview",
       "name": "实时态势",
       "version": "1.0.0",
@@ -63,13 +121,13 @@
       "size": 20382
     },
     {
-      "id": "com.newera.focus-mode",
-      "name": "专注模式",
+      "id": "com.windf.kids-mode",
+      "name": "青少年模式",
       "version": "1.0.0",
       "type": "modification",
-      "category": "appearance",
-      "author": "SevenEndpoint官方",
-      "description": "一键进入专注模式：轮询降为 Eco（3000ms）、强制开启隐私上传保护、隐藏「垃圾清理 / 提速优化」入口、窗口标题追加「· 专注」标记。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
+      "category": "security",
+      "author": "WinDF-NES",
+      "description": "为孩子收起危险入口：隐藏「云端查杀 / 软件卸载 / 自启动管理」，强制开启隐私上传保护，轮询降为 Eco 省电，窗口标题追加「· 青少年模式」。禁用插件立即还原全部设置。",
       "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
       "homepageLabel": "GitHub",
       "icon": "icon.png",
@@ -77,28 +135,58 @@
         "screenshots/1.png"
       ],
       "tags": [
-        "专注",
-        "省电",
+        "家长管控",
+        "隐私",
         "可逆覆盖"
       ],
       "minVersion": "1.3.0",
-      "path": "com.newera.focus-mode/",
+      "path": "com.windf.kids-mode/",
       "files": [
         "plugin.json",
         "body/modification.json",
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 22837
+      "size": 26423
     },
     {
-      "id": "com.newera.ads-rules",
-      "name": "广告与追踪规则扩展包",
+      "id": "com.windf.midnight",
+      "name": "深空模式",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "WinDF-NES",
+      "description": "一键切换深空视觉：深色主题 + Acrylic 模糊材质 + 深空蓝强调色，窗口标题追加「· 深空」。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "材质",
+        "深空蓝",
+        "可逆覆盖"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.windf.midnight/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 20305
+    },
+    {
+      "id": "com.windf.phish-rules",
+      "name": "钓鱼与诈骗规则扩展包",
       "version": "1.0.0",
       "type": "resource",
       "category": "security",
-      "author": "SevenEndpoint官方",
-      "description": "为 Web 防护的「广告 / 跟踪器」分类贡献 42 条扩展域名规则，以并集去重方式合并进内置规则库，不覆盖任何内置条目；禁用插件即从规则库移除，无需重启。",
+      "author": "WinDF-NES",
+      "description": "为 Web 防护的「诈骗」分类贡献 36 条扩展域名规则（钓鱼/仿冒/短信诈骗拦截站），以并集去重方式合并进内置规则库，不覆盖任何内置条目；禁用插件即从规则库移除，无需重启。",
       "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
       "homepageLabel": "GitHub",
       "icon": "icon.png",
@@ -107,18 +195,48 @@
       ],
       "tags": [
         "规则包",
-        "广告拦截",
+        "钓鱼",
+        "诈骗",
         "并集合并"
       ],
       "minVersion": "1.3.0",
-      "path": "com.newera.ads-rules/",
+      "path": "com.windf.phish-rules/",
       "files": [
         "plugin.json",
-        "body/rules/ads-extra.txt",
+        "body/rules/scam-extra.txt",
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 24046
+      "size": 24727
+    },
+    {
+      "id": "com.windf.sysinfo",
+      "name": "系统信息中心",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "WinDF-NES",
+      "description": "一页看清控制台环境：版本、更新通道、语言、主题、材质、强调色、引擎状态与运行时长全部实时绑定；附带一键切换深浅色主题、切换材质、复制版本号与导出快照。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "环境信息",
+        "主题切换",
+        "实时数据"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.windf.sysinfo/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 21229
     }
   ]
 }

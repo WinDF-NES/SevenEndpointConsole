@@ -1,0 +1,13 @@
+{
+  "overrides": {
+    "pollRate": "Eco",
+    "titleSuffix": " · 青少年模式",
+    "flags": {
+      "privacy_enabled": "true"
+    },
+    "hidePages": ["cloud", "tool-uninstall", "tool-autorun"],
+    "strings": {
+      "Dash_Protection": "防护状态（青少年模式）"
+    }
+  }
+}

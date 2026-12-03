@@ -96,17 +96,40 @@ public sealed partial class PluginPage : Page
 
             foreach (var row in section.Rows)
             {
-                if (string.Equals(row.Type, "link", StringComparison.OrdinalIgnoreCase)
-                    && Uri.TryCreate(Resolve(row.Url), UriKind.Absolute, out var rowUri))
+                if (string.Equals(row.Type, "link", StringComparison.OrdinalIgnoreCase))
                 {
-                    var link = new HyperlinkButton
+                    // Link rows come in two flavours: an absolute http(s) URL
+                    // becomes a real hyperlink; an "action" kind ("open:scan",
+                    // "open-plugin:<id>", "refresh"…) becomes a button that
+                    // runs the same action pipeline as the bottom bar. Plain
+                    // link rows without either degrade to an inert caption.
+                    if (!string.IsNullOrWhiteSpace(row.Action))
                     {
-                        Content = row.Label,
-                        NavigateUri = rowUri,
-                        FontSize = 13,
-                    };
-                    stack.Children.Add(link);
-                    continue;
+                        var captured = row;
+                        var act = new Button
+                        {
+                            Content = row.Label,
+                            VerticalAlignment = VerticalAlignment.Center,
+                            HorizontalAlignment = HorizontalAlignment.Left,
+                            Padding = new Thickness(14, 4, 14, 6),
+                        };
+                        act.Click += async (_, _) => await RunAction(
+                            new PluginPageAction { Label = captured.Label, Kind = captured.Action },
+                            model, manifest, new TextBlock());
+                        stack.Children.Add(act);
+                        continue;
+                    }
+                    if (Uri.TryCreate(Resolve(row.Url), UriKind.Absolute, out var rowUri))
+                    {
+                        var link = new HyperlinkButton
+                        {
+                            Content = row.Label,
+                            NavigateUri = rowUri,
+                            FontSize = 13,
+                        };
+                        stack.Children.Add(link);
+                        continue;
+                    }
                 }
 
                 var value = Resolve(row.Bind.Length > 0 ? row.Bind : row.Value, row.Value);

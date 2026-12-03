@@ -47,7 +47,19 @@ public static class AppSettings
     public const string DefaultAccent = AccentPalette.Default;
 
     public static string LanguageId { get; private set; } = Localization.DefaultId;  // en-US
-    public static ThemeMode Theme { get; private set; } = ThemeMode.Follow;
+    // The getter applies a reversible modification-plugin override on top
+    // ("theme": "Follow"|"Light"|"Dark"). Save() writes the backing field, so
+    // a plugin can never contaminate settings.json — disabling the plugin
+    // restores the user's own mode immediately.
+    private static ThemeMode _theme = ThemeMode.Follow;
+    public static ThemeMode Theme
+    {
+        get => PluginOverride("theme") is { Length: > 0 } t
+               && Enum.TryParse<ThemeMode>(t, true, out var mode)
+            ? mode
+            : _theme;
+        private set => _theme = value;
+    }
     // Backing fields hold the *user's* choice; the public getters apply a
     // reversible plugin overlay on top. Save() writes the backing fields, so a
     // modification plugin can never contaminate settings.json.
@@ -74,8 +86,18 @@ public static class AppSettings
     public static bool AccentFollowSystem { get; private set; }
     /// <summary>Release channel the update checker consults. Defaults to GA.</summary>
     public static UpdateChannel Channel { get; private set; } = UpdateChannel.Ga;
-    /// <summary>Window background material. Defaults to Mica.</summary>
-    public static BackdropKind Backdrop { get; private set; } = BackdropKind.Mica;
+    /// <summary>Window background material. Defaults to Mica. A modification
+    /// plugin can override it ("backdrop": "Mica"|"MicaAlt"|"Acrylic"|"None")
+    /// the same reversible way as the theme.</summary>
+    private static BackdropKind _backdrop = BackdropKind.Mica;
+    public static BackdropKind Backdrop
+    {
+        get => PluginOverride("backdrop") is { Length: > 0 } b
+               && Enum.TryParse<BackdropKind>(b, true, out var kind)
+            ? kind
+            : _backdrop;
+        private set => _backdrop = value;
+    }
     /// <summary>Whether the About page shows the echo-cave card. Off by default.</summary>
     public static bool CaveVisible { get; private set; }
 
@@ -400,8 +422,40 @@ public static class AppSettings
     /// the labels and the defaults together.
     /// </para>
     /// </summary>
-    public static bool Flag(string key, bool fallback) =>
-        _flags.TryGetValue(key, out var value) ? value : fallback;
+    /// <summary>Effective flag value. Order: modification-plugin flag overlay
+    /// ("flags": { … } in modification.json, stored under "flag:<key>") first,
+    /// then the user's stored value, then the shipped default. The overlay is
+    /// deliberately allowed to override the user too — a plugin that promises
+    /// "focus mode" must not be silently beaten by a stale toggle — but it
+    /// lives only in memory and vanishes when the plugin is disabled.</summary>
+    public static bool Flag(string key, bool fallback)
+    {
+        if (PluginOverride("flag:" + key) is { Length: > 0 } raw
+            && bool.TryParse(raw, out var forced))
+        {
+            return forced;
+        }
+        return _flags.TryGetValue(key, out var value) ? value : fallback;
+    }
+
+    /// <summary>Suffix a modification plugin may append to every window/page
+    /// title (e.g. " · 专注模式"). Empty when no plugin asks for one.</summary>
+    public static string TitleSuffix => PluginOverride("titleSuffix") ?? "";
+
+    /// <summary>Rail tags a modification plugin asks to hide ("hidePages").
+    /// Protected tags (dash/about/store/plugins/dev and the tool pages) are
+    /// filtered out by <see cref="MainWindow"/> — the manager, the store and
+    /// the escape hatch must always stay reachable so a bad plugin can be
+    /// uninstalled. The recovery environment is a separate process that never
+    /// reads these overrides, which is exactly the point.</summary>
+    public static string[] HiddenPages =>
+        (PluginOverride("hidePages") ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(t => TitleKeysLikeTag(t))
+            .ToArray();
+
+    private static bool TitleKeysLikeTag(string tag)
+        => tag.Length > 0 && tag.All(c => char.IsLetterOrDigit(c) || c == '-');
 
     /// <summary>
     /// True while cloud scans are hash-only. Default off: the third-party

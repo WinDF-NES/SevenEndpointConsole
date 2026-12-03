@@ -1,0 +1,45 @@
+{
+  "title": "安全工具速查台",
+  "subtitle": "常用页面一键直达，不用再翻侧边栏",
+  "sections": [
+    {
+      "title": "一键直达",
+      "icon": "\uE8A9",
+      "rows": [
+        { "label": "本地扫描", "type": "link", "action": "open:scan", "hint": "快速 / 全盘扫描" },
+        { "label": "云端查杀", "type": "link", "action": "open:cloud", "hint": "第三方引擎复核" },
+        { "label": "拦截记录", "type": "link", "action": "open:inter", "hint": "全部实时拦截明细" }
+      ]
+    },
+    {
+      "title": "维护工具",
+      "icon": "\uE74E",
+      "rows": [
+        { "label": "垃圾清理", "type": "link", "action": "open:cleanup", "hint": "清理缓存与残留" },
+        { "label": "提速优化", "type": "link", "action": "open:boost", "hint": "自启动与后台负载" },
+        { "label": "自启动管理", "type": "link", "action": "open:tool-autorun", "hint": "注册表 / 启动文件夹 / 计划任务" },
+        { "label": "软件卸载", "type": "link", "action": "open:tool-uninstall", "hint": "官方卸载器 + 残留清理" }
+      ]
+    },
+    {
+      "title": "深度排查",
+      "icon": "\uE946",
+      "rows": [
+        { "label": "权限链", "type": "link", "action": "open:chains", "hint": "提权路径视图" },
+        { "label": "隔离区", "type": "link", "action": "open:quar", "hint": "待处置文件" },
+        { "label": "插件管理", "type": "link", "action": "open:plugins", "hint": "启停 / 升级 / 删除" }
+      ]
+    },
+    {
+      "title": "外部资源",
+      "icon": "\uE8A7",
+      "rows": [
+        { "label": "GitHub 仓库 ↗", "type": "link", "url": "https://github.com/WinDF-NES/SevenEndpointConsole", "hint": "插件开发文档" }
+      ]
+    }
+  ],
+  "actions": [
+    { "label": "打开设置", "kind": "open:set" },
+    { "label": "打开仪表板", "kind": "open:dash" }
+  ]
+}

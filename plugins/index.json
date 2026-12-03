@@ -1,103 +1,124 @@
 {
   "schema": 1,
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "repository": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "raw": "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/",
   "plugins": [
     {
-      "id": "com.newera.endpoint-health",
-      "name": "终端健康周报",
-      "version": "1.1.0",
+      "id": "com.newera.live-overview",
+      "name": "实时态势",
+      "version": "1.0.0",
       "type": "feature",
+      "category": "security",
       "author": "NewEra Studio",
-      "description": "在控制台新增「健康周报」页面：汇总本周拦截次数、安全评分、引擎在线率与隔离区待处置项，并可按日查看趋势、导出 CSV。不改动任何原有页面。",
-      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole/tree/main/plugins/com.newera.endpoint-health",
+      "description": "一个实时数据页面：防护评分、引擎状态、今日拦截、放行、隔离区、权限链等全部绑定宿主真实数据，随页面刷新而更新；支持一键打开扫描 / 隔离区，并可导出当前快照为 CSV。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png",
-        "screenshots/2.png"
+        "screenshots/1.png"
       ],
       "tags": [
-        "报表",
-        "监控",
+        "实时数据",
+        "态势",
         "新增页面"
       ],
-      "minVersion": "1.2.0",
-      "path": "com.newera.endpoint-health/",
+      "minVersion": "1.3.0",
+      "path": "com.newera.live-overview/",
       "files": [
         "plugin.json",
+        "body/page.json",
         "icon.png",
-        "screenshots/1.png",
-        "screenshots/2.png",
-        "body/page.json"
+        "screenshots/1.png"
       ],
-      "size": 62869,
-      "category": "report"
+      "size": 22708
     },
     {
-      "id": "com.newera.stealth-shell",
-      "name": "极简暗色外壳",
-      "version": "1.1.0",
-      "type": "modification",
-      "author": "NES 主题组",
-      "description": "修改原有前端与后端：把强调色换成紫色、把仪表板标题改为「态势总览」、把引擎轮询速率降到 Eco（3000ms）。所有改动都是可逆覆盖层，禁用插件即还原。",
-      "homepage": "https://space.bilibili.com/3546862616939866",
-      "homepageLabel": "哔哩哔哩",
-      "icon": "icon.png",
-      "screenshots": [
-        "screenshots/1.png",
-        "screenshots/2.png"
-      ],
-      "tags": [
-        "主题",
-        "外观",
-        "后端调优"
-      ],
-      "minVersion": "1.2.0",
-      "path": "com.newera.stealth-shell/",
-      "files": [
-        "plugin.json",
-        "icon.png",
-        "screenshots/1.png",
-        "screenshots/2.png",
-        "body/modification.json"
-      ],
-      "size": 71486,
-      "category": "appearance"
-    },
-    {
-      "id": "com.newera.cn-threat-rules",
-      "name": "中文威胁规则扩展包",
-      "version": "2.0.1",
-      "type": "resource",
-      "author": "NES 威胁情报组",
-      "description": "提供 3 个额外规则文件（共 142 条中文互联网赌博 / 钓鱼 / 诈骗域名），以并集去重方式合并进 Web 防护规则库，不覆盖内置规则。",
-      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole/tree/main/plugins/com.newera.cn-threat-rules",
+      "id": "com.newera.quick-nav",
+      "name": "安全工具速查台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "NewEra Studio",
+      "description": "把散落在侧边栏与开发者工具里的常用页面聚合成一个速查台：扫描、清理、提速、自启动、卸载、云端查杀、权限链、拦截记录，全部一键直达，并附外部资源链接。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png",
-        "screenshots/2.png"
+        "screenshots/1.png"
       ],
       "tags": [
-        "规则库",
-        "威胁情报",
-        "资源包"
+        "导航",
+        "效率",
+        "聚合"
       ],
-      "minVersion": "1.2.0",
-      "path": "com.newera.cn-threat-rules/",
+      "minVersion": "1.3.0",
+      "path": "com.newera.quick-nav/",
       "files": [
         "plugin.json",
+        "body/page.json",
         "icon.png",
-        "screenshots/1.png",
-        "screenshots/2.png",
-        "body/rules/gambling-extra.txt",
-        "body/rules/phishing-extra.txt",
-        "body/rules/scam-extra.txt"
+        "screenshots/1.png"
       ],
-      "size": 72866,
-      "category": "security"
+      "size": 20333
+    },
+    {
+      "id": "com.newera.focus-mode",
+      "name": "专注模式",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "NES 主题组",
+      "description": "一键进入专注模式：轮询降为 Eco（3000ms）、强制开启隐私上传保护、隐藏「垃圾清理 / 提速优化」入口、窗口标题追加「· 专注」标记。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "专注",
+        "省电",
+        "可逆覆盖"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.focus-mode/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 22785
+    },
+    {
+      "id": "com.newera.ads-rules",
+      "name": "广告与追踪规则扩展包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "NES 威胁情报组",
+      "description": "为 Web 防护的「广告 / 跟踪器」分类贡献 42 条扩展域名规则，以并集去重方式合并进内置规则库，不覆盖任何内置条目；禁用插件即从规则库移除，无需重启。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "广告拦截",
+        "并集合并"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.ads-rules/",
+      "files": [
+        "plugin.json",
+        "body/rules/ads-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 24003
     }
   ]
 }

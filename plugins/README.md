@@ -63,8 +63,9 @@ plugins/
 | 字段 | 说明 |
 |---|---|
 | `label` / `value` / `hint` | 原有三列 |
-| `type` | `metric`（默认，渲染数值行）或 `link`（渲染超链接，配合 `url`） |
-| `url` | `type: "link"` 时的目标地址 |
+| `type` | `metric`（默认，渲染数值行）或 `link`（渲染可点行：配 `url` 为超链接，配 `action` 为按钮） |
+| `url` | `type: "link"` 时的外链地址（http/https） |
+| `action` | `type: "link"` 时的内部动作，与底部动作栏同一套 kind |
 | `bind` | 实时数据绑定键，设置后 `value` 被真实控制台数据替换 |
 
 支持的 `bind` 键：`protection`（防护评分）、`protection-status`、`file-protect-status`、`blocked`（拦截计数）、`released`、`interceptions`（拦截记录数）、`notifications`、`chains`（权限链数）、`events`、`quarantine`（隔离区文件数）、`rules`（插件规则条数）、`plugins`（已装插件数）、`engine`（引擎在线状态）、`uptime`、`poll`（当前轮询间隔）。未知键回退到行自身的 `value`，不会报错。
@@ -83,9 +84,20 @@ plugins/
 | `open:<tag>` | 跳转到宿主任意页面（`open:scan`、`open:plugins`、`open:store`…，与命令行 `--goto` 同一套 tag） |
 | `open-plugin:<id>` | 打开另一个已启用的功能插件页面 |
 
-### 修改性插件可覆盖的键
+### 修改性插件可覆盖的键（可触及宿主任意界面与行为，恢复环境除外）
 
-`accent`（强调色）、`pollRate`（Fast / Normal / Eco）、`strings.*`（任意宿主词条，包括 Nav_*）。
+| 键 | 取值 | 效果 |
+|---|---|---|
+| `accent` | `#RRGGBB` | 强调色（用户手选色优先于插件覆盖） |
+| `pollRate` | `Fast` / `Normal` / `Eco` | 引擎轮询间隔 |
+| `theme` | `Follow` / `Light` / `Dark` | 深浅色模式（实时切换，禁用即还原） |
+| `backdrop` | `Mica` / `MicaAlt` / `Acrylic` / `None` | 窗口材质（实时切换） |
+| `titleSuffix` | 任意文本 | 追加到页面标题与任务栏标题 |
+| `flags.*` | `"true"` / `"false"` | 强制覆盖任意宿主行为开关（如 `privacy_enabled`） |
+| `hidePages` | tag 数组 | 折叠侧边栏指定页面（`dash/about/store/plugins/dev` 受保护，永远不可隐藏） |
+| `strings.*` | 任意词条 | 覆盖任意宿主文案（包括 Nav_*） |
+
+安全边界：所有覆盖只存在于内存，禁用插件立即还原；恢复环境（崩溃诊断程序）是独立进程，从不读取这些覆盖——插件永远改不到恢复环境，这保证了坏插件总能在壳外被卸载。
 
 ## 资源插件
 

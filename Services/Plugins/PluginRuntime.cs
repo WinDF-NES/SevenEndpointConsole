@@ -38,6 +38,10 @@ public sealed class PluginPageRow
     /// replaced by real console data each time the page renders (see
     /// PluginPage.BindValue for the supported keys).</summary>
     [JsonPropertyName("bind")] public string Bind { get; set; } = "";
+    /// <summary>Action kind attached to a "link" row: "open:scan", "refresh",
+    /// "export-csv"… rendered as a button instead of a URI launcher, so a row
+    /// can navigate inside the host without leaving the shell.</summary>
+    [JsonPropertyName("action")] public string Action { get; set; } = "";
 }
 
 public sealed class PluginPageAction
@@ -101,8 +105,34 @@ public static class PluginRuntime
                         foreach (var s in prop.Value.EnumerateObject())
                             if (s.Value.ValueKind == JsonValueKind.String) strings[s.Name] = s.Value.GetString() ?? "";
                     }
+                    else if (prop.NameEquals("flags"))
+                    {
+                        // Boolean behaviour overlays: each entry forces
+                        // AppSettings.Flag(key) while the plugin is enabled.
+                        foreach (var f in prop.Value.EnumerateObject())
+                            if (f.Value.ValueKind == JsonValueKind.String || f.Value.ValueKind == JsonValueKind.True || f.Value.ValueKind == JsonValueKind.False)
+                                settings["flag:" + f.Name] = f.Value.ValueKind == JsonValueKind.String
+                                    ? (f.Value.GetString() ?? "")
+                                    : (f.Value.ValueKind == JsonValueKind.True ? "true" : "false");
+                    }
+                    else if (prop.NameEquals("hidePages"))
+                    {
+                        // Rail rows to collapse while the plugin is enabled.
+                        // MainWindow filters protected tags, so the manager and
+                        // the store stay reachable no matter what a plugin lists.
+                        if (prop.Value.ValueKind == JsonValueKind.Array)
+                        {
+                            var tags = prop.Value.EnumerateArray()
+                                .Where(t => t.ValueKind == JsonValueKind.String)
+                                .Select(t => t.GetString() ?? "")
+                                .Where(t => t.Length > 0);
+                            settings["hidePages"] = string.Join(",", tags);
+                        }
+                    }
                     else if (prop.Value.ValueKind == JsonValueKind.String)
                     {
+                        // Generic scalar overrides: accent, pollRate, theme,
+                        // backdrop, titleSuffix — each consumed by its own getter.
                         settings[prop.Name] = prop.Value.GetString() ?? "";
                     }
                 }

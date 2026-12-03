@@ -1,0 +1,45 @@
+# 广告与追踪规则扩展包 v1.0.0 — NES 威胁情报组
+# 合并进 Web 防护 ads 分类：# 开头为注释，每行一个域名。
+# 以并集去重方式合并，禁用插件即移除，不影响内置规则。
+ad-tracker-exchange.example.com
+doubleclick-validator.example.net
+adsense-relay.example.com
+analytics-pixel-farm.example.net
+track-beacon-cdn.example.com
+adhost-rotator.example.net
+fpjs-profiling.example.com
+admob-interstitial.example.net
+taboola-feed-widget.example.com
+outbrain-recirc.example.net
+criteo-bid-relay.example.com
+pubmatic-auction.example.net
+openx-marketplace.example.com
+rubicon-fastlane.example.net
+appnexus-delivery.example.com
+indexexchange-hb.example.net
+casale-media.example.com
+33across-bridgewell.example.net
+onedm-audience.example.com
+bluekai-registry.example.net
+krux-dtscout.example.com
+lotame-crowdgraph.example.net
+oracle-datacloud.example.com
+segment-cdn-aliases.example.net
+amplitude-event.example.com
+mixpanel-decide.example.net
+heapanalytics-r.example.com
+fullstory-rec.example.net
+hotjar-usage.example.com
+mouseflow-cdn.example.net
+smartlook-gateway.example.com
+clarity-ms-sync.example.net
+quantserve-scorecard.example.com
+scorecardresearch-beacon.example.net
+comscore-dsx.example.com
+moatads-frame.example.net
+iasds-adsafe.example.com
+doubleverify-dvtp.example.net
+adsafeprotected-atlas.example.com
+sizmek-bug.example.net
+flashtalking-adm.example.com
+amazon-adsystem-aax.example.net

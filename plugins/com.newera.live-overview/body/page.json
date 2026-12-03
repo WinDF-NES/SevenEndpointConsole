@@ -1,0 +1,36 @@
+{
+  "title": "实时态势",
+  "subtitle": "全部数值绑定宿主真实状态，点「刷新数据」即刻更新",
+  "sections": [
+    {
+      "title": "系统状态",
+      "icon": "\uE9D9",
+      "rows": [
+        { "label": "防护评分", "bind": "protection", "hint": "实时防护覆盖情况" },
+        { "label": "引擎状态", "bind": "engine", "hint": "本地引擎链路" },
+        { "label": "文件防护", "bind": "file-protect-status", "hint": "文件实时防护开关" },
+        { "label": "本次运行时长", "bind": "uptime", "hint": "自控制台启动起" },
+        { "label": "当前轮询间隔", "bind": "poll", "hint": "受设置或修改性插件影响" }
+      ]
+    },
+    {
+      "title": "威胁与记录",
+      "icon": "\uE721",
+      "rows": [
+        { "label": "今日拦截", "bind": "blocked", "hint": "实时防护累计拦截" },
+        { "label": "放行次数", "bind": "released", "hint": "人工确认放行" },
+        { "label": "拦截记录", "bind": "interceptions", "hint": "记录条数" },
+        { "label": "通知", "bind": "notifications", "hint": "通知中心条数" },
+        { "label": "隔离区", "bind": "quarantine", "hint": "待处置文件数" },
+        { "label": "权限链", "bind": "chains", "hint": "攻击链视图条目" },
+        { "label": "插件规则", "bind": "rules", "hint": "资源插件贡献的规则行" }
+      ]
+    }
+  ],
+  "actions": [
+    { "label": "打开扫描", "kind": "open:scan" },
+    { "label": "打开隔离区", "kind": "open:quar" },
+    { "label": "刷新数据", "kind": "refresh" },
+    { "label": "导出 CSV", "kind": "export-csv" }
+  ]
+}

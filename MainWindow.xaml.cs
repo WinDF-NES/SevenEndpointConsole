@@ -237,6 +237,9 @@ public sealed partial class MainWindow : Window
         RootGrid.DataContext = Vm;
 
         Title = "SevenEndpoint Security Console";
+        // A modification plugin's titleSuffix lands in the taskbar caption too;
+        // applied at construction, refreshed with the rest of the overlays.
+        Title += AppSettings.TitleSuffix;
         ExtendsContentIntoTitleBar = true;
         // The Window-level property is only a WinUI-side flag; the actual window
         // chrome is owned by AppWindow. Keep both in sync.
@@ -341,7 +344,10 @@ public sealed partial class MainWindow : Window
         // back empty; a command line tag removes that flakiness.
         // Feature plugins contribute their own navigation rows. Build them
         // before any --goto: handling so a plugin tag can be selected too.
+        // Modification-plugin "hidePages" overlays collapse rail rows here as
+        // well — on first paint, not only after the next overlay refresh.
         RefreshPluginNav();
+        ApplyPageHiding();
 
         var gotoTag = GotoTagFromArgs();
         if (gotoTag is not null)
@@ -1291,16 +1297,18 @@ public sealed partial class MainWindow : Window
     {
         if (PageTitle is null) return;
 
+        var suffix = AppSettings.TitleSuffix;
+
         if (_currentTag.StartsWith("plugin:", System.StringComparison.Ordinal))
         {
             var plugin = PluginRuntime.Find(_currentTag["plugin:".Length..]);
-            PageTitle.Text = plugin?.Name ?? Localization.T("Nav_PluginStore");
+            PageTitle.Text = (plugin?.Name ?? Localization.T("Nav_PluginStore")) + suffix;
             return;
         }
 
-        PageTitle.Text = TitleKeys.TryGetValue(_currentTag, out var key)
+        PageTitle.Text = (TitleKeys.TryGetValue(_currentTag, out var key)
             ? Localization.T(key)
-            : Localization.T("Nav_Dashboard");
+            : Localization.T("Nav_Dashboard")) + suffix;
     }
 
     private bool IsDarkTheme()
@@ -1606,12 +1614,51 @@ public sealed partial class MainWindow : Window
     /// <summary>Applies a plugin overlay without rebuilding the current page.
     /// ReloadChrome would construct a fresh store/manager instance and throw
     /// away the install result the user is looking at; this refreshes only the
-    /// three things an overlay can affect: accent, page title and plugin rows.</summary>
+    /// things an overlay can affect: accent, theme, backdrop, page title,
+    /// plugin rail rows and page hiding.</summary>
     public void ApplyPluginOverlays()
     {
         if (!AppSettings.AccentRainbow) AccentPalette.Apply(AppSettings.Accent);
+
+        // Theme / backdrop overrides are live-applied with the same guarded
+        // paths the Settings page uses, so disabling a modification plugin
+        // visually restores the user's own choice immediately.
+        try
+        {
+            if (RootGrid.ActualTheme != ShellTheme.Resolve(AppSettings.Theme))
+                ApplyThemeMode(AppSettings.Theme);
+        }
+        catch (Exception) { /* theme veil not ready: next launch applies it */ }
+        try
+        {
+            ApplyBackdrop(AppSettings.Backdrop);
+        }
+        catch (Exception) { /* backdrop pipeline busy: next launch applies it */ }
+
         UpdatePageTitle();
         RefreshPluginNav();
+        ApplyPageHiding();
+    }
+
+    /// <summary>Tags a modification plugin may never hide: the dashboard home,
+    /// the About escape hatch, the plugin manager and the store — a bad plugin
+    /// must always be uninstallable from inside the shell. The recovery
+    /// environment is a separate process and is out of reach by construction.</summary>
+    private static readonly System.Collections.Generic.HashSet<string> UnhideableTags = new()
+    { "dash", "about", "store", "plugins", "dev" };
+
+    /// <summary>Collapses rail rows listed by an enabled modification plugin's
+    /// "hidePages" overlay and restores everything else. Called on startup and
+    /// with every overlay refresh.</summary>
+    public void ApplyPageHiding()
+    {
+        var hidden = AppSettings.HiddenPages;
+        foreach (var item in NavItems())
+        {
+            if (item is not NavigationViewItem nav || nav.Tag is not string tag) continue;
+            if (UnhideableTags.Contains(tag)) { nav.Visibility = Visibility.Visible; continue; }
+            nav.Visibility = hidden.Contains(tag) ? Visibility.Collapsed : Visibility.Visible;
+        }
     }
 
     private void NavigateTo(string tag)

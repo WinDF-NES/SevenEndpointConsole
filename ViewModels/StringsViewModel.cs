@@ -633,4 +633,8 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Plug_ThemeLight => T("Plug_ThemeLight");
     public string Plug_Applied => T("Plug_Applied");
     public string Plug_Copied => T("Plug_Copied");
+    public string Plug_BatchDelete => T("Plug_BatchDelete");
+    public string Plug_DeleteSel => T("Plug_DeleteSel");
+    public string Plug_Import => T("Plug_Import");
+    public string Plug_OpenDir => T("Plug_OpenDir");
 }

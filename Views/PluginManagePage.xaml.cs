@@ -19,6 +19,11 @@ namespace SevenEndpoint.Console.Views;
 public sealed partial class PluginManagePage : Page
 {
     private readonly ConsoleViewModel _vm;
+    /// <summary>Batch-delete mode. While on, every row carries a checkbox and
+    /// the header shows a "delete selected (N)" action; selections survive
+    /// rebuilds so toggling a switch mid-selection doesn't clear the set.</summary>
+    private bool _selectMode;
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
 
     public PluginManagePage()
     {
@@ -61,6 +66,10 @@ public sealed partial class PluginManagePage : Page
         EmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         RulesText.Text = string.Format(T("Plug_RulesLoaded"), PluginRuntime.ResourceRuleCount());
 
+        // Prune selections that no longer resolve to an installed plugin.
+        _selected.IntersectWith(list.Select(p => p.Id));
+        UpdateBatchUi();
+
         var index = PluginRepository.LastIndex;
         if (index is not null)
         {
@@ -89,10 +98,12 @@ public sealed partial class PluginManagePage : Page
         };
 
         var grid = new Grid();
+        // slot 0: batch-mode checkbox (collapsed outside select mode), 1: icon,
+        // 2: info, 3: enabled text, 4: optional actions, 5: toggle, 6: delete.
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        // slot 3: optional "open" button, 4: toggle, 5: delete
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -120,7 +131,21 @@ public sealed partial class PluginManagePage : Page
         image.Child = icon is not null
             ? new Image { Source = icon, Width = 40, Height = 40 }
             : (UIElement)new FontIcon { Glyph = "\uEA86", FontSize = 20, Foreground = AccentBrush() };
-        Grid.SetColumn(image, 0);
+        Grid.SetColumn(image, 1);
+
+        // Batch-delete checkbox: hidden unless the user is in select mode.
+        var id = p.Id;
+        var check = new CheckBox
+        {
+            IsChecked = _selected.Contains(id),
+            MinWidth = 0,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 12, 0),
+            Visibility = _selectMode ? Visibility.Visible : Visibility.Collapsed,
+        };
+        check.Checked += (_, _) => { _selected.Add(id); UpdateBatchUi(); };
+        check.Unchecked += (_, _) => { _selected.Remove(id); UpdateBatchUi(); };
+        grid.Children.Add(check);
 
         var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 3 };
         info.Children.Add(new TextBlock
@@ -162,7 +187,7 @@ public sealed partial class PluginManagePage : Page
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 2,
         });
-        Grid.SetColumn(info, 1);
+        Grid.SetColumn(info, 2);
 
         var status = new TextBlock
         {
@@ -172,7 +197,7 @@ public sealed partial class PluginManagePage : Page
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(12, 0, 16, 0),
         };
-        Grid.SetColumn(status, 2);
+        Grid.SetColumn(status, 3);
 
         // Slot 3 stacks the optional actions: "open" for enabled feature
         // plugins, "update" when the store carries a newer release.
@@ -212,11 +237,10 @@ public sealed partial class PluginManagePage : Page
             actions.Children.Add(upgrade);
         }
         if (actions.Children.Count > 0) grid.Children.Add(actions);
-        Grid.SetColumn(actions, 3);
+        Grid.SetColumn(actions, 4);
 
         // The switch itself is the state: no separate enable/disable label
         // pair to re-read on every row.
-        var id = p.Id;
         var toggle = new ToggleSwitch
         {
             IsOn = p.Enabled,
@@ -228,7 +252,7 @@ public sealed partial class PluginManagePage : Page
             Margin = new Thickness(0, 0, 10, 0),
         };
         toggle.Toggled += (_, _) => Toggle(id, toggle.IsOn);
-        Grid.SetColumn(toggle, 4);
+        Grid.SetColumn(toggle, 5);
 
         var delete = new Button
         {
@@ -237,7 +261,7 @@ public sealed partial class PluginManagePage : Page
             VerticalAlignment = VerticalAlignment.Center,
         };
         delete.Click += async (_, _) => await ConfirmDelete(id, p.Name);
-        Grid.SetColumn(delete, 5);
+        Grid.SetColumn(delete, 6);
 
         grid.Children.Add(image);
         grid.Children.Add(info);
@@ -283,6 +307,87 @@ public sealed partial class PluginManagePage : Page
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         if (!PluginStore.Delete(id)) return;
         ApplyChange(string.Format(T("Plug_Deleted"), name));
+    }
+
+    /// <summary>Batch-delete checkbox: hidden unless the user is in select mode.</summary>
+    private void OnBatchDelete(object sender, RoutedEventArgs e)
+    {
+        _selectMode = !_selectMode;
+        if (!_selectMode) _selected.Clear();
+        Build();
+    }
+
+    /// <summary>Refreshes the header's batch buttons from the current state.</summary>
+    private void UpdateBatchUi()
+    {
+        var show = _selectMode;
+        DeleteSelButton.Visibility = show && _selected.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DeleteSelButton.Content = string.Format(T("Plug_DeleteSel"), _selected.Count);
+    }
+
+    private async void OnDeleteSelected(object sender, RoutedEventArgs e)
+    {
+        if (_selected.Count == 0) return;
+        var count = _selected.Count;
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = T("Plug_BatchDelete"),
+            Content = string.Format(T("Plug_BatchConfirm"), count),
+            PrimaryButtonText = T("Plug_DeleteYes"),
+            CloseButtonText = T("Plug_DeleteNo"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        ShellTheme.ApplyTo(dialog);
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        foreach (var id in _selected.ToList()) PluginStore.Delete(id);
+        _selected.Clear();
+        _selectMode = false;
+        ApplyChange(string.Format(T("Plug_BatchDeleted"), count));
+    }
+
+    /// <summary>Imports one or more .zip plugin packages (or nothing — the
+    /// folder variant lives in the store's local-install menu). Each package
+    /// goes through the same staging → manifest → atomic commit pipeline as a
+    /// store install; the summary reports successes and failures separately.</summary>
+    private async void OnImport(object sender, RoutedEventArgs e)
+    {
+        var shell = MainWindow.Shell;
+        if (shell is null) return;
+        var picker = new Windows.Storage.Pickers.FileOpenPicker();
+        WinRT.Interop.InitializeWithWindow.Initialize(picker,
+            WinRT.Interop.WindowNative.GetWindowHandle(shell));
+        picker.FileTypeFilter.Add(".zip");
+        var files = await picker.PickMultipleFilesAsync();
+        if (files is null || files.Count == 0) return;
+
+        StatusText.Text = T("Plug_Installing");
+        int ok = 0, fail = 0;
+        foreach (var file in files)
+        {
+            var (success, _) = await PluginRepository.InstallFromPathAsync(file.Path);
+            if (success) ok++; else fail++;
+        }
+        PluginRuntime.Refresh();
+        MainWindow.Shell?.ApplyPluginOverlays();
+        StatusText.Text = string.Format(T("Plug_ImportSummary"), ok, fail);
+        Build();
+    }
+
+    /// <summary>Opens the on-disk plugin folder in Explorer for manual inspection.</summary>
+    private async void OnOpenDir(object sender, RoutedEventArgs e)
+    {
+        PluginStore.EnsureRoot();
+        try
+        {
+            await Windows.System.Launcher.LaunchFolderPathAsync(PluginStore.RootDir);
+        }
+        catch (Exception)
+        {
+            try { System.Diagnostics.Process.Start("explorer.exe", "\"" + PluginStore.RootDir + "\""); }
+            catch (Exception) { }
+        }
     }
 
     private void ApplyChange(string message)

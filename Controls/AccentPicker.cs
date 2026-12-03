@@ -72,7 +72,7 @@ public static class AccentPicker
         followRow.Children.Add(followToggle);
 
         var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
-        var swatches = new List<(Border Ring, Border Wedge, string Hex)>();
+        var swatches = new List<(Border Ring, Border Wedge, FontIcon Tick, string Hex)>();
 
         // header strip: chip + hex + the custom button, all packed to the left so
         // the control keeps its own width instead of stretching across the card
@@ -213,6 +213,24 @@ public static class AccentPicker
             // the fill Border is the clip host: Border trims its child to the
             // CornerRadius, which keeps the notch inside the tile silhouette
             var fillHost = new Grid();
+
+            // centred tick: the corner notch alone is too quiet at 34 px, so the
+            // active tile also carries a check glyph in its middle, coloured by
+            // the swatch's own luminance (dark swatch → light tick, and back)
+            var swatchLum = (0.2126 * colour.R + 0.7152 * colour.G + 0.0722 * colour.B) / 255.0;
+            var tick = new FontIcon
+            {
+                Glyph = "\uE73E",
+                FontSize = 15,
+                Foreground = new SolidColorBrush(swatchLum > 0.55
+                    ? Windows.UI.Color.FromArgb(235, 26, 26, 26)
+                    : Windows.UI.Color.FromArgb(240, 250, 250, 250)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 1),
+                Visibility = Visibility.Collapsed,
+            };
+            fillHost.Children.Add(tick);
             fillHost.Children.Add(wedge);
             fill.Child = fillHost;
 
@@ -229,7 +247,8 @@ public static class AccentPicker
                 AccentPalette.Normalize(AppSettings.Accent), StringComparison.OrdinalIgnoreCase);
 
             // unselected tiles get a quiet ring on hover so the grid feels
-            // interactive; the wedge is reserved for the active one
+            // interactive; the notch, tick and outline are reserved for the
+            // active one
             tile.PointerEntered += (s, e) =>
             {
                 if (!selected()) ring.BorderBrush = Palette.Brush("Border");
@@ -244,7 +263,7 @@ public static class AccentPicker
             Grid.SetColumn(tile, i % WindowsAccentColors.Columns);
             Grid.SetRow(tile, i / WindowsAccentColors.Columns);
             grid.Children.Add(tile);
-            swatches.Add((ring, wedge, hex));
+            swatches.Add((ring, wedge, tick, hex));
         }
 
         for (int r = 0; r < (colors.Count + WindowsAccentColors.Columns - 1) / WindowsAccentColors.Columns; r++)
@@ -350,7 +369,7 @@ public static class AccentPicker
         hexText.Text = $"#{current.TrimStart('#').ToUpperInvariant()}";
     }
 
-    private static void RefreshSelection(List<(Border Ring, Border Wedge, string Hex)> swatches)
+    private static void RefreshSelection(List<(Border Ring, Border Wedge, FontIcon Tick, string Hex)> swatches)
     {
         // While following the system no swatch is ticked: none of them decided
         // the colour. A null current compares equal to nothing.
@@ -358,15 +377,22 @@ public static class AccentPicker
             ? null
             : AccentPalette.Normalize(AppSettings.Accent);
 
-        foreach (var (ring, wedge, hex) in swatches)
+        // selection outline: the theme text colour at ~55 % alpha, so the ring
+        // reads against both the swatch fill and the page in dark and light
+        var tc = (Palette.Brush("Text") as SolidColorBrush)?.Color ?? Microsoft.UI.Colors.Black;
+        var outline = new SolidColorBrush(Windows.UI.Color.FromArgb(140, tc.R, tc.G, tc.B));
+
+        foreach (var (ring, wedge, tick, hex) in swatches)
         {
             var selected = hex.Equals(current, StringComparison.OrdinalIgnoreCase);
 
-            // the active tile shows the clipped corner wedge (Windows 11
-            // settings style); its brushes are theme-bound so dark and light
-            // themes both read correctly with no luminance maths. The hover
-            // ring is owned entirely by the pointer handlers.
+            // the active tile shows the clipped corner wedge, a centred check
+            // glyph and a soft outline (Windows 11 settings style); hover
+            // handlers only ever touch unselected tiles, so the outline set
+            // here is safe from being overwritten
             wedge.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+            tick.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+            ring.BorderBrush = selected ? outline : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         }
     }
 }

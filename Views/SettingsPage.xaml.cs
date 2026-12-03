@@ -362,6 +362,7 @@ public sealed partial class SettingsPage : Page
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
+        AutomationProperties.SetAutomationId(expander, "AccentExpander");
         expander.ItemsHeader = body;
         return expander;
     }

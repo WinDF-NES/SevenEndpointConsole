@@ -53,11 +53,19 @@ public static class AppSettings
     // modification plugin can never contaminate settings.json.
     private static string _accent = DefaultAccent;
     private static PollRate _poll = PollRate.Normal;
+    // Once the user picks a swatch by hand their choice outranks any
+    // modification-plugin accent override: without the pin, a plugin that
+    // overrides the accent kept the picker from ticking any swatch (the pinned
+    // colour is rarely one of the 49 tiles) and quietly reverted every pick on
+    // the next launch. Follow-system still owns the live brushes while on.
+    private static bool _accentPinned;
     private static readonly Dictionary<string, string> PluginOverrides =
         new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Canonical #RRGGBB. Legacy keys ("red"…) are normalised on load.</summary>
-    public static string Accent => PluginOverride("accent") is { Length: > 0 } a ? a : _accent;
+    public static string Accent => _accentPinned
+        ? _accent
+        : PluginOverride("accent") is { Length: > 0 } a ? a : _accent;
     /// <summary>
     /// True when the accent tracks the Windows personalisation colour instead of
     /// the stored swatch. <see cref="Accent"/> keeps the last manually picked
@@ -563,6 +571,7 @@ public static class AppSettings
             if (Localization.IsKnownLanguage(data.Language)) LanguageId = data.Language!;
             if (Enum.IsDefined(typeof(ThemeMode), data.Theme)) Theme = (ThemeMode)data.Theme;
             if (!string.IsNullOrEmpty(data.Accent)) _accent = AccentPalette.Normalize(data.Accent);
+            if (data.AccentPinned == true) _accentPinned = true;
             if (data.AccentRainbow == true) AccentRainbow = true;
             if (data.AccentFollowSystem == true) AccentFollowSystem = true;
             // Its own switch since it stopped riding on ShowDevOptions; a file
@@ -708,6 +717,8 @@ public static class AppSettings
     public static void SetAccent(string value)
     {
         _accent = AccentPalette.Normalize(value);
+        // A manual pick outranks plugin accent overrides from now on.
+        _accentPinned = true;
         Save();
     }
 
@@ -909,6 +920,7 @@ public static class AppSettings
                 Language = LanguageId,
                 Theme = (int)Theme,
                 Accent = _accent,
+                AccentPinned = _accentPinned,
                 AccentFollowSystem = AccentFollowSystem,
                 AccentRainbow = AccentRainbow,
                 RainbowDev = RainbowDev,
@@ -978,6 +990,7 @@ public static class AppSettings
         public string? Language { get; set; }
         public int Theme { get; set; }
         public string? Accent { get; set; }
+        public bool? AccentPinned { get; set; }
         public bool? AccentFollowSystem { get; set; }
         public bool? AccentRainbow { get; set; }
         public bool? RainbowDev { get; set; }

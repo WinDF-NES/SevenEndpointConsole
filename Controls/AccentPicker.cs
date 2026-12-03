@@ -72,7 +72,7 @@ public static class AccentPicker
         followRow.Children.Add(followToggle);
 
         var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
-        var swatches = new List<(Border Ring, Border Wedge, FontIcon Tick, string Hex)>();
+        var swatches = new List<(Border Ring, FontIcon Tick, string Hex)>();
 
         // header strip: chip + hex + the custom button, all packed to the left so
         // the control keeps its own width instead of stretching across the card
@@ -139,26 +139,17 @@ public static class AccentPicker
             if (!hex.Equals(AccentPalette.Brand, StringComparison.OrdinalIgnoreCase)) colors.Add(hex);
         }
 
-        // The notch has to contrast with the swatch, not with the page: dark
-        // mode gets a light wedge with a dark tick, light mode the reverse.
-        // Palette "Text" already falls the right way, so the tick is derived
-        // from its luminance ("Panel" is translucent and unusable here).
-        var notchWedge = Palette.Brush("Text");
-        var textColour = (Palette.Brush("Text") as SolidColorBrush)?.Color ?? Microsoft.UI.Colors.Black;
-        var textLum = (0.2126 * textColour.R + 0.7152 * textColour.G + 0.0722 * textColour.B) / 255.0;
-        var notchTick = new SolidColorBrush(textLum > 0.5
-            ? Windows.UI.Color.FromArgb(255, 34, 34, 34)
-            : Windows.UI.Color.FromArgb(255, 252, 252, 252));
+        // The centred tick contrasts with the swatch itself, not with the page:
+        // computed per tile from the swatch's own luminance below.
 
         for (int i = 0; i < colors.Count; i++)
         {
             var hex = colors[i];
             var colour = AccentPalette.Parse(hex);
 
-            // Tile = rounded square made of three stacked layers: an invisible
-            // hover ring, the colour fill, and a corner notch that carries the
-            // tick when selected. The notch hangs off the fill Border, which
-            // clips it to the rounded silhouette.
+            // Tile = rounded square made of two stacked layers: an invisible
+            // selection/hover ring, and the colour fill that carries the
+            // centred tick when selected.
             var tile = new Grid
             {
                 Width = 34,
@@ -185,43 +176,19 @@ public static class AccentPicker
                 Background = new SolidColorBrush(colour),
             };
 
-            // notch: square against the tile's outer top-right corner so the
-            // fill's rounded clip trims it, rounded only on the inner corner so
-            // it reads as a bite taken out of the swatch
-            var wedge = new Border
-            {
-                Width = 15,
-                Height = 15,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top,
-                CornerRadius = new CornerRadius(0, 0, 0, 8),
-                Background = notchWedge,
-                Visibility = Visibility.Collapsed,
-                Child = new FontIcon
-                {
-                    Glyph = "\uE73E",
-                    FontSize = 9,
-                    // the glyph's ink sits low-left in its em box; nudge it
-                    // toward the solid part of the notch
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(3, 0, 0, 2),
-                    Foreground = notchTick,
-                },
-            };
-
             // the fill Border is the clip host: Border trims its child to the
-            // CornerRadius, which keeps the notch inside the tile silhouette
+            // CornerRadius, which keeps the tick inside the tile silhouette
             var fillHost = new Grid();
 
-            // centred tick: the corner notch alone is too quiet at 34 px, so the
-            // active tile also carries a check glyph in its middle, coloured by
-            // the swatch's own luminance (dark swatch → light tick, and back)
+            // centred tick: the active tile carries a check glyph in its
+            // middle, coloured by the swatch's own luminance (dark swatch →
+            // light tick, and back). Single indicator on purpose — the old
+            // corner-notch wedge alongside it read as two competing marks.
             var swatchLum = (0.2126 * colour.R + 0.7152 * colour.G + 0.0722 * colour.B) / 255.0;
             var tick = new FontIcon
             {
                 Glyph = "\uE73E",
-                FontSize = 15,
+                FontSize = 16,
                 Foreground = new SolidColorBrush(swatchLum > 0.55
                     ? Windows.UI.Color.FromArgb(235, 26, 26, 26)
                     : Windows.UI.Color.FromArgb(240, 250, 250, 250)),
@@ -231,7 +198,6 @@ public static class AccentPicker
                 Visibility = Visibility.Collapsed,
             };
             fillHost.Children.Add(tick);
-            fillHost.Children.Add(wedge);
             fill.Child = fillHost;
 
             tile.Children.Add(ring);
@@ -247,7 +213,7 @@ public static class AccentPicker
                 AccentPalette.Normalize(AppSettings.Accent), StringComparison.OrdinalIgnoreCase);
 
             // unselected tiles get a quiet ring on hover so the grid feels
-            // interactive; the notch, tick and outline are reserved for the
+            // interactive; the tick and outline are reserved for the
             // active one
             tile.PointerEntered += (s, e) =>
             {
@@ -263,7 +229,7 @@ public static class AccentPicker
             Grid.SetColumn(tile, i % WindowsAccentColors.Columns);
             Grid.SetRow(tile, i / WindowsAccentColors.Columns);
             grid.Children.Add(tile);
-            swatches.Add((ring, wedge, tick, hex));
+            swatches.Add((ring, tick, hex));
         }
 
         for (int r = 0; r < (colors.Count + WindowsAccentColors.Columns - 1) / WindowsAccentColors.Columns; r++)
@@ -369,7 +335,7 @@ public static class AccentPicker
         hexText.Text = $"#{current.TrimStart('#').ToUpperInvariant()}";
     }
 
-    private static void RefreshSelection(List<(Border Ring, Border Wedge, FontIcon Tick, string Hex)> swatches)
+    private static void RefreshSelection(List<(Border Ring, FontIcon Tick, string Hex)> swatches)
     {
         // While following the system no swatch is ticked: none of them decided
         // the colour. A null current compares equal to nothing.
@@ -382,15 +348,13 @@ public static class AccentPicker
         var tc = (Palette.Brush("Text") as SolidColorBrush)?.Color ?? Microsoft.UI.Colors.Black;
         var outline = new SolidColorBrush(Windows.UI.Color.FromArgb(140, tc.R, tc.G, tc.B));
 
-        foreach (var (ring, wedge, tick, hex) in swatches)
+        foreach (var (ring, tick, hex) in swatches)
         {
             var selected = hex.Equals(current, StringComparison.OrdinalIgnoreCase);
 
-            // the active tile shows the clipped corner wedge, a centred check
-            // glyph and a soft outline (Windows 11 settings style); hover
-            // handlers only ever touch unselected tiles, so the outline set
-            // here is safe from being overwritten
-            wedge.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+            // the active tile shows a centred check glyph and a soft outline;
+            // hover handlers only ever touch unselected tiles, so the outline
+            // set here is safe from being overwritten
             tick.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
             ring.BorderBrush = selected ? outline : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         }

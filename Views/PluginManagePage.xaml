@@ -29,6 +29,8 @@
                     <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,10,0,0">
                         <TextBlock x:Name="RulesText" Style="{ThemeResource CaptionTextBlockStyle}"
                                    Foreground="{ThemeResource Accent}"/>
+                        <TextBlock x:Name="UpdatesText" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource Accent}" Visibility="Collapsed"/>
                         <TextBlock x:Name="StatusText" Style="{ThemeResource CaptionTextBlockStyle}"
                                    Foreground="{ThemeResource Muted}" TextWrapping="Wrap"/>
                     </StackPanel>

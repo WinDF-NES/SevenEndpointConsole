@@ -621,4 +621,12 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Plug_Filter => T("Plug_Filter");
     public string Plug_InstallHint => T("Plug_InstallHint");
     public string Plug_Updated => T("Plug_Updated");
+    public string Plug_Search => T("Plug_Search");
+    public string Plug_LocalInstall => T("Plug_LocalInstall");
+    public string Plug_LocalZip => T("Plug_LocalZip");
+    public string Plug_LocalFolder => T("Plug_LocalFolder");
+    public string Plug_CatAll => T("Plug_CatAll");
+    public string Plug_Category => T("Plug_Category");
+    public string Plug_Upgrade => T("Plug_Upgrade");
+    public string Plug_UpdateBadge => T("Plug_UpdateBadge");
 }

@@ -71,15 +71,45 @@ public sealed partial class PluginPage : Page
                 Margin = new Thickness(0, 0, 0, 14),
             };
             var stack = new StackPanel { Spacing = 10 };
-            stack.Children.Add(new TextBlock
+
+            // Section title, with the optional plugin-chosen glyph. An unknown
+            // glyph string simply renders as tofu inside the plugin's own page —
+            // never a shell problem.
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            if (!string.IsNullOrWhiteSpace(section.Icon))
+            {
+                head.Children.Add(new FontIcon
+                {
+                    Glyph = section.Icon,
+                    FontSize = 16,
+                    Foreground = MutedBrush(),
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+            }
+            head.Children.Add(new TextBlock
             {
                 Text = section.Title,
                 Style = (Style)Application.Current.Resources["CardHeaderText"],
                 Margin = new Thickness(0),
             });
+            stack.Children.Add(head);
 
             foreach (var row in section.Rows)
             {
+                if (string.Equals(row.Type, "link", StringComparison.OrdinalIgnoreCase)
+                    && Uri.TryCreate(Resolve(row.Url), UriKind.Absolute, out var rowUri))
+                {
+                    var link = new HyperlinkButton
+                    {
+                        Content = row.Label,
+                        NavigateUri = rowUri,
+                        FontSize = 13,
+                    };
+                    stack.Children.Add(link);
+                    continue;
+                }
+
+                var value = Resolve(row.Bind.Length > 0 ? row.Bind : row.Value, row.Value);
                 var grid = new Grid();
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
@@ -90,9 +120,9 @@ public sealed partial class PluginPage : Page
                     Text = row.Label, FontSize = 13, Foreground = MutedBrush(),
                     VerticalAlignment = VerticalAlignment.Center,
                 };
-                var value = new TextBlock
+                var valueText = new TextBlock
                 {
-                    Text = row.Value, FontSize = 17,
+                    Text = value, FontSize = 17,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Foreground = TextBrush(),
                     VerticalAlignment = VerticalAlignment.Center,
@@ -104,10 +134,10 @@ public sealed partial class PluginPage : Page
                     TextTrimming = TextTrimming.CharacterEllipsis,
                 };
                 Grid.SetColumn(label, 0);
-                Grid.SetColumn(value, 1);
+                Grid.SetColumn(valueText, 1);
                 Grid.SetColumn(hint, 2);
                 grid.Children.Add(label);
-                grid.Children.Add(value);
+                grid.Children.Add(valueText);
                 grid.Children.Add(hint);
                 stack.Children.Add(grid);
             }
@@ -133,10 +163,65 @@ public sealed partial class PluginPage : Page
         }
     }
 
+    // ============ data surface (bind keys) ============
+
+    /// <summary>Resolves a plugin page value. Bind keys pull live console data;
+    /// any other string passes through untouched. Unknown bind keys degrade to
+    /// the row's own value instead of showing "unknown key" noise.</summary>
+    private string Resolve(string key, string? fallback = null)
+    {
+        var value = BindValue(key);
+        return value ?? fallback ?? key;
+    }
+
+    private string? BindValue(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return null;
+        switch (key.Trim().ToLowerInvariant())
+        {
+            case "protection": return _vm.ProtectionScoreText;
+            case "protection-status": return _vm.ProtectionStatus;
+            case "file-protect-status": return _vm.FileProtectStatus;
+            case "blocked": return _vm.BlockedCountText;
+            case "released": return _vm.ReleasedCountText;
+            case "interceptions": return _vm.Interceptions.Count.ToString("N0");
+            case "notifications": return _vm.Notifications.Count.ToString("N0");
+            case "chains": return _vm.Chains.Count.ToString("N0");
+            case "events": return _vm.Events.Count.ToString("N0");
+            case "quarantine": return QuarantineStore.Entries.Count.ToString("N0");
+            case "rules": return PluginRuntime.ResourceRuleCount().ToString("N0");
+            case "plugins": return PluginRuntime.Installed.Count.ToString("N0");
+            case "engine": return _vm.IsConnected ? T("Plug_StatusOn") : T("Plug_StatusOff");
+            case "uptime": return _vm.UptimeText;
+            case "poll": return AppSettings.PollIntervalMs + " ms";
+            default: return null;
+        }
+    }
+
     private async System.Threading.Tasks.Task RunAction(
         PluginPageAction action, PluginPageModel model, PluginManifest? manifest, TextBlock status)
     {
-        switch (action.Kind)
+        var kind = action.Kind ?? "";
+
+        // "open:<tag>" jumps to any host page by its navigation tag (scan,
+        // quarantine, plugins, store, …) and "open-plugin:<id>" opens another
+        // installed feature plugin's page. Unknown tags are refused silently:
+        // a typo in a plugin must not crash the shell.
+        if (kind.StartsWith("open:", StringComparison.OrdinalIgnoreCase))
+        {
+            var tag = kind["open:".Length..].Trim();
+            if (tag.Length > 0) MainWindow.Shell?.OpenTag(tag);
+            return;
+        }
+        if (kind.StartsWith("open-plugin:", StringComparison.OrdinalIgnoreCase))
+        {
+            var target = kind["open-plugin:".Length..].Trim();
+            if (PluginRuntime.Find(target) is { Enabled: true } p && p.Kind == PluginKind.Feature)
+                MainWindow.Shell?.OpenTag("plugin:" + p.Id);
+            return;
+        }
+
+        switch (kind)
         {
             case "homepage":
                 if (manifest is not null && Uri.TryCreate(manifest.Homepage, UriKind.Absolute, out var uri))
@@ -146,6 +231,10 @@ public sealed partial class PluginPage : Page
                 }
                 break;
 
+            case "refresh":
+                Build();
+                break;
+
             case "export-csv":
                 try
                 {
@@ -153,8 +242,11 @@ public sealed partial class PluginPage : Page
                     sb.AppendLine("section,label,value,hint");
                     foreach (var section in model.Sections)
                         foreach (var row in section.Rows)
+                        {
+                            var value = row.Bind.Length > 0 ? Resolve(row.Bind, row.Value) : row.Value;
                             sb.AppendLine(string.Join(",",
-                                Csv(section.Title), Csv(row.Label), Csv(row.Value), Csv(row.Hint)));
+                                Csv(section.Title), Csv(row.Label), Csv(value), Csv(row.Hint)));
+                        }
                     var dir = Path.GetDirectoryName(PluginStore.RootDir) ?? PluginStore.RootDir;
                     var file = Path.Combine(dir, "plugin-report-" + _id + ".csv");
                     File.WriteAllText(file, sb.ToString(), Encoding.UTF8);

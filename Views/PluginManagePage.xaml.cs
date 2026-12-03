@@ -25,7 +25,11 @@ public sealed partial class PluginManagePage : Page
         InitializeComponent();
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
-        Loaded += (_, _) => Build();
+        Loaded += (_, _) =>
+        {
+            Build();
+            LoadedRefreshAsync();
+        };
     }
 
     private static string T(string key) => Localization.T(key);
@@ -56,6 +60,23 @@ public sealed partial class PluginManagePage : Page
         foreach (var p in list) Rows.Children.Add(Row(p));
         EmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         RulesText.Text = string.Format(T("Plug_RulesLoaded"), PluginRuntime.ResourceRuleCount());
+
+        var index = PluginRepository.LastIndex;
+        if (index is not null)
+        {
+            var updates = list.Count(p => index.Plugins.Any(
+                e => string.Equals(e.Id, p.Id, StringComparison.OrdinalIgnoreCase) && e.NewerThan(p.Version)));
+            UpdatesText.Text = updates > 0 ? string.Format(T("Plug_UpdatesCount"), updates) : "";
+            UpdatesText.Visibility = updates > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>Fetches the store index once per page visit so the update
+    /// buttons appear even on the very first load after an offline launch.</summary>
+    private async void LoadedRefreshAsync()
+    {
+        var (_, online) = await PluginRepository.GetIndexAsync();
+        if (online) Build();
     }
 
     private UIElement Row(PluginManifest p)
@@ -153,6 +174,16 @@ public sealed partial class PluginManagePage : Page
         };
         Grid.SetColumn(status, 2);
 
+        // Slot 3 stacks the optional actions: "open" for enabled feature
+        // plugins, "update" when the store carries a newer release.
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0),
+        };
+
         // Enabled feature plugins can be opened straight from the manager.
         if (p.Kind == PluginKind.Feature && p.Enabled)
         {
@@ -161,12 +192,27 @@ public sealed partial class PluginManagePage : Page
                 Content = T("Plug_Open"),
                 MinWidth = 64,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0),
             };
             open.Click += (_, _) => MainWindow.Shell?.OpenTag("plugin:" + p.Id);
-            Grid.SetColumn(open, 3);
-            grid.Children.Add(open);
+            actions.Children.Add(open);
         }
+
+        var storeEntry = PluginRepository.LastIndex?.Plugins.FirstOrDefault(
+            e => string.Equals(e.Id, p.Id, StringComparison.OrdinalIgnoreCase));
+        if (storeEntry is not null && storeEntry.NewerThan(p.Version))
+        {
+            var upgrade = new Button
+            {
+                Content = T("Plug_Upgrade") + " → v" + storeEntry.Version,
+                MinWidth = 64,
+                VerticalAlignment = VerticalAlignment.Center,
+                Style = (Style)Application.Current.Resources["AccentButtonStyle"],
+            };
+            upgrade.Click += async (_, _) => await UpgradeAsync(storeEntry);
+            actions.Children.Add(upgrade);
+        }
+        if (actions.Children.Count > 0) grid.Children.Add(actions);
+        Grid.SetColumn(actions, 3);
 
         // The switch itself is the state: no separate enable/disable label
         // pair to re-read on every row.
@@ -208,6 +254,18 @@ public sealed partial class PluginManagePage : Page
         ApplyChange(enabled
             ? string.Format(T("Plug_Enabled"), PluginRuntime.Find(id)?.Name ?? id)
             : string.Format(T("Plug_Disabled"), PluginRuntime.Find(id)?.Name ?? id));
+    }
+
+    private async System.Threading.Tasks.Task UpgradeAsync(StoreEntry entry)
+    {
+        StatusText.Text = T("Plug_Upgrading");
+        var (ok, message) = await PluginRepository.InstallAsync(entry);
+        PluginRuntime.Refresh();
+        MainWindow.Shell?.ApplyPluginOverlays();
+        StatusText.Text = ok
+            ? string.Format(T("Plug_InstallOk"), message)
+            : string.Format(T("Plug_InstallFail"), message);
+        Build();
     }
 
     private async System.Threading.Tasks.Task ConfirmDelete(string id, string name)

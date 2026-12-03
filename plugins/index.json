@@ -7,7 +7,7 @@
     {
       "id": "com.newera.endpoint-health",
       "name": "终端健康周报",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "type": "feature",
       "author": "NewEra Studio",
       "description": "在控制台新增「健康周报」页面：汇总本周拦截次数、安全评分、引擎在线率与隔离区待处置项，并可按日查看趋势、导出 CSV。不改动任何原有页面。",
@@ -32,7 +32,8 @@
         "screenshots/2.png",
         "body/page.json"
       ],
-      "size": 62869
+      "size": 62869,
+      "category": "report"
     },
     {
       "id": "com.newera.stealth-shell",
@@ -62,7 +63,8 @@
         "screenshots/2.png",
         "body/modification.json"
       ],
-      "size": 71486
+      "size": 71486,
+      "category": "appearance"
     },
     {
       "id": "com.newera.cn-threat-rules",
@@ -94,7 +96,8 @@
         "body/rules/phishing-extra.txt",
         "body/rules/scam-extra.txt"
       ],
-      "size": 72866
+      "size": 72866,
+      "category": "security"
     }
   ]
 }

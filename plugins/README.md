@@ -36,3 +36,57 @@ plugins/
 5. 提交到 `main` 分支即可，控制台下次打开商店自动可见。
 
 `files` 必须与实际文件一致：商店离线安装时按同一清单从程序集内嵌资源读取，缺项会被跳过并在状态栏提示。
+
+## 分类与搜索（v1.3 新增）
+
+- `plugin.json` 与 `index.json` 均支持 `category` 字段，取值：`report`（报表）/ `appearance`（外观）/ `security`（安全）/ `tool`（工具）/ `other`（其他，缺省值）。商店会根据索引中出现过的分类自动生成类别筛选 chips，无需改宿主代码。
+- 商店右上角有搜索框（防抖 250 ms），匹配名称、作者、描述、标签、分类与 id。
+
+## 本地安装（v1.3 新增）
+
+商店页「本地安装」按钮提供两种来源：
+
+- **安装 .zip 扩展包**：压缩包内可以是 `plugin.json` 直接在根目录，也可以是包了一层同名文件夹（自动展平）。
+- **安装扩展文件夹**：直接选择包含 `plugin.json` 的目录。
+
+两者都走「staging → 校验 plugin.json / id → 原子提交」管线；`id` 决定落盘目录（文件夹名可以与 id 不同），重复安装即升级/修复，并保留原有禁用状态。
+
+## 插件升级（v1.3 新增）
+
+- 商店比较 `index.json` 中的 `version` 与本地已装版本（数字语义比较，`v1.2.0-beta` 取 `1.2.0` 参与），新版本存在时卡片显示橙色「可升级 → vX.Y.Z」徽标，详情按钮变为「升级」。
+- 「插件管理」页每个插件行也会出现「升级 → vX.Y.Z」按钮，顶部显示「N 个扩展可升级」。升级即重装同 id 的新版本，禁用状态保留。
+
+## 功能插件 page.json 自由度（v1.3 扩展）
+
+### 行（rows）
+
+| 字段 | 说明 |
+|---|---|
+| `label` / `value` / `hint` | 原有三列 |
+| `type` | `metric`（默认，渲染数值行）或 `link`（渲染超链接，配合 `url`） |
+| `url` | `type: "link"` 时的目标地址 |
+| `bind` | 实时数据绑定键，设置后 `value` 被真实控制台数据替换 |
+
+支持的 `bind` 键：`protection`（防护评分）、`protection-status`、`file-protect-status`、`blocked`（拦截计数）、`released`、`interceptions`（拦截记录数）、`notifications`、`chains`（权限链数）、`events`、`quarantine`（隔离区文件数）、`rules`（插件规则条数）、`plugins`（已装插件数）、`engine`（引擎在线状态）、`uptime`、`poll`（当前轮询间隔）。未知键回退到行自身的 `value`，不会报错。
+
+### 区块（sections）
+
+可选 `icon` 字段：Segoe Fluent Icons 字形（如 `\uE9D9`），显示在区块标题前。
+
+### 动作（actions）
+
+| `kind` | 行为 |
+|---|---|
+| `homepage` | 打开插件主页 |
+| `export-csv` | 导出当前页面为 CSV |
+| `refresh` | 重新渲染本页（刷新绑定数据） |
+| `open:<tag>` | 跳转到宿主任意页面（`open:scan`、`open:plugins`、`open:store`…，与命令行 `--goto` 同一套 tag） |
+| `open-plugin:<id>` | 打开另一个已启用的功能插件页面 |
+
+### 修改性插件可覆盖的键
+
+`accent`（强调色）、`pollRate`（Fast / Normal / Eco）、`strings.*`（任意宿主词条，包括 Nav_*）。
+
+## 资源插件
+
+`body/rules/<category>[-extra].txt`：文件名映射到 Web 防护分类（`gambling`、`scam` 等，`phishing` 别名到 `scam`），`#` 开头为注释，以并集去重方式合并进规则库，不覆盖内置规则。

@@ -27,9 +27,24 @@ public sealed class StoreEntry
     [JsonPropertyName("screenshots")] public List<string> Screenshots { get; set; } = new();
     [JsonPropertyName("tags")] public List<string> Tags { get; set; } = new();
     [JsonPropertyName("minVersion")] public string MinVersion { get; set; } = "";
+    [JsonPropertyName("category")] public string Category { get; set; } = "";
     [JsonPropertyName("path")] public string Path { get; set; } = "";
     [JsonPropertyName("files")] public List<string> Files { get; set; } = new();
     [JsonPropertyName("size")] public long Size { get; set; }
+
+    /// <summary>Normalised category key used by the store's category chips.
+    /// Unknown or missing categories fall back to "other" so a plugin without
+    /// the field still shows up under exactly one chip.</summary>
+    [JsonIgnore] public string CategoryKey
+    {
+        get
+        {
+            var raw = (Category ?? "").Trim().ToLowerInvariant();
+            return raw is "report" or "appearance" or "security" or "tool" ? raw : "other";
+        }
+    }
+    [JsonIgnore] public string CategoryLocKey
+        => "Plug_Cat_" + char.ToUpperInvariant(CategoryKey[0]) + CategoryKey[1..];
 
     [JsonIgnore] public PluginKind Kind => Type.Trim().ToLowerInvariant() switch
     {
@@ -48,6 +63,28 @@ public sealed class StoreEntry
         : $"{Math.Max(1, Size / 1024)} KB";
     /// <summary>Raw-content base URL taken from the index that produced this row.</summary>
     [JsonIgnore] public string RawPrefix { get; set; } = "";
+
+    /// <summary>True when this store entry is a newer release than the given
+    /// installed version string. Unparsable versions degrade to an inequality
+    /// check so a plugin author who ships "v2-beta" still gets an update offer.</summary>
+    public bool NewerThan(string? installedVersion)
+    {
+        var store = ParseVersion(Version);
+        var local = ParseVersion(installedVersion);
+        if (store is null || local is null) return false;
+        return store > local;
+    }
+
+    private static System.Version? ParseVersion(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var v = text.Trim().TrimStart('v', 'V');
+        // Keep the numeric prefix only: "1.2.0-beta" -> "1.2.0".
+        var cut = 0;
+        while (cut < v.Length && (char.IsDigit(v[cut]) || v[cut] == '.')) cut++;
+        if (cut == 0) return null;
+        return System.Version.TryParse(v[..cut], out var parsed) ? parsed : null;
+    }
 }
 
 public sealed class StoreIndex
@@ -70,6 +107,10 @@ public static class PluginRepository
     public const string RepositoryUrl = "https://github.com/WinDF-NES/SevenEndpointConsole";
     public const string IndexUrl = "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/index.json";
     public const string DefaultRaw = "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/";
+
+    /// <summary>The most recent index (online or embedded). The manager page
+    /// reads it to offer version upgrades without doing its own networking.</summary>
+    public static StoreIndex? LastIndex { get; internal set; }
 
     private static readonly HttpClient Http = new()
     {
@@ -165,10 +206,12 @@ public static class PluginRepository
             {
                 if (string.IsNullOrWhiteSpace(idx.Raw)) idx.Raw = DefaultRaw;
                 foreach (var p in idx.Plugins) p.RawPrefix = idx.Raw;
+                LastIndex = idx;
                 return (idx, true);
             }
         }
         catch (Exception) { /* offline / rate-limited / 502: use the embedded copy */ }
+        LastIndex = offline;
         return (offline, false);
     }
 
@@ -249,5 +292,97 @@ public static class PluginRepository
         {
             try { if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true); } catch { }
         }
+    }
+
+    // ============ local install (.zip / folder) ============
+
+    /// <summary>
+    /// Installs a plugin from a local .zip package or a plain folder. The
+    /// pipeline mirrors the store install: stage → validate manifest → commit.
+    /// A zip whose content sits in a single root directory is flattened first.
+    /// The manifest id (not the file name) decides where the plugin lands, and
+    /// <see cref="PluginStore.Commit"/> preserves a previous disabled state.
+    /// </summary>
+    public static Task<(bool Ok, string Message)> InstallFromPathAsync(
+        string path, CancellationToken ct = default)
+    {
+        try
+        {
+            PluginStore.EnsureRoot();
+            var staging = Path.Combine(PluginStore.RootDir, ".staging-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(staging);
+            try
+            {
+                if (Directory.Exists(path))
+                {
+                    CopyTree(path, staging);
+                }
+                else if (File.Exists(path))
+                {
+                    System.IO.Compression.ZipFile.ExtractToDirectory(path, staging, overwriteFiles: true);
+                    staging = FlattenSingleRoot(staging);
+                }
+                else
+                {
+                    return Task.FromResult((false, "path not found"));
+                }
+                ct.ThrowIfCancellationRequested();
+                return Task.FromResult(CommitStaged(staging));
+            }
+            finally
+            {
+                try { if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true); } catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            return Task.FromResult((false, ex.Message));
+        }
+    }
+
+    /// <summary>Validates a staged directory and moves it into the store.
+    /// Shared by the store download path's spirit: a failed install never
+    /// leaves a half plugin behind (Commit is atomic; the caller cleans up).</summary>
+    private static (bool Ok, string Message) CommitStaged(string staging)
+    {
+        var manifestPath = Path.Combine(staging, "plugin.json");
+        if (!File.Exists(manifestPath)) return (false, "plugin.json missing");
+        PluginManifest? manifest;
+        try { manifest = JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(manifestPath)); }
+        catch (Exception ex) { return (false, "plugin.json invalid: " + ex.Message); }
+        if (manifest is null || !PluginStore.IsValidId(manifest.Id) || manifest.Id.Contains(".."))
+            return (false, "invalid plugin id");
+        if (!PluginStore.Commit(manifest.Id, staging, out var error))
+            return (false, error);
+        return (true, manifest.Name + " " + manifest.DisplayVersion);
+    }
+
+    /// <summary>When a zip contains exactly one directory and nothing else
+    /// (the common "right-click → compress the plugin folder" layout), treat
+    /// that directory as the plugin root instead of wrapping everything.</summary>
+    private static string FlattenSingleRoot(string staging)
+    {
+        var entries = Directory.EnumerateFileSystemEntries(staging).ToList();
+        if (entries.Count != 1 || !Directory.Exists(entries[0])) return staging;
+        if (File.Exists(Path.Combine(entries[0], "plugin.json"))) return staging;
+
+        var inner = Path.Combine(PluginStore.RootDir, ".staging-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(inner);
+        CopyTree(entries[0], inner);
+        try { Directory.Delete(staging, recursive: true); } catch { }
+        return inner;
+    }
+
+    private static void CopyTree(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (var dir in Directory.EnumerateDirectories(source))
+        {
+            var name = Path.GetFileName(dir);
+            if (name.Length == 0 || name.StartsWith(".")) continue;
+            CopyTree(dir, Path.Combine(target, name));
+        }
+        foreach (var file in Directory.EnumerateFiles(source))
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
     }
 }

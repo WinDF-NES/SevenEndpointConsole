@@ -19,6 +19,8 @@ public sealed class PluginPageModel
 public sealed class PluginPageSection
 {
     [JsonPropertyName("title")] public string Title { get; set; } = "";
+    /// <summary>Optional Segoe Fluent Icons glyph shown next to the title.</summary>
+    [JsonPropertyName("icon")] public string Icon { get; set; } = "";
     [JsonPropertyName("rows")] public List<PluginPageRow> Rows { get; set; } = new();
 }
 
@@ -27,6 +29,15 @@ public sealed class PluginPageRow
     [JsonPropertyName("label")] public string Label { get; set; } = "";
     [JsonPropertyName("value")] public string Value { get; set; } = "";
     [JsonPropertyName("hint")] public string Hint { get; set; } = "";
+    /// <summary>Row flavour: "metric" (default) renders label/value/hint;
+    /// "link" renders the label as a clickable link pointing at <see cref="Url"/>.
+    /// Unknown types fall back to metric, so older plugins keep rendering.</summary>
+    [JsonPropertyName("type")] public string Type { get; set; } = "metric";
+    [JsonPropertyName("url")] public string Url { get; set; } = "";
+    /// <summary>Live host binding. When set, <paramref name="Value"/> is
+    /// replaced by real console data each time the page renders (see
+    /// PluginPage.BindValue for the supported keys).</summary>
+    [JsonPropertyName("bind")] public string Bind { get; set; } = "";
 }
 
 public sealed class PluginPageAction

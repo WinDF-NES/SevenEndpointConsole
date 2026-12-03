@@ -24,7 +24,10 @@ public sealed class StoreCard
     public string Description { get; init; } = "";
     public string Tags { get; init; } = "";
     public string StatusLine { get; init; } = "";
+    public Brush StatusBrush { get; init; } = new SolidColorBrush();
+    public Brush StatusForeground { get; init; } = new SolidColorBrush();
     public string KindLabel { get; init; } = "";
+    public string CategoryLabel { get; init; } = "";
     public BitmapImage? Icon { get; init; }
     public BitmapImage? Preview { get; init; }
     public Brush KindBrush { get; init; } = new SolidColorBrush();
@@ -38,14 +41,19 @@ public sealed partial class PluginStorePage : Page
         new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x7A, 0x46, 0xC8));
     private static readonly Brush ResourceBrush =
         new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xD1, 0x78, 0x18));
+    private static readonly Brush UpdateBrush =
+        new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xC7, 0x6A, 0x14));
 
     private readonly ConsoleViewModel _vm;
     private StoreIndex _index = new();
     private PluginKind? _filter;
+    private string? _category;
+    private string _search = "";
     private StoreCard? _detail;
     private bool _loadedOnce;
     private bool _busy;
     private bool _closing;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _searchTimer;
 
     public PluginStorePage()
     {
@@ -100,6 +108,7 @@ public sealed partial class PluginStorePage : Page
         IndexStamp.Text = string.IsNullOrEmpty(_index.Updated)
             ? "" : string.Format(T("Plug_Updated"), _index.Updated);
         ApplyFilterLabels();
+        BuildCategoryChips();
         BuildCards();
 
         StatusText.Text = T("Plug_Checking");
@@ -113,8 +122,11 @@ public sealed partial class PluginStorePage : Page
         StatusText.Text = T("Plug_Online");
         IndexStamp.Text = string.IsNullOrEmpty(index.Updated)
             ? "" : string.Format(T("Plug_Updated"), index.Updated);
+        BuildCategoryChips();
         BuildCards();
     }
+
+    // ============ filters: kind chips, category chips, search ============
 
     private void ApplyFilterLabels()
     {
@@ -128,6 +140,125 @@ public sealed partial class PluginStorePage : Page
         StyleFilter(FilterResource, _filter == PluginKind.Resource);
     }
 
+    /// <summary>Rebuilds the category chip row from the live index, so a plugin
+    /// author adding a category to index.json gets a chip with zero host work.
+    /// The category key list is closed (report/appearance/security/tool/other)
+    /// to keep translations finite; unknown raw values land in "other".</summary>
+    private void BuildCategoryChips()
+    {
+        CatRow.Children.Clear();
+        CatRow.Children.Add(CategoryChip(null, T("Plug_CatAll")));
+        foreach (var key in _index.Plugins.Select(p => p.CategoryKey).Distinct()
+                     .OrderBy(k => k))
+        {
+            var label = T("Plug_Cat_" + char.ToUpperInvariant(key[0]) + key[1..]);
+            CatRow.Children.Add(CategoryChip(key, label));
+        }
+    }
+
+    private Button CategoryChip(string? key, string label)
+    {
+        var chip = new Button { Content = label, MinWidth = 76 };
+        chip.Click += (_, _) =>
+        {
+            _category = key;
+            BuildCategoryChips();
+            BuildCards();
+        };
+        StyleFilter(chip, Equals(_category, key));
+        return chip;
+    }
+
+    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    {
+        // Debounced: rebuilding the grid for every keystroke stutters; 250 ms
+        // of quiet is imperceptible but keeps the rebuild to one per burst.
+        if (_searchTimer is null)
+        {
+            _searchTimer = DispatcherQueue.CreateTimer();
+            _searchTimer.Interval = TimeSpan.FromMilliseconds(250);
+            _searchTimer.IsRepeating = false;
+            _searchTimer.Tick += (_, _) => BuildCards();
+        }
+        _search = SearchBox.Text.Trim();
+        _searchTimer.Stop();
+        _searchTimer.Start();
+    }
+
+    private void BuildCards()
+    {
+        var cards = new List<StoreCard>();
+        var installedList = PluginStore.Scan();
+        foreach (var e in _index.Plugins)
+        {
+            if (_filter is not null && e.Kind != _filter) continue;
+            if (_category is not null && e.CategoryKey != _category) continue;
+            if (_search.Length > 0 && !Matches(e)) continue;
+
+            var local = installedList.FirstOrDefault(
+                p => string.Equals(p.Id, e.Id, StringComparison.OrdinalIgnoreCase));
+            var installed = local is not null;
+            var updatable = installed && e.NewerThan(local!.Version);
+            var iconPath = PluginRepository.CacheFile(e, e.Icon);
+            var previewPath = PluginRepository.CacheFile(e, e.Screenshots.FirstOrDefault() ?? e.Icon);
+
+            string statusLine;
+            Brush statusBg;
+            Brush statusFg;
+            if (updatable)
+            {
+                statusLine = T("Plug_UpdateBadge") + " → v" + e.Version;
+                statusBg = UpdateBrush;
+                statusFg = WhiteBrush();
+            }
+            else if (installed)
+            {
+                statusLine = T("Plug_Installed");
+                statusBg = SoftAccentBrush();
+                statusFg = AccentBrush();
+            }
+            else
+            {
+                statusLine = T("Plug_Install");
+                statusBg = SoftAccentBrush();
+                statusFg = AccentBrush();
+            }
+
+            cards.Add(new StoreCard
+            {
+                Entry = e,
+                Name = e.Name,
+                AuthorLine = e.Author + "  ·  v" + e.Version,
+                Description = e.Description,
+                Tags = string.Join(" · ", e.Tags.Take(3)),
+                StatusLine = statusLine,
+                StatusBrush = statusBg,
+                StatusForeground = statusFg,
+                KindLabel = T(e.KindKey),
+                CategoryLabel = T(e.CategoryLocKey),
+                KindBrush = BrushFor(e.Kind),
+                Icon = Bitmap(iconPath),
+                Preview = Bitmap(previewPath) ?? Bitmap(iconPath),
+            });
+        }
+        StoreGrid.ItemsSource = cards;
+        CountText.Text = string.Format(T("Plug_StoreCount"), cards.Count);
+        EmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Search covers every user-visible field: name, author,
+    /// description, tags and the raw category string.</summary>
+    private bool Matches(StoreEntry e)
+    {
+        var q = _search;
+        return e.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+               || e.Author.Contains(q, StringComparison.OrdinalIgnoreCase)
+               || e.Description.Contains(q, StringComparison.OrdinalIgnoreCase)
+               || e.Tags.Any(t => t.Contains(q, StringComparison.OrdinalIgnoreCase))
+               || e.Category.Contains(q, StringComparison.OrdinalIgnoreCase)
+               || e.Id.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void StyleFilter(Button button, bool on)
     {
         try
@@ -138,32 +269,18 @@ public sealed partial class PluginStorePage : Page
         catch (Exception) { /* resource missing: the label still tells the state */ }
     }
 
-    private void BuildCards()
+    private static Brush WhiteBrush() => new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+
+    private static Brush AccentBrush()
     {
-        var cards = new List<StoreCard>();
-        foreach (var e in _index.Plugins)
-        {
-            if (_filter is not null && e.Kind != _filter) continue;
-            var installed = PluginStore.IsInstalled(e.Id);
-            var iconPath = PluginRepository.CacheFile(e, e.Icon);
-            var previewPath = PluginRepository.CacheFile(e, e.Screenshots.FirstOrDefault() ?? e.Icon);
-            cards.Add(new StoreCard
-            {
-                Entry = e,
-                Name = e.Name,
-                AuthorLine = e.Author + "  ·  v" + e.Version,
-                Description = e.Description,
-                Tags = string.Join(" · ", e.Tags.Take(3)),
-                StatusLine = installed ? T("Plug_Installed") : T("Plug_Install"),
-                KindLabel = T(e.KindKey),
-                KindBrush = BrushFor(e.Kind),
-                Icon = Bitmap(iconPath),
-                Preview = Bitmap(previewPath) ?? Bitmap(iconPath),
-            });
-        }
-        StoreGrid.ItemsSource = cards;
-        CountText.Text = string.Format(T("Plug_StoreCount"), cards.Count);
-        EmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        try { return (Brush)Application.Current.Resources["Accent"]; }
+        catch (Exception) { return new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x1C, 0xAF, 0x52)); }
+    }
+
+    private static Brush SoftAccentBrush()
+    {
+        try { return (Brush)Application.Current.Resources["AccentSoft"]; }
+        catch (Exception) { return new SolidColorBrush(Windows.UI.Color.FromArgb(0x22, 0x1C, 0xAF, 0x52)); }
     }
 
     private void SetFilter(PluginKind? kind)
@@ -177,6 +294,75 @@ public sealed partial class PluginStorePage : Page
     private void OnFilterFeature(object sender, RoutedEventArgs e) => SetFilter(PluginKind.Feature);
     private void OnFilterModification(object sender, RoutedEventArgs e) => SetFilter(PluginKind.Modification);
     private void OnFilterResource(object sender, RoutedEventArgs e) => SetFilter(PluginKind.Resource);
+
+    // ============ local install ============
+
+    private async void OnLocalZip(object sender, RoutedEventArgs e)
+        => await PickAndInstallAsync(allowZip: true, allowFolder: false);
+
+    private async void OnLocalFolder(object sender, RoutedEventArgs e)
+        => await PickAndInstallAsync(allowZip: false, allowFolder: true);
+
+    private async Task PickAndInstallAsync(bool allowZip, bool allowFolder)
+    {
+        if (_busy) return;
+        var shell = MainWindow.Shell;
+        if (shell is null) return;
+
+        if (allowZip)
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(picker,
+                WinRT.Interop.WindowNative.GetWindowHandle(shell));
+            picker.FileTypeFilter.Add(".zip");
+            var file = await picker.PickSingleFileAsync();
+            if (file is null) return;
+            await InstallLocalAsync(file.Path);
+        }
+        else if (allowFolder)
+        {
+            var picker = new Windows.Storage.Pickers.FolderPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(picker,
+                WinRT.Interop.WindowNative.GetWindowHandle(shell));
+            picker.FileTypeFilter.Add("*");
+            var folder = await picker.PickSingleFolderAsync();
+            if (folder is null) return;
+            await InstallLocalAsync(folder.Path);
+        }
+    }
+
+    private async Task InstallLocalAsync(string path)
+    {
+        _busy = true;
+        RefreshButton.IsEnabled = false;
+        StatusText.Text = T("Plug_Installing");
+
+        var (ok, message) = await PluginRepository.InstallFromPathAsync(path);
+        PluginRuntime.Refresh();
+        MainWindow.Shell?.ApplyPluginOverlays();
+
+        _busy = false;
+        RefreshButton.IsEnabled = true;
+        StatusText.Text = ok
+            ? string.Format(T("Plug_InstallOk"), message)
+            : string.Format(T("Plug_InstallFail"), message);
+        BuildCards();
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = T("Plug_LocalInstall"),
+            Content = ok
+                ? string.Format(T("Plug_InstallOk"), message)
+                : string.Format(T("Plug_InstallFail"), message),
+            CloseButtonText = T("Plug_DeleteNo"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        ShellTheme.ApplyTo(dialog);
+        try { await dialog.ShowAsync(); } catch (Exception) { }
+    }
+
+    // ============ cards ============
 
     // Card hover: the default GridViewItem hover is hidden under the opaque
     // card Border, so the accent ring is drawn on the card itself instead.
@@ -220,6 +406,7 @@ public sealed partial class PluginStorePage : Page
         StatusText.Text = T("Plug_Online");
         IndexStamp.Text = string.IsNullOrEmpty(index.Updated)
             ? "" : string.Format(T("Plug_Updated"), index.Updated);
+        BuildCategoryChips();
         BuildCards();
     }
 
@@ -243,7 +430,8 @@ public sealed partial class PluginStorePage : Page
         DetailDesc.Text = e.Description;
         DetailTags.Text = string.Join("  ·  ", e.Tags);
         DetailSize.Text = T("Plug_Size") + ": " + e.DisplaySize
-                          + "    " + T("Plug_Type") + ": " + T(e.KindKey);
+                          + "    " + T("Plug_Type") + ": " + T(e.KindKey)
+                          + "    " + T("Plug_Category") + ": " + T(e.CategoryLocKey);
         DetailIcon.Source = card.Icon;
         HomeLink.Content = string.IsNullOrEmpty(e.HomepageLabel)
             ? T("Plug_OpenHomepage")
@@ -270,11 +458,22 @@ public sealed partial class PluginStorePage : Page
     private void RefreshInstallButton()
     {
         if (_detail is null) return;
-        var installed = PluginStore.IsInstalled(_detail.Entry.Id);
-        InstallButton.Content = installed ? T("Plug_Reinstall") : T("Plug_Install");
+        var entry = _detail.Entry;
+        var installed = PluginStore.IsInstalled(entry.Id);
+        if (installed)
+        {
+            var local = PluginStore.Scan().FirstOrDefault(
+                p => string.Equals(p.Id, entry.Id, StringComparison.OrdinalIgnoreCase));
+            InstallButton.Content = local is not null && entry.NewerThan(local.Version)
+                ? T("Plug_Upgrade") + " → v" + entry.Version
+                : T("Plug_Reinstall");
+        }
+        else
+        {
+            InstallButton.Content = T("Plug_Install");
+        }
         InstallButton.IsEnabled = !_busy;
     }
-
     // ============ detail sheet motion ============
 
     private void AnimateDetailOpen()
@@ -379,7 +578,7 @@ public sealed partial class PluginStorePage : Page
         if (_detail is null || _busy) return;
         _busy = true;
         InstallButton.IsEnabled = false;
-        InstallButton.Content = T("Plug_Installing");
+        InstallButton.Content = T("Plug_Upgrading");
         InstallProgress.Visibility = Visibility.Visible;
         RefreshButton.IsEnabled = false;
         DetailStatus.Text = "";

@@ -64,15 +64,22 @@ public sealed partial class AboutPage : Page
 
     // ===================== hardware + system specs =====================
 
-    /// <summary>Swaps the version row over to what the Release channel carries.
-    /// Offline or throttled, the assembly version simply stays — the row never
-    /// goes blank over a failed fetch.</summary>
+    /// <summary>Swaps the version row over to what the Release channel carries
+    /// — but only when the channel is not older than this build. Publishing
+    /// forward updates the row without a rebuild; a stale Release (like v1.0.0
+    /// while the build is 1.2.0) must never drag the row backwards.</summary>
     private async Task FollowReleaseVersionAsync()
     {
         try
         {
             var (version, _) = await UpdateService.PeekLatestAsync(AppSettings.Channel);
-            if (!string.IsNullOrWhiteSpace(version))
+            if (string.IsNullOrWhiteSpace(version)) return;
+
+            // Accept only a channel version at least as new as the assembly's
+            // own; unparseable tags are ignored for the same reason.
+            if (!Version.TryParse(version.TrimStart('v', 'V'), out var release)) return;
+            if (!Version.TryParse(AppInfo.Version.TrimStart('v', 'V'), out var build)) return;
+            if (release >= build)
             {
                 RowVersion.Text = version;
             }

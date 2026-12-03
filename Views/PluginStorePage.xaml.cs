@@ -24,8 +24,6 @@ public sealed class StoreCard
     public string Description { get; init; } = "";
     public string Tags { get; init; } = "";
     public string StatusLine { get; init; } = "";
-    public Brush StatusBrush { get; init; } = new SolidColorBrush();
-    public Brush StatusForeground { get; init; } = new SolidColorBrush();
     public string KindLabel { get; init; } = "";
     public string CategoryLabel { get; init; } = "";
     public BitmapImage? Icon { get; init; }
@@ -41,8 +39,6 @@ public sealed partial class PluginStorePage : Page
         new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x7A, 0x46, 0xC8));
     private static readonly Brush ResourceBrush =
         new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xD1, 0x78, 0x18));
-    private static readonly Brush UpdateBrush =
-        new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xC7, 0x6A, 0x14));
 
     private readonly ConsoleViewModel _vm;
     private StoreIndex _index = new();
@@ -61,6 +57,15 @@ public sealed partial class PluginStorePage : Page
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
         Loaded += async (_, _) => await LoadAsync();
+
+        // Three cards per row: the wrap panel gets a slot width of exactly a
+        // third of the grid (each card keeps a 14 px right gutter inside its
+        // slot), recomputed whenever the page resizes.
+        StoreGrid.SizeChanged += (_, _) =>
+        {
+            if (StoreGrid.ItemsPanelRoot is ItemsWrapGrid wrap)
+                wrap.ItemWidth = Math.Max(260, Math.Floor(StoreGrid.ActualWidth / 3));
+        };
 
         // PipsPager mirrors the screenshot FlipView in both directions; the
         // guards keep the two-way wiring from echoing the same index back.
@@ -202,27 +207,13 @@ public sealed partial class PluginStorePage : Page
             var iconPath = PluginRepository.CacheFile(e, e.Icon);
             var previewPath = PluginRepository.CacheFile(e, e.Screenshots.FirstOrDefault() ?? e.Icon);
 
+            // Card status is a plain native WinUI button (accent styling comes
+            // from the theme itself) — no custom badge colors anymore.
             string statusLine;
-            Brush statusBg;
-            Brush statusFg;
             if (updatable)
-            {
                 statusLine = T("Plug_UpdateBadge") + " → v" + e.Version;
-                statusBg = UpdateBrush;
-                statusFg = WhiteBrush();
-            }
-            else if (installed)
-            {
-                statusLine = T("Plug_Installed");
-                statusBg = SoftAccentBrush();
-                statusFg = AccentBrush();
-            }
             else
-            {
-                statusLine = T("Plug_Install");
-                statusBg = SoftAccentBrush();
-                statusFg = AccentBrush();
-            }
+                statusLine = installed ? T("Plug_Installed") : T("Plug_Install");
 
             cards.Add(new StoreCard
             {
@@ -232,8 +223,6 @@ public sealed partial class PluginStorePage : Page
                 Description = e.Description,
                 Tags = string.Join(" · ", e.Tags.Take(3)),
                 StatusLine = statusLine,
-                StatusBrush = statusBg,
-                StatusForeground = statusFg,
                 KindLabel = T(e.KindKey),
                 CategoryLabel = T(e.CategoryLocKey),
                 KindBrush = BrushFor(e.Kind),
@@ -267,20 +256,6 @@ public sealed partial class PluginStorePage : Page
             button.Style = (Style)res[on ? "AccentButtonStyle" : "DefaultButtonStyle"];
         }
         catch (Exception) { /* resource missing: the label still tells the state */ }
-    }
-
-    private static Brush WhiteBrush() => new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
-
-    private static Brush AccentBrush()
-    {
-        try { return (Brush)Application.Current.Resources["Accent"]; }
-        catch (Exception) { return new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x1C, 0xAF, 0x52)); }
-    }
-
-    private static Brush SoftAccentBrush()
-    {
-        try { return (Brush)Application.Current.Resources["AccentSoft"]; }
-        catch (Exception) { return new SolidColorBrush(Windows.UI.Color.FromArgb(0x22, 0x1C, 0xAF, 0x52)); }
     }
 
     private void SetFilter(PluginKind? kind)

@@ -4,12 +4,18 @@
   "version": "1.0.0",
   "type": "feature",
   "category": "tool",
-  "author": "NewEra Studio",
+  "author": "SevenEndpoint官方",
   "description": "把散落在侧边栏与开发者工具里的常用页面聚合成一个速查台：扫描、清理、提速、自启动、卸载、云端查杀、权限链、拦截记录，全部一键直达，并附外部资源链接。",
   "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "homepageLabel": "GitHub",
   "icon": "icon.png",
-  "screenshots": ["screenshots/1.png"],
-  "tags": ["导航", "效率", "聚合"],
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "tags": [
+    "导航",
+    "效率",
+    "聚合"
+  ],
   "minVersion": "1.3.0"
 }

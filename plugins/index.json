@@ -10,7 +10,7 @@
       "version": "1.0.0",
       "type": "feature",
       "category": "security",
-      "author": "NewEra Studio",
+      "author": "SevenEndpoint官方",
       "description": "一个实时数据页面：防护评分、引擎状态、今日拦截、放行、隔离区、权限链等全部绑定宿主真实数据，随页面刷新而更新；支持一键打开扫描 / 隔离区，并可导出当前快照为 CSV。",
       "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
       "homepageLabel": "GitHub",
@@ -31,7 +31,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 22708
+      "size": 22757
     },
     {
       "id": "com.newera.quick-nav",
@@ -39,7 +39,7 @@
       "version": "1.0.0",
       "type": "feature",
       "category": "tool",
-      "author": "NewEra Studio",
+      "author": "SevenEndpoint官方",
       "description": "把散落在侧边栏与开发者工具里的常用页面聚合成一个速查台：扫描、清理、提速、自启动、卸载、云端查杀、权限链、拦截记录，全部一键直达，并附外部资源链接。",
       "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
       "homepageLabel": "GitHub",
@@ -60,7 +60,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 20333
+      "size": 20382
     },
     {
       "id": "com.newera.focus-mode",
@@ -68,7 +68,7 @@
       "version": "1.0.0",
       "type": "modification",
       "category": "appearance",
-      "author": "NES 主题组",
+      "author": "SevenEndpoint官方",
       "description": "一键进入专注模式：轮询降为 Eco（3000ms）、强制开启隐私上传保护、隐藏「垃圾清理 / 提速优化」入口、窗口标题追加「· 专注」标记。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
       "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
       "homepageLabel": "GitHub",
@@ -89,7 +89,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 22788
+      "size": 22837
     },
     {
       "id": "com.newera.ads-rules",
@@ -97,7 +97,7 @@
       "version": "1.0.0",
       "type": "resource",
       "category": "security",
-      "author": "NES 威胁情报组",
+      "author": "SevenEndpoint官方",
       "description": "为 Web 防护的「广告 / 跟踪器」分类贡献 42 条扩展域名规则，以并集去重方式合并进内置规则库，不覆盖任何内置条目；禁用插件即从规则库移除，无需重启。",
       "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
       "homepageLabel": "GitHub",
@@ -118,7 +118,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 24003
+      "size": 24046
     }
   ]
 }

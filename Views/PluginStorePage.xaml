@@ -81,8 +81,8 @@
                     <Button x:Name="FilterModification" Click="OnFilterModification" MinWidth="96"/>
                     <Button x:Name="FilterResource" Click="OnFilterResource" MinWidth="96"/>
                 </StackPanel>
-                <TextBox x:Name="SearchBox" Grid.Column="1" MaxWidth="340"
-                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                <TextBox x:Name="SearchBox" Grid.Column="1" MinWidth="300" MaxWidth="520"
+                         HorizontalAlignment="Stretch" VerticalAlignment="Center"
                          PlaceholderText="{Binding Strings.Plug_Search}"
                          TextChanged="OnSearchChanged"/>
             </Grid>
@@ -101,6 +101,11 @@
         <Grid Grid.Row="2">
             <GridView x:Name="StoreGrid" SelectionMode="None" IsItemClickEnabled="True"
                       ItemClick="OnItemClick" Padding="0,0,0,24">
+                <GridView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3"/>
+                    </ItemsPanelTemplate>
+                </GridView.ItemsPanel>
                 <GridView.ItemContainerStyle>
                     <Style TargetType="GridViewItem">
                         <Setter Property="Margin" Value="0,0,14,14"/>
@@ -113,7 +118,8 @@
                 </GridView.ItemContainerStyle>
                 <GridView.ItemTemplate>
                     <DataTemplate>
-                        <Border Width="306" CornerRadius="10"
+                        <Border CornerRadius="10"
+                                HorizontalAlignment="Stretch"
                                 Background="{ThemeResource PanelSolid}"
                                 BorderBrush="{ThemeResource Border}" BorderThickness="1"
                                 PointerEntered="OnCardEnter" PointerExited="OnCardExit">
@@ -159,11 +165,11 @@
                                                    Style="{ThemeResource CaptionTextBlockStyle}"
                                                    Foreground="{ThemeResource Muted}"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <Border HorizontalAlignment="Right" CornerRadius="5" Padding="8,3"
-                                                Background="{Binding StatusBrush}">
-                                            <TextBlock Text="{Binding StatusLine}" FontSize="11"
-                                                       Foreground="{Binding StatusForeground}"/>
-                                        </Border>
+                                        <Button HorizontalAlignment="Right" IsTabStop="False"
+                                                Content="{Binding StatusLine}" FontSize="12"
+                                                Padding="10,3" MinWidth="0" MinHeight="0"
+                                                VerticalAlignment="Center"
+                                                IsHitTestVisible="False"/>
                                     </Grid>
                                 </StackPanel>
                             </Grid>

@@ -4,12 +4,18 @@
   "version": "1.0.0",
   "type": "modification",
   "category": "appearance",
-  "author": "NES 主题组",
+  "author": "SevenEndpoint官方",
   "description": "一键进入专注模式：轮询降为 Eco（3000ms）、强制开启隐私上传保护、隐藏「垃圾清理 / 提速优化」入口、窗口标题追加「· 专注」标记。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
   "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "homepageLabel": "GitHub",
   "icon": "icon.png",
-  "screenshots": ["screenshots/1.png"],
-  "tags": ["专注", "省电", "可逆覆盖"],
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "tags": [
+    "专注",
+    "省电",
+    "可逆覆盖"
+  ],
   "minVersion": "1.3.0"
 }

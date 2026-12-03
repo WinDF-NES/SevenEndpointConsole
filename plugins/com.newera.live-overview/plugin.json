@@ -4,12 +4,18 @@
   "version": "1.0.0",
   "type": "feature",
   "category": "security",
-  "author": "NewEra Studio",
+  "author": "SevenEndpoint官方",
   "description": "一个实时数据页面：防护评分、引擎状态、今日拦截、放行、隔离区、权限链等全部绑定宿主真实数据，随页面刷新而更新；支持一键打开扫描 / 隔离区，并可导出当前快照为 CSV。",
   "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "homepageLabel": "GitHub",
   "icon": "icon.png",
-  "screenshots": ["screenshots/1.png"],
-  "tags": ["实时数据", "态势", "新增页面"],
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "tags": [
+    "实时数据",
+    "态势",
+    "新增页面"
+  ],
   "minVersion": "1.3.0"
 }

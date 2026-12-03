@@ -232,7 +232,7 @@ public static class WebGuardRules
                 Source = entry.Source,
                 Feeds = entry.Feeds,
                 Exclude = entry.Exclude,
-                Builtin = CountLines(BundledText(entry.Key)),
+                Builtin = CountLines(BundledText(entry.Key)) + PluginRuntime.RuleCountFor(entry.Key),
                 Enabled = state.Enabled.Contains(entry.Key, StringComparer.OrdinalIgnoreCase),
                 Updated = state.Stamp.TryGetValue(entry.Key, out var stamp) ? stamp : "",
             };
@@ -318,10 +318,10 @@ public static class WebGuardRules
                 App.DevLog($"rules: '{key}' download unreadable — {ex.Message}");
             }
 
-            if (streamed is not null) return streamed;
+            if (streamed is not null) return streamed.Concat(PluginRuntime.ExtraRuleLines(key));
         }
 
-        return BundledText(key).Split('\n');
+        return BundledText(key).Split('\n').Concat(PluginRuntime.ExtraRuleLines(key));
     }
 
     /// <summary>
@@ -361,6 +361,20 @@ public static class WebGuardRules
     }
 
     // ===================== merged view =====================
+
+    /// <summary>Rebuilds the category view after a resource plugin is enabled or
+    /// disabled. Without this DomainsFor keeps serving its cached set and the
+    /// contributed rules never reach the hosts writer.</summary>
+    public static void InvalidatePluginRules()
+    {
+        lock (Gate)
+        {
+            Cache.Clear();
+            _merged = null;
+            _categories = null;
+            EnsureCategories();
+        }
+    }
 
     /// <summary>Every domain from the enabled categories. Cached until a toggle
     /// or a refresh invalidates it — the hosts writer asks for this twice per

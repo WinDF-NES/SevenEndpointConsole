@@ -144,6 +144,18 @@
                                 <FontIcon Glyph="&#xE9F5;" FontFamily="Segoe Fluent Icons"/>
                             </NavigationViewItem.Icon>
                         </NavigationViewItem>
+                        <!-- Plugin store and manager. Feature plugins add their
+                             own rows below these at runtime (RefreshPluginNav). -->
+                        <NavigationViewItem Content="{Binding Strings.Nav_PluginStore}" Tag="store" AutomationProperties.AutomationId="nav-store">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xEA86;" FontFamily="Segoe Fluent Icons"/>
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem Content="{Binding Strings.Nav_PluginManage}" Tag="plugins" AutomationProperties.AutomationId="nav-plugins">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE9E9;" FontFamily="Segoe Fluent Icons"/>
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
                     </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
             </NavigationView.MenuItems>

@@ -117,6 +117,49 @@
                      IsOpen="False" IsClosable="False"
                      HorizontalAlignment="Stretch"
                      Severity="Informational"/>
+
+            <!-- Recovery environment: plugin management. A single link in the
+                 fifth body row switches to an opaque sheet that lists every
+                 installed plugin with enable / disable / delete actions. -->
+            <HyperlinkButton x:Name="PluginsButton" Grid.Row="4"
+                             HorizontalAlignment="Center" Margin="0,14,0,0"
+                             Click="OnPluginsClick"
+                             AutomationProperties.Name="diag-plugins"/>
+
+            <Grid x:Name="PluginPanel" Grid.Row="0" Grid.RowSpan="5"
+                  Height="360" Visibility="Collapsed"
+                  Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="PluginTitle" Grid.Row="0" FontSize="18" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,4,0,4"/>
+                <TextBlock x:Name="PluginHint" Grid.Row="1" FontSize="12" TextWrapping="Wrap"
+                           TextAlignment="Center" HorizontalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="12,0,12,10"/>
+                <Grid Grid.Row="2">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="PluginRows" Margin="4,0,4,8"/>
+                    </ScrollViewer>
+                    <TextBlock x:Name="PluginEmpty" FontSize="13" TextAlignment="Center"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Visibility="Collapsed"/>
+                </Grid>
+                <Grid Grid.Row="3" Margin="0,10,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="PluginBack" Grid.Column="0" Click="OnPluginsClick" MinWidth="96"/>
+                    <TextBlock x:Name="PluginStatus" Grid.Column="1" FontSize="12"
+                               VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </Grid>
+            </Grid>
         </Grid>
 
         <!-- Footer: the little diagnostic-mode caption -->

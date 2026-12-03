@@ -48,8 +48,16 @@ public static class AppSettings
 
     public static string LanguageId { get; private set; } = Localization.DefaultId;  // en-US
     public static ThemeMode Theme { get; private set; } = ThemeMode.Follow;
+    // Backing fields hold the *user's* choice; the public getters apply a
+    // reversible plugin overlay on top. Save() writes the backing fields, so a
+    // modification plugin can never contaminate settings.json.
+    private static string _accent = DefaultAccent;
+    private static PollRate _poll = PollRate.Normal;
+    private static readonly Dictionary<string, string> PluginOverrides =
+        new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Canonical #RRGGBB. Legacy keys ("red"…) are normalised on load.</summary>
-    public static string Accent { get; private set; } = DefaultAccent;
+    public static string Accent => PluginOverride("accent") is { Length: > 0 } a ? a : _accent;
     /// <summary>
     /// True when the accent tracks the Windows personalisation colour instead of
     /// the stored swatch. <see cref="Accent"/> keeps the last manually picked
@@ -187,7 +195,30 @@ public static class AppSettings
 
     /// <summary>Polling interval for the engine refresh timer. Chosen on the
     /// developer page, which is where the rest of the console wiring lives.</summary>
-    public static PollRate Poll { get; private set; } = PollRate.Normal;
+    public static PollRate Poll => PluginOverride("pollRate") is { Length: > 0 } p
+                                   && Enum.TryParse<PollRate>(p, true, out var rate)
+        ? rate
+        : _poll;
+
+    /// <summary>Replaces the reversible overlay contributed by modification
+    /// plugins. Passing null (or an empty map) restores the user's own values
+    /// immediately — no settings file is rewritten.</summary>
+    public static void ApplyPluginOverrides(IReadOnlyDictionary<string, string>? overrides)
+    {
+        lock (PluginOverrides)
+        {
+            PluginOverrides.Clear();
+            if (overrides is null) return;
+            foreach (var kv in overrides)
+                if (!string.IsNullOrEmpty(kv.Key)) PluginOverrides[kv.Key] = kv.Value;
+        }
+    }
+
+    public static string? PluginOverride(string key)
+    {
+        lock (PluginOverrides)
+            return PluginOverrides.TryGetValue(key, out var v) ? v : null;
+    }
 
     /// <summary><see cref="Poll"/> as milliseconds, ready for the timer.</summary>
     public static int PollIntervalMs => Poll switch
@@ -531,7 +562,7 @@ public static class AppSettings
             // nothing while the UI quietly ran in English.
             if (Localization.IsKnownLanguage(data.Language)) LanguageId = data.Language!;
             if (Enum.IsDefined(typeof(ThemeMode), data.Theme)) Theme = (ThemeMode)data.Theme;
-            if (!string.IsNullOrEmpty(data.Accent)) Accent = AccentPalette.Normalize(data.Accent);
+            if (!string.IsNullOrEmpty(data.Accent)) _accent = AccentPalette.Normalize(data.Accent);
             if (data.AccentRainbow == true) AccentRainbow = true;
             if (data.AccentFollowSystem == true) AccentFollowSystem = true;
             // Its own switch since it stopped riding on ShowDevOptions; a file
@@ -576,7 +607,7 @@ public static class AppSettings
             // Normal (1) to Fast (0) for every existing install.
             if (data.Poll.HasValue && Enum.IsDefined(typeof(PollRate), data.Poll.Value))
             {
-                Poll = (PollRate)data.Poll.Value;
+                _poll = (PollRate)data.Poll.Value;
             }
 
             // ---- access control ----
@@ -676,7 +707,7 @@ public static class AppSettings
 
     public static void SetAccent(string value)
     {
-        Accent = AccentPalette.Normalize(value);
+        _accent = AccentPalette.Normalize(value);
         Save();
     }
 
@@ -848,7 +879,7 @@ public static class AppSettings
 
     public static void SetPoll(PollRate rate)
     {
-        Poll = rate;
+        _poll = rate;
         Save();
     }
 
@@ -877,7 +908,7 @@ public static class AppSettings
             {
                 Language = LanguageId,
                 Theme = (int)Theme,
-                Accent = Accent,
+                Accent = _accent,
                 AccentFollowSystem = AccentFollowSystem,
                 AccentRainbow = AccentRainbow,
                 RainbowDev = RainbowDev,
@@ -905,7 +936,7 @@ public static class AppSettings
                 UsbFloat = UsbFloat,
                 UsbAutoScan = UsbAutoScan,
                 AutoRun = AutoRun,
-                Poll = (int)Poll,
+                Poll = (int)_poll,
                 PwdHash = PasswordHash,
                 PwdSalt = PasswordSalt,
                 PwdIterations = PasswordIterations,

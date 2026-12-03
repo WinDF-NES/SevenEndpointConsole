@@ -1,0 +1,51 @@
+﻿<Page
+    x:Class="SevenEndpoint.Console.Views.PluginManagePage"
+    NavigationCacheMode="Enabled"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    >
+
+    <Grid x:Name="Root" Margin="36,24,36,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{ThemeResource CardBorderStyle}" Padding="18,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="{Binding Strings.Plug_ManageTitle}"
+                               Style="{ThemeResource CardHeaderText}" Margin="0"/>
+                    <TextBlock Text="{Binding Strings.Plug_ManageDesc}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <TextBlock Text="{Binding Strings.Plug_RestartHint}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,10,0,0">
+                        <TextBlock x:Name="RulesText" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource Accent}"/>
+                        <TextBlock x:Name="StatusText" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource Muted}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button Content="{Binding Strings.Plug_GoStore}" Click="OnOpenStore"/>
+                    <Button Content="{Binding Strings.Plug_Refresh}" Click="OnRefresh"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="0,16,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="Rows" Margin="0,0,0,24"/>
+            </ScrollViewer>
+            <TextBlock x:Name="EmptyText" Text="{Binding Strings.Plug_ManageEmpty}"
+                       Style="{ThemeResource EmptyText}" Visibility="Collapsed"/>
+        </Grid>
+    </Grid>
+</Page>

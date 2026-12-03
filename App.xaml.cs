@@ -27,6 +27,11 @@ public partial class App : Application
         // is read once per second from whatever Localization currently holds.
         Localization.SetLanguage(AppSettings.LanguageId);
 
+        // Modification plugins overlay strings/settings; feature and resource
+        // plugins are read from the same store. No rule-cache rebuild yet —
+        // the categories are built lazily on first access.
+        PluginRuntime.Refresh(invalidateRules: false);
+
         // "Start with Windows" is on until the user decides otherwise — the Run
         // key is created here, so a fresh install is already in the startup list.
         AppSettings.ApplyAutoRunDefault();

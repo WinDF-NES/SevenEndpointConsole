@@ -29,7 +29,7 @@
          no measurable startup cost on any NVMe machine. -->
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- shown on the About page -->
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Company>NewEra Studio</Company>
     <Product>SevenEndpoint Security Console</Product>
     <Copyright>Copyright (c) 2026 NewEra Studio</Copyright>
@@ -42,7 +42,7 @@
          the artefact jumped from 322 MB to 645 MB (and 353 MB compressed). The
          probe folder, the screenshot dump and the scratch folders all have to
          be excluded for the same reason. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;_pub_new\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**;Services\DevicePopups.cs;Services\DeviceWatcher.cs;Services\NetworkWatch.cs;Services\VolumeWatch.cs;Services\PopupSounds.cs;Services\NotifyIcons.cs;Views\DevicePopupWindow.cs;Views\DevicePopupToolPage.xaml;Views\DevicePopupToolPage.xaml.cs</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;_pub_new\**;_pub_crash\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**;Services\DevicePopups.cs;Services\DeviceWatcher.cs;Services\NetworkWatch.cs;Services\VolumeWatch.cs;Services\PopupSounds.cs;Services\NotifyIcons.cs;Views\DevicePopupWindow.cs;Views\DevicePopupToolPage.xaml;Views\DevicePopupToolPage.xaml.cs</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -95,6 +95,16 @@
          block something before it has ever reached the network. -->
     <EmbeddedResource Include="Assets\Rules\*.txt">
       <LogicalName>Rule.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- The GitHub plugins/ directory is the store's upstream. Shipping the
+       exact same files as embedded resources makes the store fully offline:
+       installation falls back to these bytes when raw.githubusercontent.com
+       is unreachable, so icons, screenshots and bodies are always real. -->
+  <ItemGroup>
+    <EmbeddedResource Include="plugins\**\*.*">
+      <LogicalName>PluginRepo.%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 

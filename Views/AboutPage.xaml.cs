@@ -444,6 +444,10 @@ public sealed partial class AboutPage : Page
     private void OnRestoreDefaults(object sender, RoutedEventArgs e)
         => App.Guard("about.restore", () => RestoreDefaultsCore());
 
+    /// <summary>Opens the plugin manager from the recovery section of About.</summary>
+    private void OnOpenPluginManager(object sender, RoutedEventArgs e)
+        => MainWindow.Shell?.OpenTag("plugins");
+
     private async Task RestoreDefaultsCore()
     {
         if (!await AuthDialogs.RequireAsync(XamlRoot, AccessControl.ActReset))

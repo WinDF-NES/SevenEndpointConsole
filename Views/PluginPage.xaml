@@ -1,0 +1,29 @@
+﻿<Page
+    x:Class="SevenEndpoint.Console.Views.PluginPage"
+    NavigationCacheMode="Enabled"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    >
+
+    <!-- Generic host for a feature plugin's declarative page.json. The same
+         page instance is reused for every feature plugin; the navigation tag
+         (plugin:<id>) selects which body to render. -->
+    <Grid x:Name="Root" Margin="36,24,36,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock x:Name="PageHeading" Style="{ThemeResource CardHeaderText}" Margin="0"/>
+            <TextBlock x:Name="PageSubtitle" Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        </StackPanel>
+        <Grid Grid.Row="1" Margin="0,16,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="Body" Margin="0,0,0,24"/>
+            </ScrollViewer>
+            <TextBlock x:Name="EmptyText" Text="{Binding Strings.Plug_FeatureEmpty}"
+                       Style="{ThemeResource EmptyText}" Visibility="Collapsed"/>
+        </Grid>
+    </Grid>
+</Page>

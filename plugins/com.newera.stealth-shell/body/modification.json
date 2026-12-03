@@ -1,0 +1,11 @@
+{
+  "overrides": {
+    "accent": "#A875FF",
+    "pollRate": "Eco",
+    "strings": {
+      "Nav_Dashboard": "态势总览",
+      "Dash_Waiting": "正在建立链路",
+      "Dash_EnvAbnormal": "链路环境异常"
+    }
+  }
+}

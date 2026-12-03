@@ -1,13 +1,16 @@
 # SevenEndpoint Security Console
 
-**WinUI 3 打造的 Windows 11 安全终端** —— 单文件 EXE，零安装，开箱即用。当前版本 **v1.1.0**。
+**WinUI 3 打造的 Windows 11 安全终端** —— 单文件 EXE，零安装，开箱即用。当前版本 **v1.2.0**。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011-blue)
 ![UI](https://img.shields.io/badge/UI-WinUI%203%20%2F%20Windows%20App%20SDK-0078D4)
 
-## v1.1.0 亮点
+## v1.2.0 亮点
 
+- 🧩 **插件系统**：GitHub 仓库内置插件库，商店支持图标 / 截图 / 名称 / 介绍 / 作者 / 插件页面，三类插件标签筛选，一键安装（离线也能装，插件库随 EXE 内嵌）
+- 🛠️ **插件管理 + 恢复环境**：控制台「关于 → 恢复环境」与崩溃诊断程序里都能单独禁用 / 启用 / 删除某个插件，修改性插件引发异常时无需还原全部设置
+- ⚙️ **可逆覆盖层**：修改性插件改配色 / 文案 / 轮询速率全部走内存覆盖，不写 `settings.json`，禁用即还原
 - 🖥️ **切页体验重构**：全部 16 页启用页面缓存（状态保留、滚动/勾选/输入不丢）+ Windows 11 风格的滑动过渡动画，切页瞬时完成
 - 🪟 **窗口记忆**：记住上次的位置与大小，重启精确还原；显示器拔掉后自动回中，不会丢在屏外
 - 🛡️ **本地查杀引擎重构**：PE 候选枚举 + 硬链接暂存分批扫描，全盘查杀不再卡死；真实进度百分比；威胁逐项勾选处置
@@ -32,7 +35,9 @@
 | 🌐 18 种语言 | 中 / 英 / 日 / 韩 / 法 / 德 / 西 / 俄 / 阿 / 葡 等 |
 | 🪟 托盘常驻 | 右键菜单、通知 |
 | 🗃️ 归档源码 | 设备接入弹窗已从产品中移除，源码与资源保留在本仓库（`Services/DevicePopups.cs` 等，不参与编译） |
-| 💥 崩溃上报 | 独立 CrashDiagnostics 子程序 + watchdog |
+| 🧩 插件商店 | GitHub `plugins/` 目录为上游，展示图标、截图、名称、介绍、作者与插件页面（GitHub / 哔哩哔哩），按功能性 / 修改性 / 资源性筛选 |
+| 🔧 插件管理 | 启用 / 禁用 / 删除，恢复环境与关于页均可进入 |
+| 💥 崩溃上报 | 独立 CrashDiagnostics 子程序 + watchdog，内置插件管理 |
 
 ## 下载
 
@@ -69,9 +74,39 @@ dotnet publish -c Release -r win-x64 \
 ├── Controls/        # StatCard 等通用控件
 ├── Theme/           # 主题资源字典
 ├── Assets/          # 图标、YARA 规则库
-├── CrashDiagnostics/ # 崩溃诊断子程序
+├── plugins/         # GitHub 插件库（商店上游：index.json + 每个插件的图标/截图/元文件/本体）
+├── Services/Plugins/# 插件仓库、商店客户端、运行时宿主
+├── CrashDiagnostics/ # 崩溃诊断子程序（恢复环境，可管理插件）
 └── echo-cave/       # 回声洞文本库（独立仓库，submodule）
 ```
+
+## 插件系统
+
+商店上游就是仓库根目录的 [`plugins/`](plugins/README.md) 目录，每个插件一个自包含文件夹：
+
+```
+plugins/
+├── index.json                 # 商店索引（含每个插件的完整文件清单）
+├── com.newera.endpoint-health/    # 功能性：新增「终端健康周报」页面
+├── com.newera.stealth-shell/      # 修改性：覆盖强调色 / 文案 / 轮询速率
+└── com.newera.cn-threat-rules/    # 资源性：合并 142 条中文威胁规则
+    ├── plugin.json             # 元文件：id / 名称 / 版本 / 类型 / 作者 / 介绍 / 主页
+    ├── icon.png                # 图标
+    ├── screenshots/*.png       # 插件截图（商店详情页轮播）
+    └── body/                   # 插件本体
+```
+
+| 类型 | `type` | 作用 | 本体 |
+|---|---|---|---|
+| 功能性 | `feature` | 增加新功能，自动注入导航项与页面 | `body/page.json` |
+| 修改性 | `modification` | 修改原有前端或后端（配色、文案、轮询速率），全部可逆 | `body/modification.json` |
+| 资源性 | `resource` | 提供规则库 / 主题 / 语言包，以并集合并 | `body/*` |
+
+商店优先从 `raw.githubusercontent.com` 拉最新索引，网络不通时自动使用 EXE 内嵌的**同一份**插件库，图标、截图、本体照常可装。插件装到 `%LOCALAPPDATA%\SevenEndpoint\Plugins\<id>\`，启用状态用一个 `.disabled` 标记文件表示，因此崩溃诊断程序（独立进程）不需要读主程序的配置就能管理插件。
+
+启用 / 禁用 / 删除有三个入口：控制台工具组「插件管理」、关于页「恢复环境 · 插件管理」、以及崩溃后弹出的恢复环境窗口。修改性插件的覆盖只存在于内存，禁用即还原，永远不会污染 `settings.json`。
+
+发布新插件：复制示例目录 → 改 `plugin.json` 的 `id` → 放好图标与截图 → 在 `index.json` 的 `plugins` 里追加条目并在 `files` 列出所有文件 → 推到 `main`，控制台下次打开商店即可见。
 
 ## 许可
 

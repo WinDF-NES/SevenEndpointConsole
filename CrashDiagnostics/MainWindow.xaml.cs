@@ -20,6 +20,9 @@ public sealed partial class MainWindow : Window
     private string _statusKey = string.Empty;
     private string? _statusDetail;
 
+    /// <summary>True while the plugin management sheet is on screen.</summary>
+    private bool _pluginMode;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -71,6 +74,17 @@ public sealed partial class MainWindow : Window
         LangCombo.SelectedIndex = InitialLanguageIndex();
         ApplyTexts();
         ApplyAccentButtonForeground();
+
+        // Test hook: open the recovery plugin sheet straight away, so the
+        // enable/disable/delete paths can be verified without a real crash.
+        if (Environment.GetCommandLineArgs().Any(
+                a => string.Equals(a, "--plugins", StringComparison.OrdinalIgnoreCase)))
+        {
+            _pluginMode = true;
+            PluginPanel.Visibility = Visibility.Visible;
+            PluginsButton.Content = T("Plug_Back");
+            BuildPluginRows();
+        }
 
         // AppWindow.Resize takes physical pixels while the XAML layout is in
         // DIPs: size by the real DPI, or at 150% scaling the 660x500 DIP
@@ -303,7 +317,13 @@ public sealed partial class MainWindow : Window
         RestoreButton.Content = T("Btn_Restore");
         RepairButton.Content = T("Btn_Repair");
         RestartButton.Content = T("Btn_Restart");
+        PluginsButton.Content = _pluginMode ? T("Plug_Back") : T("Btn_Plugins");
+        PluginTitle.Text = T("Plug_Title");
+        PluginHint.Text = T("Plug_Hint");
+        PluginEmpty.Text = T("Plug_Empty");
+        PluginBack.Content = T("Plug_Back");
         FooterText.Text = T("Diag_Footer");
+        if (_pluginMode) BuildPluginRows();
         Root.FlowDirection = CrashLoc.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         RefreshStatus();
     }
@@ -384,6 +404,147 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Backs up settings.json and removes it, so the next launch of
     /// the main app runs on factory defaults (OOBE included).</summary>
+    // ===================== plugin management =====================
+
+    private static Brush Res(string key, Brush fallback)
+    {
+        try
+        {
+            if (Application.Current.Resources[key] is Brush b) return b;
+        }
+        catch (Exception) { }
+        return fallback;
+    }
+
+    /// <summary>Toggles between the diagnostics body and the plugin sheet.</summary>
+    private void OnPluginsClick(object sender, RoutedEventArgs e)
+    {
+        _pluginMode = !_pluginMode;
+        PluginPanel.Visibility = _pluginMode ? Visibility.Visible : Visibility.Collapsed;
+        PluginsButton.Content = _pluginMode ? T("Plug_Back") : T("Btn_Plugins");
+        PluginStatus.Text = "";
+        if (_pluginMode) BuildPluginRows();
+        else RefreshStatus();
+    }
+
+    /// <summary>Raw plugin type -> localised kind label.</summary>
+    private static string KindLabel(string type) => type switch
+    {
+        "feature" => T("Plug_KindFeature"),
+        "modification" => T("Plug_KindModification"),
+        "resource" => T("Plug_KindResource"),
+        _ => type,
+    };
+
+    private void BuildPluginRows()
+    {
+        PluginRows.Children.Clear();
+        var list = SevenEndpoint.Console.Services.PluginStore.Scan();
+        foreach (var p in list) PluginRows.Children.Add(PluginRow(p));
+        PluginEmpty.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private UIElement PluginRow(SevenEndpoint.Console.Services.PluginManifest p)
+    {
+        var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        var stroke = new SolidColorBrush(Windows.UI.Color.FromArgb(0x33, 0x80, 0x80, 0x80));
+        var card = new Border
+        {
+            Background = Res("CardBackgroundFillColorDefaultBrush", transparent),
+            BorderBrush = Res("CardStrokeColorDefaultBrush", stroke),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(12, 9, 12, 9),
+            Margin = new Thickness(0, 0, 0, 8),
+        };
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
+        info.Children.Add(new TextBlock
+        {
+            Text = p.Name,
+            FontSize = 14,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        info.Children.Add(new TextBlock
+        {
+            Text = "v" + p.Version + "  ·  " + p.Author + "  ·  " + KindLabel(p.Type),
+            FontSize = 11,
+            Foreground = Res("TextFillColorSecondaryBrush", transparent),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        Grid.SetColumn(info, 0);
+
+        var status = new TextBlock
+        {
+            Text = p.Enabled ? T("Plug_On") : T("Plug_Off"),
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 10, 0),
+        };
+        Grid.SetColumn(status, 1);
+
+        var id = p.Id;
+        var toggle = new Button
+        {
+            Content = p.Enabled ? T("Plug_Disable") : T("Plug_Enable"),
+            MinWidth = 76,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 0),
+        };
+        toggle.Click += (_, _) =>
+        {
+            if (!SevenEndpoint.Console.Services.PluginStore.SetEnabled(id, !p.Enabled)) return;
+            PluginStatus.Text = p.Enabled
+                ? string.Format(T("Plug_Disabled"), p.Name)
+                : string.Format(T("Plug_Enabled"), p.Name);
+            BuildPluginRows();
+        };
+        Grid.SetColumn(toggle, 2);
+
+        var delete = new Button
+        {
+            Content = T("Plug_Delete"),
+            MinWidth = 70,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        delete.Click += async (_, _) => await ConfirmPluginDelete(id, p.Name);
+        Grid.SetColumn(delete, 3);
+
+        grid.Children.Add(info);
+        grid.Children.Add(status);
+        grid.Children.Add(toggle);
+        grid.Children.Add(delete);
+        card.Child = grid;
+        return card;
+    }
+
+    /// <summary>Deletion is destructive, so it always asks first. The dialog is
+    /// parented to the window's XamlRoot, not the settings file that may be
+    /// the very reason the console crashed.</summary>
+    private async System.Threading.Tasks.Task ConfirmPluginDelete(string id, string name)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            Title = T("Plug_Delete"),
+            Content = string.Format(T("Plug_Confirm"), name),
+            PrimaryButtonText = T("Plug_ConfirmYes"),
+            CloseButtonText = T("Plug_ConfirmNo"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (!SevenEndpoint.Console.Services.PluginStore.Delete(id)) return;
+        PluginStatus.Text = string.Format(T("Plug_Deleted"), name);
+        BuildPluginRows();
+    }
+
     private void OnRestoreClick(object sender, RoutedEventArgs e)
     {
         try

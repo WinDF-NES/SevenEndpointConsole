@@ -1,0 +1,216 @@
+using System;
+using System.IO;
+using System.Linq;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using SevenEndpoint.Console.Services;
+using SevenEndpoint.Console.ViewModels;
+
+namespace SevenEndpoint.Console.Views;
+
+/// <summary>
+/// Installed-plugin manager. Lives both under the tools rail and behind the
+/// "recovery environment" card on the About page, so a plugin that breaks the
+/// shell can always be switched off. The crash diagnostics app offers the same
+/// three actions from outside the process.
+/// </summary>
+public sealed partial class PluginManagePage : Page
+{
+    private readonly ConsoleViewModel _vm;
+
+    public PluginManagePage()
+    {
+        InitializeComponent();
+        _vm = MainWindow.Shell!.Vm;
+        DataContext = _vm;
+        Loaded += (_, _) => Build();
+    }
+
+    private static string T(string key) => Localization.T(key);
+
+    private static Brush TextBrush() => ShellTheme.IsDark()
+        ? new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xF2, 0xF2, 0xF2))
+        : new SolidColorBrush(Windows.UI.Color.FromArgb(0xE4, 0x00, 0x00, 0x00));
+
+    private static Brush MutedBrush() => ShellTheme.IsDark()
+        ? new SolidColorBrush(Windows.UI.Color.FromArgb(0x9E, 0xFF, 0xFF, 0xFF))
+        : new SolidColorBrush(Windows.UI.Color.FromArgb(0x9E, 0x00, 0x00, 0x00));
+
+    private static Brush AccentBrush() => ShellTheme.IsDark()
+        ? new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x4C, 0xD9, 0x84))
+        : new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x1C, 0xAF, 0x52));
+
+    private static Brush KindBrush(PluginKind kind) => kind switch
+    {
+        PluginKind.Modification => new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x7A, 0x46, 0xC8)),
+        PluginKind.Resource => new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xD1, 0x78, 0x18)),
+        _ => new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x1D, 0x8A, 0x4E)),
+    };
+
+    private void Build()
+    {
+        Rows.Children.Clear();
+        var list = PluginStore.Scan();
+        foreach (var p in list) Rows.Children.Add(Row(p));
+        EmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RulesText.Text = string.Format(T("Plug_RulesLoaded"), PluginRuntime.ResourceRuleCount());
+    }
+
+    private UIElement Row(PluginManifest p)
+    {
+        var card = new Border
+        {
+            Style = (Style)Application.Current.Resources["CardBorderStyle"],
+            Padding = new Thickness(16, 12, 16, 12),
+            Margin = new Thickness(0, 0, 0, 12),
+        };
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        BitmapImage? icon = null;
+        if (p.IconPath.Length > 0)
+        {
+            try { icon = new BitmapImage(new Uri(p.IconPath, UriKind.Absolute)); }
+            catch (Exception) { }
+        }
+
+        var image = new Image
+        {
+            Source = icon,
+            Width = 46, Height = 46,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 14, 0),
+        };
+        Grid.SetColumn(image, 0);
+
+        var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 3 };
+        info.Children.Add(new TextBlock
+        {
+            Text = p.Name,
+            FontSize = 15,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = TextBrush(),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+
+        var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var badge = new Border
+        {
+            Background = KindBrush(p.Kind),
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(7, 2, 7, 2),
+        };
+        badge.Child = new TextBlock
+        {
+            Text = T(p.KindKey),
+            FontSize = 11,
+            Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF)),
+        };
+        meta.Children.Add(badge);
+        meta.Children.Add(new TextBlock
+        {
+            Text = p.DisplayVersion + "   ·   " + p.Author,
+            FontSize = 12,
+            Foreground = MutedBrush(),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        info.Children.Add(meta);
+        info.Children.Add(new TextBlock
+        {
+            Text = p.Description,
+            FontSize = 12,
+            Foreground = MutedBrush(),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxLines = 2,
+        });
+        Grid.SetColumn(info, 1);
+
+        var status = new TextBlock
+        {
+            Text = p.Enabled ? T("Plug_StatusOn") : T("Plug_StatusOff"),
+            FontSize = 12,
+            Foreground = p.Enabled ? AccentBrush() : MutedBrush(),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 16, 0),
+        };
+        Grid.SetColumn(status, 2);
+
+        var toggle = new Button
+        {
+            Content = p.Enabled ? T("Plug_Disable") : T("Plug_Enable"),
+            MinWidth = 82,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0),
+        };
+        var id = p.Id;
+        toggle.Click += (_, _) => Toggle(id, !p.Enabled);
+        Grid.SetColumn(toggle, 3);
+
+        var delete = new Button
+        {
+            Content = T("Plug_Delete"),
+            MinWidth = 76,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        delete.Click += async (_, _) => await ConfirmDelete(id, p.Name);
+        Grid.SetColumn(delete, 4);
+
+        grid.Children.Add(image);
+        grid.Children.Add(info);
+        grid.Children.Add(status);
+        grid.Children.Add(toggle);
+        grid.Children.Add(delete);
+        card.Child = grid;
+        return card;
+    }
+
+    private void Toggle(string id, bool enabled)
+    {
+        if (!PluginStore.SetEnabled(id, enabled)) return;
+        ApplyChange(enabled
+            ? string.Format(T("Plug_Enabled"), PluginRuntime.Find(id)?.Name ?? id)
+            : string.Format(T("Plug_Disabled"), PluginRuntime.Find(id)?.Name ?? id));
+    }
+
+    private async System.Threading.Tasks.Task ConfirmDelete(string id, string name)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = T("Plug_Delete"),
+            Content = string.Format(T("Plug_DeleteConfirm"), name),
+            PrimaryButtonText = T("Plug_DeleteYes"),
+            CloseButtonText = T("Plug_DeleteNo"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        ShellTheme.ApplyTo(dialog);
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (!PluginStore.Delete(id)) return;
+        ApplyChange(string.Format(T("Plug_Deleted"), name));
+    }
+
+    private void ApplyChange(string message)
+    {
+        PluginRuntime.Refresh();
+        MainWindow.Shell?.ApplyPluginOverlays();
+        StatusText.Text = message;
+        Build();
+    }
+
+    private void OnOpenStore(object sender, RoutedEventArgs e)
+        => MainWindow.Shell?.OpenTag("store");
+
+    private void OnRefresh(object sender, RoutedEventArgs e)
+    {
+        PluginRuntime.Refresh();
+        Build();
+        StatusText.Text = "";
+    }
+}

@@ -21,6 +21,9 @@
     <LangVersion>latest</LangVersion>
     <DefaultLanguage>en-US</DefaultLanguage>
     <SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
+    <!-- Same single-file compression as the console: the self-contained
+         Windows App SDK runtime is by far the biggest part of this helper. -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <Version>1.0.0</Version>
     <Company>NewEra Studio</Company>
     <Product>SevenEndpoint Crash Diagnostics</Product>
@@ -37,6 +40,13 @@
          content files, so the .ico is embedded and extracted to a temp file
          for AppWindow.SetIcon -->
     <EmbeddedResource Include="..\Assets\CrashRecovery.ico" Link="Assets\CrashRecovery.ico" />
+  </ItemGroup>
+
+  <!-- The recovery app manages plugins from outside the (possibly broken)
+       main process. Link the exact same store implementation: one marker
+       file, one source of truth, no duplicated state logic. -->
+  <ItemGroup>
+    <Compile Include="..\Services\Plugins\PluginStore.cs" Link="Services\Plugins\PluginStore.cs" />
   </ItemGroup>
 
 </Project>

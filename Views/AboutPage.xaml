@@ -302,6 +302,30 @@
                                         Click="OnRestoreDefaults" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
+
+                        <!-- Recovery environment: manage plugins individually
+                             instead of nuking every setting. A modification
+                             plugin that breaks the shell can be switched off
+                             here, or in the standalone crash diagnostics app. -->
+                        <Border Padding="18,12,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Strings.Plug_ManageSection}"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               Foreground="{ThemeResource Text}"/>
+                                    <TextBlock Text="{Binding Strings.Plug_ManageSectionDesc}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource Muted}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="{Binding Strings.Plug_OpenManager}"
+                                        Click="OnOpenPluginManager" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </Border>
 

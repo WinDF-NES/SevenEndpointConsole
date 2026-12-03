@@ -15,6 +15,7 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     private StringsViewModel()
     {
         Localization.Changed += (s, e) => RaiseAll();
+    
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -559,4 +560,65 @@ public sealed class StringsViewModel : INotifyPropertyChanged
 
     private void RaiseAll() =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+
+    // ---- plugin system ----
+    public string Nav_PluginStore => T("Nav_PluginStore");
+    public string Nav_PluginManage => T("Nav_PluginManage");
+    public string Plug_StoreTitle => T("Plug_StoreTitle");
+    public string Plug_StoreDesc => T("Plug_StoreDesc");
+    public string Plug_Online => T("Plug_Online");
+    public string Plug_Offline => T("Plug_Offline");
+    public string Plug_Refresh => T("Plug_Refresh");
+    public string Plug_All => T("Plug_All");
+    public string Plug_KindFeature => T("Plug_KindFeature");
+    public string Plug_KindModification => T("Plug_KindModification");
+    public string Plug_KindResource => T("Plug_KindResource");
+    public string Plug_KindFeatureDesc => T("Plug_KindFeatureDesc");
+    public string Plug_KindModificationDesc => T("Plug_KindModificationDesc");
+    public string Plug_KindResourceDesc => T("Plug_KindResourceDesc");
+    public string Plug_Install => T("Plug_Install");
+    public string Plug_Installed => T("Plug_Installed");
+    public string Plug_Installing => T("Plug_Installing");
+    public string Plug_Reinstall => T("Plug_Reinstall");
+    public string Plug_OpenManage => T("Plug_OpenManage");
+    public string Plug_Back => T("Plug_Back");
+    public string Plug_Screenshots => T("Plug_Screenshots");
+    public string Plug_About => T("Plug_About");
+    public string Plug_Author => T("Plug_Author");
+    public string Plug_Version => T("Plug_Version");
+    public string Plug_Type => T("Plug_Type");
+    public string Plug_Size => T("Plug_Size");
+    public string Plug_Homepage => T("Plug_Homepage");
+    public string Plug_OpenHomepage => T("Plug_OpenHomepage");
+    public string Plug_InstallOk => T("Plug_InstallOk");
+    public string Plug_InstallFail => T("Plug_InstallFail");
+    public string Plug_NoScreenshots => T("Plug_NoScreenshots");
+    public string Plug_Empty => T("Plug_Empty");
+    public string Plug_ManageTitle => T("Plug_ManageTitle");
+    public string Plug_ManageDesc => T("Plug_ManageDesc");
+    public string Plug_StatusOn => T("Plug_StatusOn");
+    public string Plug_StatusOff => T("Plug_StatusOff");
+    public string Plug_Enable => T("Plug_Enable");
+    public string Plug_Disable => T("Plug_Disable");
+    public string Plug_Delete => T("Plug_Delete");
+    public string Plug_DeleteConfirm => T("Plug_DeleteConfirm");
+    public string Plug_DeleteYes => T("Plug_DeleteYes");
+    public string Plug_DeleteNo => T("Plug_DeleteNo");
+    public string Plug_Deleted => T("Plug_Deleted");
+    public string Plug_Enabled => T("Plug_Enabled");
+    public string Plug_Disabled => T("Plug_Disabled");
+    public string Plug_ManageEmpty => T("Plug_ManageEmpty");
+    public string Plug_GoStore => T("Plug_GoStore");
+    public string Plug_RestartHint => T("Plug_RestartHint");
+    public string Plug_ManageSection => T("Plug_ManageSection");
+    public string Plug_ManageSectionDesc => T("Plug_ManageSectionDesc");
+    public string Plug_OpenManager => T("Plug_OpenManager");
+    public string Plug_FeatureEmpty => T("Plug_FeatureEmpty");
+    public string Plug_ExportCsv => T("Plug_ExportCsv");
+    public string Plug_Exported => T("Plug_Exported");
+    public string Plug_RulesLoaded => T("Plug_RulesLoaded");
+    public string Plug_StoreCount => T("Plug_StoreCount");
+    public string Plug_Filter => T("Plug_Filter");
+    public string Plug_InstallHint => T("Plug_InstallHint");
+    public string Plug_Updated => T("Plug_Updated");
 }

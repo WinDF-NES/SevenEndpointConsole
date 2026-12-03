@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "updated": "2026-12-03",
+  "repository": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "raw": "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/",
+  "plugins": [
+    {
+      "id": "com.newera.endpoint-health",
+      "name": "终端健康周报",
+      "version": "1.0.2",
+      "type": "feature",
+      "author": "NewEra Studio",
+      "description": "在控制台新增「健康周报」页面：汇总本周拦截次数、安全评分、引擎在线率与隔离区待处置项，并可按日查看趋势、导出 CSV。不改动任何原有页面。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole/tree/main/plugins/com.newera.endpoint-health",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "报表",
+        "监控",
+        "新增页面"
+      ],
+      "minVersion": "1.2.0",
+      "path": "com.newera.endpoint-health/",
+      "files": [
+        "plugin.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png",
+        "body/page.json"
+      ],
+      "size": 62869
+    },
+    {
+      "id": "com.newera.stealth-shell",
+      "name": "极简暗色外壳",
+      "version": "1.1.0",
+      "type": "modification",
+      "author": "NES 主题组",
+      "description": "修改原有前端与后端：把强调色换成紫色、把仪表板标题改为「态势总览」、把引擎轮询速率降到 Eco（3000ms）。所有改动都是可逆覆盖层，禁用插件即还原。",
+      "homepage": "https://space.bilibili.com/3546862616939866",
+      "homepageLabel": "哔哩哔哩",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "主题",
+        "外观",
+        "后端调优"
+      ],
+      "minVersion": "1.2.0",
+      "path": "com.newera.stealth-shell/",
+      "files": [
+        "plugin.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png",
+        "body/modification.json"
+      ],
+      "size": 71486
+    },
+    {
+      "id": "com.newera.cn-threat-rules",
+      "name": "中文威胁规则扩展包",
+      "version": "2.0.1",
+      "type": "resource",
+      "author": "NES 威胁情报组",
+      "description": "提供 3 个额外规则文件（共 142 条中文互联网赌博 / 钓鱼 / 诈骗域名），以并集去重方式合并进 Web 防护规则库，不覆盖内置规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole/tree/main/plugins/com.newera.cn-threat-rules",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "规则库",
+        "威胁情报",
+        "资源包"
+      ],
+      "minVersion": "1.2.0",
+      "path": "com.newera.cn-threat-rules/",
+      "files": [
+        "plugin.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png",
+        "body/rules/gambling-extra.txt",
+        "body/rules/phishing-extra.txt",
+        "body/rules/scam-extra.txt"
+      ],
+      "size": 72866
+    }
+  ]
+}

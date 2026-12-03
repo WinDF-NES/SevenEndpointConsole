@@ -81,6 +81,27 @@ public static class CrashLoc
     // ============================ en-US (default) ============================
     private static readonly Dictionary<string, string> EnUS = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "SevenEndpoint Security Console has stopped working unexpectedly.",
         ["Crash_Detail"] = "Technical details have been saved to:",
         ["Btn_OpenLog"] = "Open log",
@@ -103,6 +124,27 @@ public static class CrashLoc
     // ============================ zh-CN ============================
     private static readonly Dictionary<string, string> ZhCN = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "插件管理",
+        ["Plug_Title"] = "已安装的插件",
+        ["Plug_Empty"] = "还没有安装任何插件。",
+        ["Plug_On"] = "已启用",
+        ["Plug_Off"] = "已禁用",
+        ["Plug_Enable"] = "启用",
+        ["Plug_Disable"] = "禁用",
+        ["Plug_Delete"] = "删除",
+        ["Plug_Deleted"] = "已删除 {0}",
+        ["Plug_Enabled"] = "已启用 {0}",
+        ["Plug_Disabled"] = "已禁用 {0}",
+        ["Plug_Confirm"] = "确定删除插件「{0}」？",
+        ["Plug_ConfirmYes"] = "删除",
+        ["Plug_ConfirmNo"] = "取消",
+        ["Plug_Back"] = "返回",
+        ["Plug_Hint"] = "插件引发崩溃时，可在这里单独禁用，无需还原全部设置。",
+        ["Plug_KindFeature"] = "功能性",
+        ["Plug_KindModification"] = "修改性",
+        ["Plug_KindResource"] = "资源性",
+
         ["Crash_Desc"] = "SevenEndpoint 安全控制台意外停止工作。",
         ["Crash_Detail"] = "技术详情已保存至：",
         ["Btn_OpenLog"] = "打开日志",
@@ -123,6 +165,27 @@ public static class CrashLoc
     // ============================ zh-TW ============================
     private static readonly Dictionary<string, string> ZhTW = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "外掛管理",
+        ["Plug_Title"] = "已安裝的外掛",
+        ["Plug_Empty"] = "還沒有安裝任何外掛。",
+        ["Plug_On"] = "已啟用",
+        ["Plug_Off"] = "已停用",
+        ["Plug_Enable"] = "啟用",
+        ["Plug_Disable"] = "停用",
+        ["Plug_Delete"] = "刪除",
+        ["Plug_Deleted"] = "已刪除 {0}",
+        ["Plug_Enabled"] = "已啟用 {0}",
+        ["Plug_Disabled"] = "已停用 {0}",
+        ["Plug_Confirm"] = "確定刪除外掛「{0}」？",
+        ["Plug_ConfirmYes"] = "刪除",
+        ["Plug_ConfirmNo"] = "取消",
+        ["Plug_Back"] = "返回",
+        ["Plug_Hint"] = "外掛引發崩潰時，可在這裡單獨停用，無需還原全部設定。",
+        ["Plug_KindFeature"] = "功能性",
+        ["Plug_KindModification"] = "修改性",
+        ["Plug_KindResource"] = "資源性",
+
         ["Crash_Desc"] = "SevenEndpoint 安全主控台意外停止運作。",
         ["Crash_Detail"] = "技術詳細資訊已儲存至：",
         ["Btn_OpenLog"] = "開啟記錄檔",
@@ -143,6 +206,27 @@ public static class CrashLoc
     // ============================ ja-JP ============================
     private static readonly Dictionary<string, string> JaJP = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "SevenEndpoint セキュリティ コンソールが予期せず停止しました。",
         ["Crash_Detail"] = "技術的な詳細は次の場所に保存されました：",
         ["Btn_Restore"] = "すべての設定を復元",
@@ -163,6 +247,27 @@ public static class CrashLoc
     // ============================ ru-RU ============================
     private static readonly Dictionary<string, string> RuRU = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "Консоль безопасности SevenEndpoint неожиданно остановила работу.",
         ["Crash_Detail"] = "Технические сведения сохранены в:",
         ["Btn_Restore"] = "Восстановить все настройки",
@@ -183,6 +288,27 @@ public static class CrashLoc
     // ============================ es-ES ============================
     private static readonly Dictionary<string, string> EsES = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "La consola de seguridad SevenEndpoint dejó de funcionar inesperadamente.",
         ["Crash_Detail"] = "Los detalles técnicos se guardaron en:",
         ["Btn_Restore"] = "Restaurar todos los valores",
@@ -203,6 +329,27 @@ public static class CrashLoc
     // ============================ ko-KR ============================
     private static readonly Dictionary<string, string> KoKR = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "SevenEndpoint 보안 콘솔이 예기치 않게 중지되었습니다.",
         ["Crash_Detail"] = "기술 정보가 다음 위치에 저장되었습니다:",
         ["Btn_Restore"] = "모든 설정 복원",
@@ -223,6 +370,27 @@ public static class CrashLoc
     // ============================ fr-FR ============================
     private static readonly Dictionary<string, string> FrFR = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "La console de sécurité SevenEndpoint a cessé de fonctionner de manière inattendue.",
         ["Crash_Detail"] = "Les détails techniques ont été enregistrés dans :",
         ["Btn_Restore"] = "Restaurer tous les paramètres",
@@ -243,6 +411,27 @@ public static class CrashLoc
     // ============================ de-DE ============================
     private static readonly Dictionary<string, string> DeDE = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "Die SevenEndpoint-Sicherheitskonsole wurde unerwartet beendet.",
         ["Crash_Detail"] = "Technische Details wurden gespeichert unter:",
         ["Btn_Restore"] = "Alle Einstellungen wiederherstellen",
@@ -263,6 +452,27 @@ public static class CrashLoc
     // ============================ it-IT ============================
     private static readonly Dictionary<string, string> ItIT = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "La console di sicurezza SevenEndpoint ha smesso di funzionare in modo imprevisto.",
         ["Crash_Detail"] = "I dettagli tecnici sono stati salvati in:",
         ["Btn_Restore"] = "Ripristina tutte le impostazioni",
@@ -283,6 +493,27 @@ public static class CrashLoc
     // ============================ pt-BR ============================
     private static readonly Dictionary<string, string> PtBR = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "O console de segurança SevenEndpoint parou de funcionar inesperadamente.",
         ["Crash_Detail"] = "Os detalhes técnicos foram salvos em:",
         ["Btn_Restore"] = "Restaurar todas as configurações",
@@ -303,6 +534,27 @@ public static class CrashLoc
     // ============================ vi-VN ============================
     private static readonly Dictionary<string, string> ViVN = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "Bảng điều khiển bảo mật SevenEndpoint đã dừng hoạt động ngoài ý muốn.",
         ["Crash_Detail"] = "Chi tiết kỹ thuật đã được lưu tại:",
         ["Btn_Restore"] = "Khôi phục mọi cài đặt",
@@ -323,6 +575,27 @@ public static class CrashLoc
     // ============================ th-TH ============================
     private static readonly Dictionary<string, string> ThTH = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "คอนโซลความปลอดภัย SevenEndpoint หยุดทำงานโดยไม่คาดคิด",
         ["Crash_Detail"] = "บันทึกรายละเอียดทางเทคนิคไว้ที่:",
         ["Btn_Restore"] = "คืนค่าการตั้งค่าทั้งหมด",
@@ -343,6 +616,27 @@ public static class CrashLoc
     // ============================ id-ID ============================
     private static readonly Dictionary<string, string> IdID = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "Konsol keamanan SevenEndpoint berhenti bekerja secara tak terduga.",
         ["Crash_Detail"] = "Detail teknis disimpan di:",
         ["Btn_Restore"] = "Pulihkan semua pengaturan",
@@ -363,6 +657,27 @@ public static class CrashLoc
     // ============================ pl-PL ============================
     private static readonly Dictionary<string, string> PlPL = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "Konsola zabezpieczeń SevenEndpoint nieoczekiwanie przestała działać.",
         ["Crash_Detail"] = "Szczegóły techniczne zapisano w:",
         ["Btn_Restore"] = "Przywróć wszystkie ustawienia",
@@ -383,6 +698,27 @@ public static class CrashLoc
     // ============================ tr-TR ============================
     private static readonly Dictionary<string, string> TrTR = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "SevenEndpoint güvenlik konsolu beklenmedik şekilde durdu.",
         ["Crash_Detail"] = "Teknik ayrıntılar şuraya kaydedildi:",
         ["Btn_Restore"] = "Tüm ayarları geri yükle",
@@ -403,6 +739,27 @@ public static class CrashLoc
     // ============================ ar-SA ============================
     private static readonly Dictionary<string, string> ArSA = new()
     {
+        // ---- plugin system ----
+        ["Btn_Plugins"] = "Plugins",
+        ["Plug_Title"] = "Installed plugins",
+        ["Plug_Empty"] = "No plugins installed.",
+        ["Plug_On"] = "Enabled",
+        ["Plug_Off"] = "Disabled",
+        ["Plug_Enable"] = "Enable",
+        ["Plug_Disable"] = "Disable",
+        ["Plug_Delete"] = "Delete",
+        ["Plug_Deleted"] = "Deleted {0}",
+        ["Plug_Enabled"] = "Enabled {0}",
+        ["Plug_Disabled"] = "Disabled {0}",
+        ["Plug_Confirm"] = "Delete plugin \"{0}\"?",
+        ["Plug_ConfirmYes"] = "Delete",
+        ["Plug_ConfirmNo"] = "Cancel",
+        ["Plug_Back"] = "Back",
+        ["Plug_Hint"] = "If a plugin causes a crash, disable it here without restoring all settings.",
+        ["Plug_KindFeature"] = "Feature",
+        ["Plug_KindModification"] = "Modification",
+        ["Plug_KindResource"] = "Resource",
+
         ["Crash_Desc"] = "توقفت وحدة تحكم الأمان SevenEndpoint عن العمل بشكل غير متوقع.",
         ["Crash_Detail"] = "تم حفظ التفاصيل التقنية في:",
         ["Btn_Restore"] = "استعادة جميع الإعدادات",

@@ -41,6 +41,8 @@ public sealed partial class MainWindow : Window
         ["tool-autorun"] = "Tool_AutorunTitle",
         ["tool-uninstall"] = "Tool_UninstallTitle",
         ["dev"] = "Dev_Title",
+        ["store"] = "Nav_PluginStore",
+        ["plugins"] = "Nav_PluginManage",
     };
 
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _timer;
@@ -337,6 +339,10 @@ public sealed partial class MainWindow : Window
         // on a page. Screenshot probes used to walk the sidebar through UIA,
         // whose tree on this XAML island resolves lazily and sometimes comes
         // back empty; a command line tag removes that flakiness.
+        // Feature plugins contribute their own navigation rows. Build them
+        // before any --goto: handling so a plugin tag can be selected too.
+        RefreshPluginNav();
+
         var gotoTag = GotoTagFromArgs();
         if (gotoTag is not null)
         {
@@ -1229,6 +1235,11 @@ public sealed partial class MainWindow : Window
                 if (Overlay.Visibility == Visibility.Visible) CloseDetail();
 
                 ApplyCaptionTheme();
+                // Modification plugins may override the accent. Re-apply it on
+                // every chrome rebuild so enabling/disabling one is visible
+                // immediately instead of only after a restart. Rainbow mode
+                // owns the palette, so leave it alone while it is running.
+                if (!AppSettings.AccentRainbow) AccentPalette.Apply(AppSettings.Accent);
                 Vm.Invalidate();
                 _ = PollAsync(); // single guarded refresh entry point
 
@@ -1238,7 +1249,10 @@ public sealed partial class MainWindow : Window
                     // Navigate then constructs a fresh one and raises Loaded.
                     var previousCacheSize = ContentFrame.CacheSize;
                     ContentFrame.CacheSize = 0;
-                    ContentFrame.Navigate(type, null, new SuppressNavigationTransitionInfo());
+                    // Pass the current tag through: a feature-plugin page reads
+                    // its id from the navigation parameter, so a null here would
+                    // blank the page after a theme or language switch.
+                    ContentFrame.Navigate(type, _currentTag, new SuppressNavigationTransitionInfo());
                     ContentFrame.CacheSize = previousCacheSize;
                     ContentFrame.BackStack.Clear();
                 }
@@ -1276,6 +1290,13 @@ public sealed partial class MainWindow : Window
     private void UpdatePageTitle()
     {
         if (PageTitle is null) return;
+
+        if (_currentTag.StartsWith("plugin:", System.StringComparison.Ordinal))
+        {
+            var plugin = PluginRuntime.Find(_currentTag["plugin:".Length..]);
+            PageTitle.Text = plugin?.Name ?? Localization.T("Nav_PluginStore");
+            return;
+        }
 
         PageTitle.Text = TitleKeys.TryGetValue(_currentTag, out var key)
             ? Localization.T(key)
@@ -1548,6 +1569,51 @@ public sealed partial class MainWindow : Window
         return null;
     }
 
+    /// <summary>Rebuilds the feature-plugin rows inside the tools group.
+    /// Called on startup and after every install / enable / disable / delete so
+    /// the rail always matches what PluginRuntime actually loaded.</summary>
+    public void RefreshPluginNav()
+    {
+        if (ToolsGroupItem is null) return;
+        var items = ToolsGroupItem.MenuItems;
+        for (var i = items.Count - 1; i >= 0; i--)
+        {
+            if (items[i] is NavigationViewItem { Tag: string existing }
+                && existing.StartsWith("plugin:", System.StringComparison.Ordinal))
+            {
+                items.RemoveAt(i);
+            }
+        }
+
+        foreach (var plugin in PluginRuntime.Features)
+        {
+            var item = new NavigationViewItem
+            {
+                Content = plugin.Name,
+                Tag = "plugin:" + plugin.Id,
+                Icon = new Microsoft.UI.Xaml.Controls.FontIcon
+                {
+                    Glyph = "\uEA86",
+                    FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe Fluent Icons"),
+                },
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(
+                item, "nav-plugin-" + plugin.Id);
+            items.Add(item);
+        }
+    }
+
+    /// <summary>Applies a plugin overlay without rebuilding the current page.
+    /// ReloadChrome would construct a fresh store/manager instance and throw
+    /// away the install result the user is looking at; this refreshes only the
+    /// three things an overlay can affect: accent, page title and plugin rows.</summary>
+    public void ApplyPluginOverlays()
+    {
+        if (!AppSettings.AccentRainbow) AccentPalette.Apply(AppSettings.Accent);
+        UpdatePageTitle();
+        RefreshPluginNav();
+    }
+
     private void NavigateTo(string tag)
     {
         // IsChecked="True" on the Dashboard button raises Checked while XAML is
@@ -1576,15 +1642,23 @@ public sealed partial class MainWindow : Window
             "tool-autorun" => typeof(AutorunToolPage),
             "tool-uninstall" => typeof(UninstallToolPage),
             "dev" => typeof(DevPage),
-            _ => typeof(DashboardPage),
+            "store" => typeof(PluginStorePage),
+            "plugins" => typeof(PluginManagePage),
+            _ => tag.StartsWith("plugin:", System.StringComparison.Ordinal)
+                ? typeof(PluginPage)
+                : typeof(DashboardPage),
         };
 
-        var newTag = TitleKeys.ContainsKey(tag) ? tag : "dash";
+        var newTag = TitleKeys.ContainsKey(tag)
+                     || tag.StartsWith("plugin:", System.StringComparison.Ordinal)
+            ? tag
+            : "dash";
         _currentTag = newTag;
         UpdatePageTitle();
         SyncNavSelection(newTag);
 
-        if (ContentFrame.Content?.GetType() == page)
+        if (ContentFrame.Content?.GetType() == page
+            && !tag.StartsWith("plugin:", System.StringComparison.Ordinal))
         {
             return;
         }
@@ -1594,7 +1668,7 @@ public sealed partial class MainWindow : Window
         // cached (NavigationCacheMode=Required), so this transition is the only
         // perceptible cost of a switch — and it is what makes switching feel
         // instant instead of a blank flash.
-        ContentFrame.Navigate(page, null, new Microsoft.UI.Xaml.Media.Animation.SlideNavigationTransitionInfo
+        ContentFrame.Navigate(page, tag, new Microsoft.UI.Xaml.Media.Animation.SlideNavigationTransitionInfo
         {
             Effect = Microsoft.UI.Xaml.Media.Animation.SlideNavigationTransitionEffect.FromRight,
         });

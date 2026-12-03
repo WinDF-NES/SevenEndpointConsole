@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SevenEndpoint.Console.Services;
 using SevenEndpoint.Console.ViewModels;
@@ -44,6 +45,7 @@ public sealed partial class PluginStorePage : Page
     private StoreCard? _detail;
     private bool _loadedOnce;
     private bool _busy;
+    private bool _closing;
 
     public PluginStorePage()
     {
@@ -51,6 +53,23 @@ public sealed partial class PluginStorePage : Page
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
         Loaded += async (_, _) => await LoadAsync();
+
+        // PipsPager mirrors the screenshot FlipView in both directions; the
+        // guards keep the two-way wiring from echoing the same index back.
+        ShotFlip.SelectionChanged += (_, _) =>
+        {
+            if (ShotFlip.SelectedIndex >= 0 && ShotPager.SelectedPageIndex != ShotFlip.SelectedIndex)
+                ShotPager.SelectedPageIndex = ShotFlip.SelectedIndex;
+        };
+        ShotPager.SelectedIndexChanged += (_, _) =>
+        {
+            if (ShotPager.SelectedPageIndex >= 0
+                && ShotPager.SelectedPageIndex < ShotFlip.Items.Count
+                && ShotFlip.SelectedIndex != ShotPager.SelectedPageIndex)
+            {
+                ShotFlip.SelectedIndex = ShotPager.SelectedPageIndex;
+            }
+        };
     }
 
     private static string T(string key) => Localization.T(key);
@@ -83,8 +102,13 @@ public sealed partial class PluginStorePage : Page
         ApplyFilterLabels();
         BuildCards();
 
+        StatusText.Text = T("Plug_Checking");
         var (index, online) = await PluginRepository.GetIndexAsync();
-        if (!online) return;
+        if (!online)
+        {
+            StatusText.Text = T("Plug_Offline");
+            return;
+        }
         _index = index;
         StatusText.Text = T("Plug_Online");
         IndexStamp.Text = string.IsNullOrEmpty(index.Updated)
@@ -154,11 +178,49 @@ public sealed partial class PluginStorePage : Page
     private void OnFilterModification(object sender, RoutedEventArgs e) => SetFilter(PluginKind.Modification);
     private void OnFilterResource(object sender, RoutedEventArgs e) => SetFilter(PluginKind.Resource);
 
-    private void OnRefresh(object sender, RoutedEventArgs e)
+    // Card hover: the default GridViewItem hover is hidden under the opaque
+    // card Border, so the accent ring is drawn on the card itself instead.
+    private void OnCardEnter(object sender, PointerRoutedEventArgs e)
     {
-        _loadedOnce = false;
-        _index = new StoreIndex();
-        _ = LoadAsync();
+        if (sender is not Border card) return;
+        try
+        {
+            card.BorderBrush = (Brush)Application.Current.Resources["Accent"];
+            card.BorderThickness = new Thickness(1.4);
+        }
+        catch (Exception) { }
+    }
+
+    private void OnCardExit(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is not Border card) return;
+        try
+        {
+            card.BorderBrush = (Brush)Application.Current.Resources["Border"];
+            card.BorderThickness = new Thickness(1);
+        }
+        catch (Exception) { }
+    }
+
+    private async void OnRefresh(object sender, RoutedEventArgs e)
+    {
+        // Debounced: the current cards stay on screen while the online index
+        // is re-checked, so a slow GitHub never blanks the page.
+        if (_busy) return;
+        RefreshButton.IsEnabled = false;
+        StatusText.Text = T("Plug_Checking");
+        var (index, online) = await PluginRepository.GetIndexAsync();
+        RefreshButton.IsEnabled = true;
+        if (!online)
+        {
+            StatusText.Text = T("Plug_Offline");
+            return;
+        }
+        _index = index;
+        StatusText.Text = T("Plug_Online");
+        IndexStamp.Text = string.IsNullOrEmpty(index.Updated)
+            ? "" : string.Format(T("Plug_Updated"), index.Updated);
+        BuildCards();
     }
 
     private void OnOpenManage(object sender, RoutedEventArgs e)
@@ -194,12 +256,15 @@ public sealed partial class PluginStorePage : Page
             if (image is not null) shots.Add(image);
         }
         ShotFlip.ItemsSource = shots;
+        ShotPager.NumberOfPages = shots.Count;
+        ShotPager.SelectedPageIndex = shots.Count > 0 ? 0 : -1;
+        ShotPager.Visibility = shots.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         ShotFlip.Visibility = shots.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         NoShotsText.Visibility = shots.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         DetailStatus.Text = "";
         RefreshInstallButton();
-        DetailPane.Visibility = Visibility.Visible;
+        AnimateDetailOpen();
     }
 
     private void RefreshInstallButton()
@@ -210,13 +275,97 @@ public sealed partial class PluginStorePage : Page
         InstallButton.IsEnabled = !_busy;
     }
 
-    private void OnBack(object sender, RoutedEventArgs e)
-        => DetailPane.Visibility = Visibility.Collapsed;
+    // ============ detail sheet motion ============
+
+    private void AnimateDetailOpen()
+    {
+        if (DetailPane.Visibility == Visibility.Visible) return;
+        DetailPane.Opacity = 0;
+        DetailCard.RenderTransform = new CompositeTransform { ScaleX = 0.96, ScaleY = 0.96 };
+        DetailPane.Visibility = Visibility.Visible;
+        FadeTo(DetailPane, 1.0, 200);
+        ScaleTo(DetailCard, 1.0, 220);
+    }
+
+    private async void CloseDetailPane()
+    {
+        if (DetailPane.Visibility != Visibility.Visible || _closing) return;
+        _closing = true;
+        await FadeOutAsync();
+        _closing = false;
+        DetailPane.Visibility = Visibility.Collapsed;
+    }
+
+    private static void FadeTo(UIElement target, double to, int ms)
+    {
+        var sb = new Storyboard();
+        var da = new DoubleAnimation
+        {
+            To = to,
+            Duration = new Duration(TimeSpan.FromMilliseconds(ms)),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        Storyboard.SetTarget(da, target);
+        Storyboard.SetTargetProperty(da, "Opacity");
+        sb.Children.Add(da);
+        sb.Begin();
+    }
+
+    private static void ScaleTo(UIElement target, double to, int ms)
+    {
+        var sb = new Storyboard();
+        var da = new DoubleAnimation
+        {
+            To = to,
+            Duration = new Duration(TimeSpan.FromMilliseconds(ms)),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        Storyboard.SetTarget(da, target);
+        Storyboard.SetTargetProperty(da, "(UIElement.RenderTransform).(CompositeTransform.ScaleX)");
+        sb.Children.Add(da);
+        var da2 = new DoubleAnimation
+        {
+            To = to,
+            Duration = new Duration(TimeSpan.FromMilliseconds(ms)),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        Storyboard.SetTarget(da2, target);
+        Storyboard.SetTargetProperty(da2, "(UIElement.RenderTransform).(CompositeTransform.ScaleY)");
+        sb.Children.Add(da2);
+        sb.Begin();
+    }
+
+    private Task FadeOutAsync()
+    {
+        var tcs = new TaskCompletionSource<bool>();
+        var sb = new Storyboard();
+        var da = new DoubleAnimation
+        {
+            To = 0,
+            Duration = new Duration(TimeSpan.FromMilliseconds(140)),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+        };
+        Storyboard.SetTarget(da, DetailPane);
+        Storyboard.SetTargetProperty(da, "Opacity");
+        sb.Children.Add(da);
+        sb.Completed += (_, _) => tcs.TrySetResult(true);
+        sb.Begin();
+        return tcs.Task;
+    }
+
+    private void OnBack(object sender, RoutedEventArgs e) => CloseDetailPane();
 
     private void OnDetailBackdrop(object sender, PointerRoutedEventArgs e)
-        => DetailPane.Visibility = Visibility.Collapsed;
+        => CloseDetailPane();
 
     private void OnDetailCardPointer(object sender, PointerRoutedEventArgs e) => e.Handled = true;
+
+    private void OnEscInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (DetailPane.Visibility != Visibility.Visible) return;
+        args.Handled = true;
+        CloseDetailPane();
+    }
 
     private async void OnHomepageClick(object sender, RoutedEventArgs e)
     {
@@ -231,6 +380,8 @@ public sealed partial class PluginStorePage : Page
         _busy = true;
         InstallButton.IsEnabled = false;
         InstallButton.Content = T("Plug_Installing");
+        InstallProgress.Visibility = Visibility.Visible;
+        RefreshButton.IsEnabled = false;
         DetailStatus.Text = "";
 
         var progress = new Progress<string>(file =>
@@ -243,6 +394,8 @@ public sealed partial class PluginStorePage : Page
         MainWindow.Shell?.ApplyPluginOverlays();
 
         _busy = false;
+        InstallProgress.Visibility = Visibility.Collapsed;
+        RefreshButton.IsEnabled = true;
         DetailStatus.Text = ok
             ? string.Format(T("Plug_InstallOk"), message)
             : string.Format(T("Plug_InstallFail"), message);

@@ -71,6 +71,8 @@ public sealed partial class PluginManagePage : Page
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        // slot 3: optional "open" button, 4: toggle, 5: delete
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -81,13 +83,22 @@ public sealed partial class PluginManagePage : Page
             catch (Exception) { }
         }
 
-        var image = new Image
+        // Rounded icon tile with a store-glyph fallback, so a missing icon
+        // file still reads as a plugin row instead of an empty hole.
+        var image = new Border
         {
-            Source = icon,
-            Width = 46, Height = 46,
+            Width = 46,
+            Height = 46,
+            CornerRadius = new CornerRadius(10),
+            Background = ShellTheme.IsDark()
+                ? new SolidColorBrush(Windows.UI.Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF))
+                : new SolidColorBrush(Windows.UI.Color.FromArgb(0x0F, 0x00, 0x00, 0x00)),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 14, 0),
         };
+        image.Child = icon is not null
+            ? new Image { Source = icon, Width = 40, Height = 40 }
+            : (UIElement)new FontIcon { Glyph = "\uEA86", FontSize = 20, Foreground = AccentBrush() };
         Grid.SetColumn(image, 0);
 
         var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 3 };
@@ -142,16 +153,36 @@ public sealed partial class PluginManagePage : Page
         };
         Grid.SetColumn(status, 2);
 
-        var toggle = new Button
+        // Enabled feature plugins can be opened straight from the manager.
+        if (p.Kind == PluginKind.Feature && p.Enabled)
         {
-            Content = p.Enabled ? T("Plug_Disable") : T("Plug_Enable"),
-            MinWidth = 82,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
-        };
+            var open = new Button
+            {
+                Content = T("Plug_Open"),
+                MinWidth = 64,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0),
+            };
+            open.Click += (_, _) => MainWindow.Shell?.OpenTag("plugin:" + p.Id);
+            Grid.SetColumn(open, 3);
+            grid.Children.Add(open);
+        }
+
+        // The switch itself is the state: no separate enable/disable label
+        // pair to re-read on every row.
         var id = p.Id;
-        toggle.Click += (_, _) => Toggle(id, !p.Enabled);
-        Grid.SetColumn(toggle, 3);
+        var toggle = new ToggleSwitch
+        {
+            IsOn = p.Enabled,
+            OnContent = "",
+            OffContent = "",
+            MinWidth = 0,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 10, 0),
+        };
+        toggle.Toggled += (_, _) => Toggle(id, toggle.IsOn);
+        Grid.SetColumn(toggle, 4);
 
         var delete = new Button
         {
@@ -160,7 +191,7 @@ public sealed partial class PluginManagePage : Page
             VerticalAlignment = VerticalAlignment.Center,
         };
         delete.Click += async (_, _) => await ConfirmDelete(id, p.Name);
-        Grid.SetColumn(delete, 4);
+        Grid.SetColumn(delete, 5);
 
         grid.Children.Add(image);
         grid.Children.Add(info);

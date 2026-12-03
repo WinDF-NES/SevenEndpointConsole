@@ -9,6 +9,9 @@
          detail sheet is a sibling overlay so it never fights the GridView's
          own scroll viewer. Every colour comes from a theme resource. -->
     <Grid x:Name="Root" Margin="36,24,36,24">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Escape" Modifiers="None" Invoked="OnEscInvoked"/>
+        </Grid.KeyboardAccelerators>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -80,7 +83,8 @@
                     <DataTemplate>
                         <Border Width="306" CornerRadius="10"
                                 Background="{ThemeResource PanelSolid}"
-                                BorderBrush="{ThemeResource Border}" BorderThickness="1">
+                                BorderBrush="{ThemeResource Border}" BorderThickness="1"
+                                PointerEntered="OnCardEnter" PointerExited="OnCardExit">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="146"/>
@@ -142,7 +146,7 @@
         <!-- ============ detail sheet ============ -->
         <Grid x:Name="DetailPane" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed"
               Background="{ThemeResource Overlay}" PointerPressed="OnDetailBackdrop">
-            <Border Width="880" MaxWidth="900" MaxHeight="640" Padding="20"
+            <Border x:Name="DetailCard" Width="880" MaxWidth="900" MaxHeight="640" Padding="20"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     CornerRadius="14" Background="{ThemeResource PanelSolid}"
                     BorderBrush="{ThemeResource Border}" BorderThickness="1"
@@ -184,6 +188,10 @@
                             <ColumnDefinition Width="300"/>
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0" Margin="0,0,16,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <FlipView x:Name="ShotFlip" Height="280" Background="{ThemeResource AccentSoft}">
                                 <FlipView.ItemTemplate>
                                     <DataTemplate>
@@ -191,7 +199,11 @@
                                     </DataTemplate>
                                 </FlipView.ItemTemplate>
                             </FlipView>
-                            <TextBlock x:Name="NoShotsText" Text="{Binding Strings.Plug_NoScreenshots}"
+                            <PipsPager x:Name="ShotPager" Grid.Row="1"
+                                       HorizontalAlignment="Center" Margin="0,8,0,0"
+                                       Visibility="Collapsed"/>
+                            <TextBlock x:Name="NoShotsText" Grid.RowSpan="2"
+                                       Text="{Binding Strings.Plug_NoScreenshots}"
                                        Style="{ThemeResource EmptyText}" Visibility="Collapsed"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Grid>
@@ -222,8 +234,13 @@
                                    Foreground="{ThemeResource Muted}" TextWrapping="Wrap" Margin="0,0,12,0"/>
                         <HyperlinkButton x:Name="HomeLink" Grid.Column="1" Click="OnHomepageClick"
                                          VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <Button x:Name="InstallButton" Grid.Column="2" Click="OnInstall"
-                                Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12"
+                                    VerticalAlignment="Center">
+                            <ProgressBar x:Name="InstallProgress" IsIndeterminate="True" Width="110"
+                                         Visibility="Collapsed" VerticalAlignment="Center"/>
+                            <Button x:Name="InstallButton" Click="OnInstall"
+                                    Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Center"/>
+                        </StackPanel>
                     </Grid>
                 </Grid>
             </Border>

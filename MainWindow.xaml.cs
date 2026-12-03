@@ -1568,7 +1568,11 @@ public sealed partial class MainWindow : Window
             if (a.StartsWith("--goto:", System.StringComparison.OrdinalIgnoreCase))
             {
                 var tag = a["--goto:".Length..].Trim();
-                if (TitleKeys.ContainsKey(tag))
+                // Deep links into feature-plugin pages ("--goto:plugin:<id>")
+                // are validated at navigation time — an unknown plugin id just
+                // falls through to the dashboard, so no allowlist needed here.
+                if (TitleKeys.ContainsKey(tag)
+                    || tag.StartsWith("plugin:", System.StringComparison.Ordinal))
                 {
                     return tag;
                 }

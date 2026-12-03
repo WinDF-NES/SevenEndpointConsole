@@ -8,8 +8,8 @@
     },
     "hidePages": ["cleanup", "boost"],
     "strings": {
-      "Dash_Headline": "专注模式运行中",
-      "Dash_Subline": "非必要入口已收起，轮询已降频"
+      "Dash_Protection": "防护状态（专注运行）",
+      "Dash_FileProtect": "实时文件防护（专注）"
     }
   }
 }

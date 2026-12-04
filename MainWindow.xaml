@@ -184,7 +184,7 @@
                              the rail is compact (48 DIP) the count still fits
                              without being clipped by the pane edge. -->
                         <Grid Width="20" Height="20" VerticalAlignment="Center">
-                            <FontIcon Glyph="&#xE72C;" FontFamily="Segoe Fluent Icons"
+                            <FontIcon Glyph="&#xE8EE;" FontFamily="Segoe Fluent Icons"
                                       FontSize="16" Foreground="{ThemeResource Accent}"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             <Border Background="{ThemeResource Accent}"

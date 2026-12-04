@@ -429,7 +429,6 @@ public sealed partial class MainWindow : Window
         // has touched anything. The template part is reachable once it is loaded.
         NavView.Loaded += (s, e) =>
         {
-            Services.UiMotion.AttachNavigation(NavView);
             SuppressPaneToggleFocusRing();
             // the template parts can still be settling on the first pass
             Queue(SuppressPaneToggleFocusRing);
@@ -1717,11 +1716,6 @@ public sealed partial class MainWindow : Window
                 item, "nav-plugin-" + plugin.Id);
             items.Add(item);
         }
-
-        // Plugin rows are created after the rail's initial Loaded pass, so they
-        // never received the hover hooks. The attached-property guard makes
-        // this a no-op for rows that already have them.
-        if (NavView.IsLoaded) Services.UiMotion.AttachNavigation(NavView);
     }
 
     /// <summary>Applies a plugin overlay without rebuilding the current page.

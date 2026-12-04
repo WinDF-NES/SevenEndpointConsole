@@ -63,6 +63,36 @@
       "size": 881389
     },
     {
+      "id": "com.newera.gamble-rules",
+      "name": "赌博拦截规则扩展",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "SevenEndpoint官方",
+      "description": "为 Web 防护的「赌博」分类贡献 22 条扩展域名规则，以并集去重方式合并进内置规则库，不覆盖任何内置条目；禁用插件即从规则库移除，无需重启。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "navIcon": "🎰",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "赌博拦截",
+        "并集合并"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.gamble-rules/",
+      "files": [
+        "plugin.json",
+        "body/rules/gamble-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 56347
+    },
+    {
       "id": "com.newera.live-overview",
       "name": "实时态势",
       "version": "1.0.0",
@@ -92,6 +122,39 @@
       "size": 1206651
     },
     {
+      "id": "com.newera.perfpulse",
+      "name": "性能脉搏",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "SevenEndpoint官方",
+      "description": "把性能监控钉到首页：CPU、内存双进度条实时刷新，系统盘剩余一卡直读，附一键内存提速与整机状态 XAML 卡。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "navIcon": "",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "性能监控",
+        "CPU",
+        "内存",
+        "首页小组件"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.perfpulse/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widget-gauge.xaml",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 47658
+    },
+    {
       "id": "com.newera.quick-nav",
       "name": "安全工具速查台",
       "version": "1.0.0",
@@ -119,6 +182,100 @@
         "screenshots/1.png"
       ],
       "size": 812505
+    },
+    {
+      "id": "com.newera.snow",
+      "name": "雪原模式",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "SevenEndpoint官方",
+      "description": "一键切换雪原视觉：浅色主题 + MicaAlt 材质 + 雪岭蓝强调色，面板与侧栏刷成半透明白，窗口标题追加「· 雪原」。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "navIcon": "❄",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "浅色",
+        "雪原蓝",
+        "可逆覆盖"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.snow/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 47954
+    },
+    {
+      "id": "com.windf.autoclean",
+      "name": "定时清洁管家",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "WinDF-NES",
+      "description": "把自动清理做成可调度的控制面板：2 / 6 / 12 / 24 小时四档周期一键切换，首页钉回收站体积与快捷清理卡，清理完成自动推送通知。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "navIcon": "",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "自动清理",
+        "定时任务",
+        "首页小组件"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.windf.autoclean/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 55106
+    },
+    {
+      "id": "com.windf.bridge-link",
+      "name": "ClassIsland 联动助手",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "WinDF-NES",
+      "description": "一键开启本机 Bridge：端口三档可切，状态地址复制即用，任何本机程序（ClassIsland、脚本、桌面卡片）都能读取控制台防护状态并触发动作。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "navIcon": "",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "ClassIsland",
+        "Bridge",
+        "联动",
+        "HTTP API"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.windf.bridge-link/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 44293
     },
     {
       "id": "com.windf.cleaner",
@@ -180,6 +337,37 @@
         "screenshots/1.png"
       ],
       "size": 983044
+    },
+    {
+      "id": "com.windf.launchpad",
+      "name": "快捷启动台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "WinDF-NES",
+      "description": "把 Windows 自带工具收进一个页面：任务管理器、命令提示符、注册表、设备管理器、磁盘清理、DirectX 诊断一键唤起，首页钉四宫格快捷卡。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "navIcon": "",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "启动台",
+        "系统工具",
+        "run 动作"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.windf.launchpad/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 46150
     },
     {
       "id": "com.windf.midnight",

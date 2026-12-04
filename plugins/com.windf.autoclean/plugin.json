@@ -1,0 +1,22 @@
+{
+  "id": "com.windf.autoclean",
+  "name": "定时清洁管家",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "WinDF-NES",
+  "description": "把自动清理做成可调度的控制面板：2 / 6 / 12 / 24 小时四档周期一键切换，首页钉回收站体积与快捷清理卡，清理完成自动推送通知。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "navIcon": "\uE823",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "tags": [
+    "自动清理",
+    "定时任务",
+    "首页小组件"
+  ],
+  "minVersion": "1.3.0"
+}

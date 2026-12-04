@@ -1,0 +1,32 @@
+{
+  "title": "性能脉搏",
+  "subtitle": "CPU / 内存 / 磁盘一页看清，一键提速",
+  "sections": [
+    {
+      "title": "实时性能",
+      "icon": "\uE950",
+      "rows": [
+        { "label": "CPU 占用", "bind": "cpu", "hint": "2 秒缓存，仪表盘友好" },
+        { "label": "内存占用", "bind": "ram-percent", "hint": "物理内存百分比" },
+        { "label": "内存已用", "bind": "ram-used", "hint": "人类可读格式" },
+        { "label": "内存可用", "bind": "ram-free", "hint": "当前可用物理内存" },
+        { "label": "系统盘剩余", "bind": "disk-free", "hint": "C 盘剩余空间" },
+        { "label": "运行时长", "bind": "uptime", "hint": "自控制台启动起" }
+      ]
+    },
+    {
+      "title": "提速",
+      "icon": "\uE950",
+      "rows": [
+        { "label": "内存提速", "type": "link", "action": "boost-now", "hint": "修剪后台进程工作集" },
+        { "label": "打开提速页", "type": "link", "action": "open:boost", "hint": "查看详细优化项" }
+      ]
+    }
+  ],
+  "actions": [
+    { "label": "内存提速", "kind": "boost-now" },
+    { "label": "刷新数据", "kind": "refresh" },
+    { "label": "导出 CSV", "kind": "export-csv" },
+    { "label": "打开提速页", "kind": "open:boost" }
+  ]
+}

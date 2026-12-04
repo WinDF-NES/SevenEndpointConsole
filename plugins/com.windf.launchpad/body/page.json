@@ -1,0 +1,36 @@
+{
+  "title": "快捷启动台",
+  "subtitle": "一键唤起 Windows 自带工具",
+  "sections": [
+    {
+      "title": "系统工具",
+      "icon": "\uE71D",
+      "rows": [
+        { "label": "任务管理器", "type": "link", "action": "run:taskmgr", "hint": "查看实时进程与性能" },
+        { "label": "命令提示符", "type": "link", "action": "run:cmd", "hint": "独立窗口运行" },
+        { "label": "注册表编辑器", "type": "link", "action": "run:regedit", "hint": "需管理员确认" },
+        { "label": "设备管理器", "type": "link", "action": "run:devmgmt.msc", "hint": "驱动与硬件" },
+        { "label": "服务管理", "type": "link", "action": "run:services.msc", "hint": "系统服务启停" },
+        { "label": "磁盘清理", "type": "link", "action": "run:cleanmgr", "hint": "系统级清理补充" },
+        { "label": "DirectX 诊断", "type": "link", "action": "run:dxdiag", "hint": "显卡与声音诊断" },
+        { "label": "系统信息", "type": "link", "action": "run:msinfo32", "hint": "完整软硬件清单" }
+      ]
+    },
+    {
+      "title": "控制台入口",
+      "icon": "\uE787",
+      "rows": [
+        { "label": "打开扫描页", "type": "link", "action": "open:scan", "hint": "手动查杀入口" },
+        { "label": "打开清理页", "type": "link", "action": "open:cleanup", "hint": "垃圾清理详情" },
+        { "label": "自启动工具", "type": "link", "action": "open:tool-autorun", "hint": "开机自启管理" },
+        { "label": "卸载残留工具", "type": "link", "action": "open:tool-uninstall", "hint": "卸载清理" }
+      ]
+    }
+  ],
+  "actions": [
+    { "label": "任务管理器", "kind": "run:taskmgr" },
+    { "label": "命令提示符", "kind": "run:cmd" },
+    { "label": "磁盘清理", "kind": "run:cleanmgr" },
+    { "label": "推送提醒", "kind": "notify:快捷启动台|从启动台打开的进程独立于控制台运行" }
+  ]
+}

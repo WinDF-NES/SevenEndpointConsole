@@ -1,0 +1,50 @@
+[
+  {
+    "id": "cpu",
+    "title": "CPU 占用",
+    "icon": "\uE950",
+    "type": "progress",
+    "bind": "cpu",
+    "span": 1,
+    "order": 40
+  },
+  {
+    "id": "ram",
+    "title": "内存占用",
+    "icon": "\uEEA0",
+    "type": "progress",
+    "bind": "ram-percent",
+    "span": 1,
+    "order": 41
+  },
+  {
+    "id": "disk",
+    "title": "系统盘剩余",
+    "icon": "\uE9F9",
+    "type": "stat",
+    "bind": "disk-free",
+    "span": 1,
+    "order": 42
+  },
+  {
+    "id": "quick-boost",
+    "title": "一键操作",
+    "icon": "\uE74E",
+    "type": "buttons",
+    "span": 1,
+    "order": 43,
+    "buttons": [
+      { "label": "提速", "action": "boost-now" },
+      { "label": "提速页", "action": "open:boost" }
+    ]
+  },
+  {
+    "id": "gauge",
+    "title": "整机脉搏",
+    "icon": "\uE9D2",
+    "type": "xaml",
+    "span": 2,
+    "order": 44,
+    "xaml": "body/widget-gauge.xaml"
+  }
+]

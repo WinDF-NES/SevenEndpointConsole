@@ -1,0 +1,37 @@
+[
+  {
+    "id": "recycle",
+    "title": "回收站",
+    "icon": "\uE74D",
+    "type": "stat",
+    "bind": "recycle",
+    "span": 1,
+    "order": 30
+  },
+  {
+    "id": "quick-clean",
+    "title": "快捷清理",
+    "icon": "\uE74E",
+    "type": "buttons",
+    "span": 1,
+    "order": 31,
+    "buttons": [
+      { "label": "清理", "action": "clean-now" },
+      { "label": "提速", "action": "boost-now" }
+    ]
+  },
+  {
+    "id": "schedule",
+    "title": "自动清理周期",
+    "icon": "\uE823",
+    "type": "list",
+    "span": 2,
+    "order": 32,
+    "rows": [
+      { "label": "开启自动", "action": "set:flag:autoClean=true" },
+      { "label": "关闭自动", "action": "set:flag:autoClean=false" },
+      { "label": "每 6 小时", "action": "set:autoCleanHours=6" },
+      { "label": "每 12 小时", "action": "set:autoCleanHours=12" }
+    ]
+  }
+]

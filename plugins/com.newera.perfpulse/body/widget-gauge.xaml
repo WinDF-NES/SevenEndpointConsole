@@ -1,0 +1,61 @@
+<!-- 性能脉搏 · 整机脉搏卡：纯声明式 XAML，宿主 XamlReader.Load 加载。
+     进度条用双层 Border 手绘（本项目资源上下文里 ProgressBar 会抛
+     COMException，插件作者请沿用同样写法）。带 Tag 的按钮由宿主接线。 -->
+<StackPanel
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Spacing="10">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock Text="整机脉搏"
+               FontSize="15" FontWeight="SemiBold"
+               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+    <Border Grid.Column="1" Background="{ThemeResource Accent}"
+            CornerRadius="6" Padding="8,2,8,4">
+      <TextBlock Text="XAML"
+                 FontSize="11" FontWeight="Bold"
+                 Foreground="White"/>
+    </Border>
+  </Grid>
+
+  <Grid RowSpacing="6">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="56"/>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <TextBlock Grid.Row="0" Grid.Column="0" Text="CPU" FontSize="12"
+               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    <Border Grid.Row="0" Grid.Column="1" Height="8" CornerRadius="4"
+            Background="{ThemeResource ControlStrokeColorDefaultBrush}">
+      <Border Width="180" HorizontalAlignment="Left" Height="8" CornerRadius="4"
+              Background="{ThemeResource Accent}"/>
+    </Border>
+    <TextBlock Grid.Row="0" Grid.Column="2" Text="live · 2s" FontSize="12"
+               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+
+    <TextBlock Grid.Row="1" Grid.Column="0" Text="RAM" FontSize="12"
+               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    <Border Grid.Row="1" Grid.Column="1" Height="8" CornerRadius="4"
+            Background="{ThemeResource ControlStrokeColorDefaultBrush}">
+      <Border Width="240" HorizontalAlignment="Left" Height="8" CornerRadius="4"
+              Background="{ThemeResource Accent}"/>
+    </Border>
+    <TextBlock Grid.Row="1" Grid.Column="2" Text="trim →" FontSize="12"
+               Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+  </Grid>
+
+  <StackPanel Orientation="Horizontal" Spacing="8">
+    <Button Content="内存提速" Tag="boost-now" Padding="14,4,14,6"/>
+    <Button Content="打开提速页" Tag="open:boost" Padding="14,4,14,6"/>
+    <Button Content="推送读数" Tag="notify:性能脉搏|整机读数已推送到通知流" Padding="14,4,14,6"/>
+  </StackPanel>
+</StackPanel>

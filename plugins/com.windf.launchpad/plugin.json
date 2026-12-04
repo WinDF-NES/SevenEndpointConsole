@@ -1,0 +1,22 @@
+{
+  "id": "com.windf.launchpad",
+  "name": "快捷启动台",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "WinDF-NES",
+  "description": "把 Windows 自带工具收进一个页面：任务管理器、命令提示符、注册表、设备管理器、磁盘清理、DirectX 诊断一键唤起，首页钉四宫格快捷卡。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "navIcon": "\uE71D",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "tags": [
+    "启动台",
+    "系统工具",
+    "run 动作"
+  ],
+  "minVersion": "1.3.0"
+}

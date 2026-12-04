@@ -1,0 +1,23 @@
+{
+  "id": "com.newera.snow",
+  "name": "雪原模式",
+  "version": "1.0.0",
+  "type": "modification",
+  "category": "appearance",
+  "author": "SevenEndpoint官方",
+  "description": "一键切换雪原视觉：浅色主题 + MicaAlt 材质 + 雪岭蓝强调色，面板与侧栏刷成半透明白，窗口标题追加「· 雪原」。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "navIcon": "❄",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "tags": [
+    "主题",
+    "浅色",
+    "雪原蓝",
+    "可逆覆盖"
+  ],
+  "minVersion": "1.3.0"
+}

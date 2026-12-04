@@ -1,7 +1,7 @@
 # SevenEndpoint 插件开发指南（DEV.md）
 
 > 从零写一个能上架插件商店的扩展。三种插件类型、全部可写字段、测试与发布流程，一篇讲完。
-> 配套示例：本仓库 `plugins/` 下的 8 个真实插件，全部字段均有可用参照。
+> 配套示例：本仓库 `plugins/` 下的 15 个真实插件，全部字段均有可用参照。
 
 ---
 
@@ -360,4 +360,4 @@ await new HttpClient().PostAsJsonAsync("http://127.0.0.1:29527/api/command",
 
 商店和管理页的**安装、卸载、启用、禁用**操作成功后会弹出提示：“插件改动需要重启控制台才能全部生效”，可选 **立刻重启**（复用托盘重启路径，正确释放单实例互斥锁）或 **稍后重启**。选“稍后”后，侧栏左下角出现一个带刷新图标和**待重启改动次数**的快捷按钮，点它即重启。插件的 `set:<key>=<value>` 动作里非布尔值（如 `autoCleanHours=12`、`bridgePort=30000`）会写入 `%LOCALAPPDATA%\SevenEndpoint\plugin-prefs.json`，不会随重启丢失。
 
-宣传图规格：`screenshots/1.png` 建议 1280×720 独立主题横图（仓库 9 个插件已各配一版，见 `shots/_gen_promos.py` 生成脚本），不要多个插件复用同一张页面截图。
+宣传图规格：`screenshots/1.png` 建议 1280×720 独立主题横图（仓库 15 个插件已各配一版，见 `shots/_gen_promos.py` 与 `shots/_gen_new_plugin_art.py` 生成脚本），不要多个插件复用同一张页面截图。

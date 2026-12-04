@@ -1,0 +1,25 @@
+# 赌博拦截规则扩展包 v1.0.0 — SevenEndpoint官方
+# 合并进 Web 防护 gambling 分类：# 开头为注释，每行一个域名。
+# 以并集去重方式合并，禁用插件即移除，不影响内置规则。
+bet-portal-365.example.com
+casino-mirror-gw.example.net
+lottery-payout-bait.example.com
+dice-roll-rig.example.net
+jackpot-claim-desk.example.com
+sports-odds-clone.example.net
+poker-allin-phish.example.com
+slot-spin-cdn.example.net
+crash-game-skin.example.com
+live-dealer-relay.example.net
+bingo-prefund.example.com
+keno-fastdraw-gw.example.net
+dragon-tiger-clone.example.com
+fish-hunter-pay.example.net
+sicbo-prob-fix.example.com
+roulette-track-cdn.example.net
+baccarat-shoe-peek.example.com
+teen-patti-relay.example.net
+andar-bahar-bait.example.com
+rummy-cash-desk.example.net
+ludo-money-gw.example.com
+color-prediction-scam.example.net

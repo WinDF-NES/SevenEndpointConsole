@@ -1,0 +1,16 @@
+[
+  {
+    "id": "launch-grid",
+    "title": "快捷启动",
+    "icon": "\uE71D",
+    "type": "buttons",
+    "span": 2,
+    "order": 60,
+    "buttons": [
+      { "label": "任务管理器", "action": "run:taskmgr" },
+      { "label": "命令提示符", "action": "run:cmd" },
+      { "label": "磁盘清理", "action": "run:cleanmgr" },
+      { "label": "设备管理器", "action": "run:devmgmt.msc" }
+    ]
+  }
+]

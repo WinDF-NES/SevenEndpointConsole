@@ -1,0 +1,12 @@
+{
+  "overrides": {
+    "theme": "Light",
+    "backdrop": "MicaAlt",
+    "accent": "#0EA5E9",
+    "titleSuffix": " · 雪原",
+    "resources": {
+      "Panel": "#B3FFFFFF",
+      "Sidebar": "#CCF8FBFF"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "title": "定时清洁管家",
+  "subtitle": "按周期自动清理垃圾，随手一键",
+  "sections": [
+    {
+      "title": "当前状态",
+      "icon": "\uE823",
+      "rows": [
+        { "label": "清理引擎", "bind": "cleaning", "hint": "清理中 / 空闲" },
+        { "label": "回收站体积", "bind": "recycle", "hint": "当前待清理体积" },
+        { "label": "自动清理", "bind": "flag:autoClean", "hint": "由下方周期开关驱动" },
+        { "label": "系统盘剩余", "bind": "disk-free", "hint": "清理收益的直观参照" }
+      ]
+    },
+    {
+      "title": "清理周期",
+      "icon": "\uE823",
+      "rows": [
+        { "label": "每 2 小时", "type": "link", "action": "set:autoCleanHours=2", "hint": "重度使用 / 下载频繁" },
+        { "label": "每 6 小时", "type": "link", "action": "set:autoCleanHours=6", "hint": "推荐日常档" },
+        { "label": "每 12 小时", "type": "link", "action": "set:autoCleanHours=12", "hint": "早晚各一次" },
+        { "label": "每 24 小时", "type": "link", "action": "set:autoCleanHours=24", "hint": "轻量使用" }
+      ]
+    },
+    {
+      "title": "开关与手动执行",
+      "icon": "\uE74D",
+      "rows": [
+        { "label": "开启自动清理", "type": "link", "action": "set:flag:autoClean=true", "hint": "按所选周期后台执行" },
+        { "label": "关闭自动清理", "type": "link", "action": "set:flag:autoClean=false", "hint": "停掉定时任务" },
+        { "label": "立即清理", "type": "link", "action": "clean-now", "hint": "手动触发，完成后推送通知" },
+        { "label": "内存提速", "type": "link", "action": "boost-now", "hint": "修剪后台进程工作集" }
+      ]
+    }
+  ],
+  "actions": [
+    { "label": "立即清理", "kind": "clean-now" },
+    { "label": "内存提速", "kind": "boost-now" },
+    { "label": "开启自动清理", "kind": "set:flag:autoClean=true" },
+    { "label": "推送测试通知", "kind": "notify:定时清洁管家|周期配置已保存，将按计划自动执行" }
+  ]
+}

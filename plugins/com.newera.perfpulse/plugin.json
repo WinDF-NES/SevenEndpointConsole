@@ -1,0 +1,23 @@
+{
+  "id": "com.newera.perfpulse",
+  "name": "性能脉搏",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "report",
+  "author": "SevenEndpoint官方",
+  "description": "把性能监控钉到首页：CPU、内存双进度条实时刷新，系统盘剩余一卡直读，附一键内存提速与整机状态 XAML 卡。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "navIcon": "\uE9D2",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "tags": [
+    "性能监控",
+    "CPU",
+    "内存",
+    "首页小组件"
+  ],
+  "minVersion": "1.3.0"
+}

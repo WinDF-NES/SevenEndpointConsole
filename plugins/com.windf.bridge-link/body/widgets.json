@@ -1,0 +1,28 @@
+[
+  {
+    "id": "bridge-quick",
+    "title": "Bridge 快捷操作",
+    "icon": "\uE8EA",
+    "type": "buttons",
+    "span": 2,
+    "order": 50,
+    "buttons": [
+      { "label": "开启 Bridge", "action": "set:flag:bridge=true" },
+      { "label": "复制地址", "action": "copy:bridge-url" },
+      { "label": "测试通知", "action": "notify:Bridge 联动|来自首页小组件的测试" }
+    ]
+  },
+  {
+    "id": "bridge-status",
+    "title": "联动状态",
+    "icon": "\uE9F9",
+    "type": "list",
+    "span": 2,
+    "order": 51,
+    "rows": [
+      { "label": "引擎状态", "bind": "engine" },
+      { "label": "Bridge 端口", "bind": "bridge-port" },
+      { "label": "状态地址", "bind": "bridge-url" }
+    ]
+  }
+]

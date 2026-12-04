@@ -239,6 +239,63 @@ public sealed partial class ConsentWindow : Window
         DetailLabel.Text = Localization.T("Perm_RequestDetail");
 
         // ---- left column ----
+        // Guarded as a whole: a fault here once aborted ShowCurrent mid-way
+        // and blanked every control below it - the card the user then saw had
+        // a spinner and no words. Each section dies alone now; whatever runs
+        // after it still fills in.
+        UiSafe.Run("consent.left-column", () => FillLeftColumn(req));
+
+        AdviceRing.Visibility = Visibility.Visible;
+        AdviceTitle.Text = Localization.T("Perm_Scanning");
+        AdviceDetail.Text = Localization.T("Perm_ScanningDetail");
+        ApplyAdviceColors("unknown");
+
+        // ---- right column ----
+        UiSafe.Run("consent.right-column", () => FillRightColumn(req));
+
+        // ---- buttons ----
+        DenyButton.Content = Localization.T("Perm_Deny");
+        AlwaysButton.Content = Localization.T("Perm_AlwaysAllow");
+        AllowButton.Content = Localization.T("Perm_Allow");
+
+        // ---- engine advice in the background ----
+        // Never block the UI thread on the engine: a cold scan extracts the
+        // model and can take seconds, which leaves this window a black
+        // rectangle before XAML gets a chance to paint. Cached verdicts are
+        // applied immediately; a cold scan runs on the pool and posts back.
+        App.GuardSync("consent.advice", () =>
+        {
+            string? cached = null;
+            try { cached = TrustStore.GetAdvice(req.Program); }
+            catch (Exception ex) { App.DevLog("consent: advice cache read - " + ex.Message); }
+
+            if (cached is not null || req.Program.StartsWith('('))
+            {
+                ApplyVerdict(req, cached ?? "unknown");
+                return;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                string advice = "unknown";
+                try { advice = await ScanForAdviceAsync(req.Program); }
+                catch (Exception ex) { App.DevLog("consent: engine scan failed - " + ex.Message); }
+                try { TrustStore.SetAdvice(req.Program, advice); }
+                catch (Exception ex) { App.DevLog("consent: advice cache write - " + ex.Message); }
+                ApplyVerdict(req, advice);
+            });
+        });
+
+        // ---- countdown ----
+        _secondsLeft = 30;
+        RestartCountdown();
+    }
+
+    /// <summary>Left column: who is asking. Each read degrades on its own - a
+    /// failed publisher or size lookup yields an empty field, never a dead
+    /// card.</summary>
+    private void FillLeftColumn(ConsentRequest req)
+    {
         // "(hosts)" / "(browser)" style entries are system-level changes with
         // no single program behind them: the name is the behaviour label, the
         // tile is the shield glyph, and the file scan is skipped entirely —
@@ -285,56 +342,16 @@ public sealed partial class ConsentWindow : Window
             IconLetter.Visibility = Visibility.Visible;
             _ = LoadIconAsync(req.Program);
         }
+    }
 
-        AdviceRing.Visibility = Visibility.Visible;
-        AdviceTitle.Text = Localization.T("Perm_Scanning");
-        AdviceDetail.Text = Localization.T("Perm_ScanningDetail");
-        ApplyAdviceColors("unknown");
-
-        // ---- right column ----
+    private void FillRightColumn(ConsentRequest req)
+    {
         RequestTitle.Text = string.Format(Localization.T("Perm_RequestTitle"), _programName, BehaviorLabel(req.Behavior));
         RequestDetail.Text = req.Detail;
         DetailCard.Visibility = string.IsNullOrEmpty(req.Detail)
             ? Visibility.Collapsed
             : Visibility.Visible;
         RequestNote.Text = BehaviorNote(req.Behavior);
-
-        // ---- buttons ----
-        DenyButton.Content = Localization.T("Perm_Deny");
-        AlwaysButton.Content = Localization.T("Perm_AlwaysAllow");
-        AllowButton.Content = Localization.T("Perm_Allow");
-
-        // ---- engine advice in the background ----
-        // Never block the UI thread on the engine: a cold scan extracts the
-        // model and can take seconds, which leaves this window a black
-        // rectangle before XAML gets a chance to paint. Cached verdicts are
-        // applied immediately; a cold scan runs on the pool and posts back.
-        App.GuardSync("consent.advice", () =>
-        {
-            string? cached = null;
-            try { cached = TrustStore.GetAdvice(req.Program); }
-            catch (Exception ex) { App.DevLog("consent: advice cache read — " + ex.Message); }
-
-            if (cached is not null || systemEntry)
-            {
-                ApplyVerdict(req, cached ?? "unknown");
-                return;
-            }
-
-            _ = Task.Run(async () =>
-            {
-                string advice = "unknown";
-                try { advice = await ScanForAdviceAsync(req.Program); }
-                catch (Exception ex) { App.DevLog("consent: engine scan failed — " + ex.Message); }
-                try { TrustStore.SetAdvice(req.Program, advice); }
-                catch (Exception ex) { App.DevLog("consent: advice cache write — " + ex.Message); }
-                ApplyVerdict(req, advice);
-            });
-        });
-
-        // ---- countdown ----
-        _secondsLeft = 30;
-        RestartCountdown();
     }
 
     private void ApplyVerdict(ConsentRequest req, string advice)
@@ -513,14 +530,72 @@ public sealed partial class ConsentWindow : Window
     {
         try
         {
-            var info = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
             return field switch
             {
-                "CompanyName" => info.CompanyName ?? "",
+                "CompanyName" => NativeVersion.CompanyOf(path),
                 _ => "",
             };
         }
         catch { return ""; }
+    }
+
+    /// <summary>
+    /// Reads the PE version resource with version.dll P/Invoke instead of the
+    /// managed <c>System.Diagnostics.FileVersionInfo</c>. That managed
+    /// assembly failed to load at JIT time inside the single-file build — the
+    /// empty-message FileNotFoundException escaped the method's own try/catch
+    /// because the method body never ran (it never compiled) — and the fault
+    /// aborted ShowCurrent mid-way, leaving the consent card without
+    /// publisher, path, size, request text, button captions or countdown
+    /// while the advice spinner spun forever. A native DLL has no managed
+    /// assembly to load, so this path cannot reproduce that failure.
+    /// </summary>
+    private static class NativeVersion
+    {
+        [DllImport("version.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern uint GetFileVersionInfoSizeW(string fileName, out uint handle);
+
+        [DllImport("version.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool GetFileVersionInfoW(string fileName, uint handle, uint size, byte[] buffer);
+
+        [DllImport("version.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool VerQueryValueW(byte[] block, string subBlock, out IntPtr pointer, out uint length);
+
+        public static string CompanyOf(string path)
+        {
+            var size = GetFileVersionInfoSizeW(path, out _);
+            if (size == 0) return "";
+
+            var buffer = new byte[size];
+            if (!GetFileVersionInfoW(path, 0, size, buffer)) return "";
+
+            // The query hands back a pointer into the buffer, so the array
+            // stays pinned until every read is done — between calls the GC
+            // would happily relocate it and the pointer would dangle.
+            var pin = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+            try
+            {
+                if (!VerQueryValueW(buffer, @"\VarFileInfo\Translation", out var langPtr, out var langLen)
+                    || langLen < 4)
+                {
+                    return "";
+                }
+
+                var language = Marshal.ReadInt16(langPtr);
+                var codePage = Marshal.ReadInt16(langPtr, 2);
+                var sub = $@"\StringFileInfo\{language:X4}{codePage:X4}\CompanyName";
+                if (!VerQueryValueW(buffer, sub, out var textPtr, out var textLen) || textLen < 2)
+                {
+                    return "";
+                }
+
+                return Marshal.PtrToStringUni(textPtr, (int)textLen - 1) ?? "";
+            }
+            finally
+            {
+                pin.Free();
+            }
+        }
     }
 
     private static long? FileSizeOf(string path)

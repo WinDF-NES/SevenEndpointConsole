@@ -45,7 +45,8 @@ public static class AutoCleanService
     {
         get
         {
-            var raw = AppSettings.PluginOverride("autoCleanHours")
+            var raw = PluginPreferences.Get("autoCleanHours")
+                      ?? AppSettings.PluginOverride("autoCleanHours")
                       ?? AppSettings.PluginOverride("flag:autoCleanHours");
             return int.TryParse(raw, out var h) && h is >= 1 and <= 24 * 30 ? h : 24;
         }

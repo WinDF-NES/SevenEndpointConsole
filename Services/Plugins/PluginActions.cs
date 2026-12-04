@@ -368,6 +368,19 @@ public static class PluginActions
                         PluginRuntime.Refresh(invalidateRules: false);
                         MainWindow.Shell?.ApplyPluginOverlays();
                     }
+                    else
+                    {
+                        // Non-boolean knobs (autoCleanHours, bridgePort, any
+                        // future plugin-defined value) persist in the prefs
+                        // store instead of vanishing on the next launch.
+                        PluginPreferences.Set(key, value);
+                        Say(Localization.T("Plug_Applied") + ": " + key + "=" + value);
+                        if (string.Equals(key, "bridgePort", StringComparison.OrdinalIgnoreCase))
+                        {
+                            try { PluginBridge.Restart(); }
+                            catch (Exception) { }
+                        }
+                    }
                     break;
             }
         }

@@ -347,6 +347,9 @@ public sealed partial class PluginStorePage : Page
         };
         ShellTheme.ApplyTo(dialog);
         try { await dialog.ShowAsync(); } catch (Exception) { }
+        // Only after the local-install confirmation closes: two ContentDialogs
+        // cannot be shown at once on the same XamlRoot.
+        if (ok) MainWindow.Shell?.NotifyPluginChanged();
     }
 
     // ============ cards ============
@@ -578,6 +581,7 @@ public sealed partial class PluginStorePage : Page
         var (ok, message) = await PluginRepository.InstallAsync(_detail.Entry, progress);
         PluginRuntime.Refresh();
         MainWindow.Shell?.ApplyPluginOverlays();
+        if (ok) MainWindow.Shell?.NotifyPluginChanged();
 
         _busy = false;
         InstallProgress.Visibility = Visibility.Collapsed;

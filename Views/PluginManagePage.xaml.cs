@@ -286,6 +286,7 @@ public sealed partial class PluginManagePage : Page
         var (ok, message) = await PluginRepository.InstallAsync(entry);
         PluginRuntime.Refresh();
         MainWindow.Shell?.ApplyPluginOverlays();
+        if (ok) MainWindow.Shell?.NotifyPluginChanged();
         StatusText.Text = ok
             ? string.Format(T("Plug_InstallOk"), message)
             : string.Format(T("Plug_InstallFail"), message);
@@ -371,6 +372,7 @@ public sealed partial class PluginManagePage : Page
         }
         PluginRuntime.Refresh();
         MainWindow.Shell?.ApplyPluginOverlays();
+        if (ok > 0) MainWindow.Shell?.NotifyPluginChanged();
         StatusText.Text = string.Format(T("Plug_ImportSummary"), ok, fail);
         Build();
     }
@@ -396,6 +398,7 @@ public sealed partial class PluginManagePage : Page
         MainWindow.Shell?.ApplyPluginOverlays();
         StatusText.Text = message;
         Build();
+        MainWindow.Shell?.NotifyPluginChanged();
     }
 
     private void OnOpenStore(object sender, RoutedEventArgs e)

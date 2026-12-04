@@ -204,5 +204,14 @@ public sealed partial class PluginPage : Page
 
     private async System.Threading.Tasks.Task RunAction(
         PluginPageAction action, PluginPageModel model, PluginManifest? manifest, TextBlock status)
-        => await PluginActions.RunAsync(action.Kind, manifest?.Id, status);
+    {
+        // "refresh" is page-local: rebuild the declarative body so bind keys
+        // re-resolve. Every other action goes through the shared engine.
+        if (string.Equals(action.Kind, "refresh", StringComparison.OrdinalIgnoreCase))
+        {
+            Build();
+            return;
+        }
+        await PluginActions.RunAsync(action.Kind, manifest?.Id, status);
+    }
 }

@@ -10,6 +10,8 @@
          everything below them — two hundred pixels of nothing — was dead space,
          which on a 1280x860 window is the first thing anyone notices. Each card
          scrolls its own list, so the page itself never needs to scroll. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
     <Grid x:Name="Root" Margin="36,24,36,24">
         <Grid.RenderTransform>
             <CompositeTransform/>
@@ -20,7 +22,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Region restrictions have to be visible somewhere permanent.
@@ -106,7 +108,7 @@
         <StackPanel x:Name="PluginWidgetsHost" Grid.Row="3" Margin="0,0,0,16"/>
 
         <!-- ============ recent lists ============ -->
-        <Grid Grid.Row="4" Margin="0,0,0,0">
+        <Grid Grid.Row="4" Height="300" Margin="0,0,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="16"/>
@@ -292,4 +294,5 @@
 
         </Grid>
     </Grid>
+    </ScrollViewer>
 </Page>

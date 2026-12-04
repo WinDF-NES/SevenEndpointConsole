@@ -66,7 +66,8 @@ public static class PluginBridge
     {
         get
         {
-            var raw = AppSettings.PluginOverride("bridgePort")
+            var raw = PluginPreferences.Get("bridgePort")
+                      ?? AppSettings.PluginOverride("bridgePort")
                       ?? AppSettings.PluginOverride("flag:bridgePort");
             return int.TryParse(raw, out var p) && p is >= 1024 and <= 65535 ? p : 29527;
         }

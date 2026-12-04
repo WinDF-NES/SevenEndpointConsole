@@ -47,6 +47,67 @@ public sealed partial class MainWindow : Window
 
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _timer;
 
+    /// <summary>Plugin changes made in this session that need a full restart to
+    /// take effect everywhere (the shell already applies most overlays live).
+    /// Counted per successful operation; shown as a pinned rail button after
+    /// the user chooses "later" in the restart prompt.</summary>
+    private int _pendingRestartChanges;
+    private bool _restartPromptOpen;
+
+    /// <summary>Called by the plugin store / manager after every successful
+    /// install, uninstall, enable or disable. Shows the restart prompt once at
+    /// a time; "later" leaves the count pinned in the sidebar.</summary>
+    public void NotifyPluginChanged()
+    {
+        _pendingRestartChanges++;
+        UpdatePendingRestartUi();
+        if (_restartPromptOpen) return;
+        _ = PromptRestartAsync();
+    }
+
+    private void UpdatePendingRestartUi()
+    {
+        if (PendingRestartButton is null) return;
+        PendingRestartButton.Visibility = _pendingRestartChanges > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        PendingRestartCount.Text = _pendingRestartChanges.ToString();
+        PendingRestartLabel.Text = Localization.T("Plug_RestartPending");
+    }
+
+    private async Task PromptRestartAsync()
+    {
+        _restartPromptOpen = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot,
+                Title = Localization.T("Plug_RestartTitle"),
+                Content = Localization.T("Plug_RestartBody"),
+                PrimaryButtonText = Localization.T("Plug_RestartNow"),
+                CloseButtonText = Localization.T("Plug_RestartLater"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            ShellTheme.ApplyTo(dialog);
+            var result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary)
+            {
+                App.Restart();
+            }
+        }
+        catch (Exception)
+        {
+            // A failed prompt must never undo the plugin change itself.
+        }
+        finally
+        {
+            _restartPromptOpen = false;
+        }
+    }
+
+    private void OnPendingRestartClick(object sender, RoutedEventArgs e)
+        => App.Restart();
+
     /// <summary>Watches the clock for the start of a quiet window. Separate from
     /// the engine poll on purpose: one is telemetry, the other is policy, and
     /// changing the poll rate must not change when the console disables itself.</summary>
@@ -1698,6 +1759,9 @@ public sealed partial class MainWindow : Window
         {
             AppTitleText.Text = AppSettings.WindowTitle + AppSettings.TitleSuffix;
         }
+
+        // Pending-restart badge text follows the effective language.
+        UpdatePendingRestartUi();
 
         // Theme-resource colour overlay: re-stamped on every refresh, which is
         // also the revert path when a plugin is disabled or deleted.

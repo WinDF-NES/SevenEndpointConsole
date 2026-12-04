@@ -83,7 +83,10 @@ public static class PluginBindings
         }
         if (key.StartsWith("setting:", StringComparison.OrdinalIgnoreCase))
         {
-            return AppSettings.PluginOverride(key["setting:".Length..].Trim()) ?? "";
+            var settingKey = key["setting:".Length..].Trim();
+            return AppSettings.PluginOverride(settingKey)
+                   ?? PluginPreferences.Get(settingKey)
+                   ?? "";
         }
         return null;
     }

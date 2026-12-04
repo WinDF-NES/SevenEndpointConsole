@@ -353,3 +353,11 @@ await new HttpClient().PostAsJsonAsync("http://127.0.0.1:29527/api/command",
 ## 12. 示例插件 com.windf.cleaner（照抄起点）
 
 仓库 `plugins/com.windf.cleaner/` 是上面全部能力的完整示例：首页 6 张小组件（stat / 2×progress / buttons / list / XAML 卡）、清理页（实时绑定 + clean-now / boost-now / 自动清理开关）、通知演示。装上即见，是二次开发最好的抄写起点。
+
+---
+
+## 13. 安装 / 卸载 / 启停后的重启提示
+
+商店和管理页的**安装、卸载、启用、禁用**操作成功后会弹出提示：“插件改动需要重启控制台才能全部生效”，可选 **立刻重启**（复用托盘重启路径，正确释放单实例互斥锁）或 **稍后重启**。选“稍后”后，侧栏左下角出现一个带刷新图标和**待重启改动次数**的快捷按钮，点它即重启。插件的 `set:<key>=<value>` 动作里非布尔值（如 `autoCleanHours=12`、`bridgePort=30000`）会写入 `%LOCALAPPDATA%\SevenEndpoint\plugin-prefs.json`，不会随重启丢失。
+
+宣传图规格：`screenshots/1.png` 建议 1280×720 独立主题横图（仓库 9 个插件已各配一版，见 `shots/_gen_promos.py` 生成脚本），不要多个插件复用同一张页面截图。

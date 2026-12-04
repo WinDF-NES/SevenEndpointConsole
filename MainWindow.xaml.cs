@@ -429,6 +429,7 @@ public sealed partial class MainWindow : Window
         // has touched anything. The template part is reachable once it is loaded.
         NavView.Loaded += (s, e) =>
         {
+            Services.UiMotion.AttachNavigation(NavView);
             SuppressPaneToggleFocusRing();
             // the template parts can still be settling on the first pass
             Queue(SuppressPaneToggleFocusRing);
@@ -1881,8 +1882,16 @@ public sealed partial class MainWindow : Window
             AccessControl.LockManagement();
         }
 
-        // The page itself needs no entrance: the Frame's NavigationThemeTransition
-        // owns that, on the platform's own curve and timing.
+        // Frame-level slide (NavigationThemeTransition) owns the page swap; the
+        // shell-wide motion layer adds content cascades, row entrances and
+        // button hover/press on top. Both are composition-driven, so they layer
+        // without fighting the UI thread. No white flash by design.
+        if (e.Content is Microsoft.UI.Xaml.Controls.Page page)
+            Services.UiMotion.AttachPage(page);
+
+        // The header title re-enters with the page — a short rise keeps the
+        // whole content column moving as one instead of snapping the label.
+        try { Services.Comp.RiseIn(PageTitle, 240, 8); } catch (Exception) { }
     }
 
     // ===================== notification detail =====================

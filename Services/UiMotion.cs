@@ -239,30 +239,116 @@ public static class UiMotion
 
     // ================================================================= interactions
 
-    /// <summary>Attach hover motion to the navigation rail: ButtonBase chrome
-    /// (hamburger, pane-footer buttons) plus NavigationViewItem rows, which are
-    /// SelectorItems and therefore not caught by the generic ButtonBase walk.
-    /// Safe to call repeatedly — an attached-property guard prevents duplicate
-    /// handlers when plugin icons rebuild the menu.</summary>
+    /// <summary>Attach hover motion to the navigation rail.
+    ///
+    /// The rail is a fixed-width status strip, not a row of buttons: scaling a
+    /// whole NavigationViewItem zooms its label, icon and selection indicator
+    /// together around the row centre, which reads as a glitch rather than
+    /// feedback (and leaves a stale 1.035 scale after press/release). Rail rows
+    /// therefore get a 2 DIP nudge only. Buttons inside the pane (hamburger and
+    /// the pending-restart shortcut) use the same nudge instead of the page
+    /// button squash. Safe to call repeatedly — the attached-property guard
+    /// prevents duplicate handlers when plugin icons rebuild the menu.</summary>
     public static void AttachNavigation(Microsoft.UI.Xaml.Controls.NavigationView nav)
     {
         if (nav is null || !_enabled || SystemReducesMotion()) return;
         try
         {
-            AttachInteractions(nav);
+            foreach (var button in Descendants(nav).OfType<ButtonBase>())
+            {
+                if (button.GetValue(MotionAttachedProperty) is true) continue;
+                button.SetValue(MotionAttachedProperty, true);
+                AttachRailButton(button);
+            }
+
             // Walk the whole tree: plugin shortcuts live in a nested group and
             // are not direct MenuItems children.
             foreach (var item in Descendants(nav).OfType<NavigationViewItem>())
             {
                 if (item.GetValue(MotionAttachedProperty) is true) continue;
                 item.SetValue(MotionAttachedProperty, true);
-                item.PointerEntered += (s, e) => Scale(item, 1.035f, 140);
-                item.PointerExited += (s, e) => Scale(item, 1f, 170);
-                item.PointerPressed += (s, e) => Scale(item, 0.97f, 90);
-                item.PointerReleased += (s, e) => Scale(item, 1.035f, 190);
+                AttachRailItem(item);
             }
         }
         catch (Exception ex) { App.DevLog("uimotion nav: " + ex.Message); }
+    }
+
+    /// <summary>Rail row feedback: a tiny horizontal nudge, with the native
+    /// NavigationView hover background doing the visible work. Tracking
+    /// `inside` makes release restore the hover state only when the pointer is
+    /// still over the row — the old code left rows stuck at 1.035 after a
+    /// click whose pointer exited before release.</summary>
+    private static void AttachRailItem(NavigationViewItem item)
+    {
+        var inside = false;
+        item.PointerEntered += (s, e) =>
+        {
+            inside = true;
+            Nudge(item, 2f, 160);
+        };
+        item.PointerExited += (s, e) =>
+        {
+            inside = false;
+            Nudge(item, 0f, 180);
+        };
+        item.PointerPressed += (s, e) => Nudge(item, 0f, 90);
+        item.PointerReleased += (s, e) => Nudge(item, inside ? 2f : 0f, 180);
+        item.PointerCanceled += (s, e) =>
+        {
+            inside = false;
+            Nudge(item, 0f, 180);
+        };
+    }
+
+    /// <summary>Pane chrome (hamburger, pending-restart) gets the same nudge.
+    /// No Scale channel is touched on the rail at all.</summary>
+    private static void AttachRailButton(ButtonBase button)
+    {
+        var inside = false;
+        button.PointerEntered += (s, e) =>
+        {
+            inside = true;
+            Nudge(button, 2f, 150);
+        };
+        button.PointerExited += (s, e) =>
+        {
+            inside = false;
+            Nudge(button, 0f, 180);
+        };
+        button.PointerPressed += (s, e) => Nudge(button, 0f, 90);
+        button.PointerReleased += (s, e) => Nudge(button, inside ? 2f : 0f, 180);
+        button.PointerCanceled += (s, e) =>
+        {
+            inside = false;
+            Nudge(button, 0f, 180);
+        };
+    }
+
+    /// <summary>Translate-only feedback on the composition Translation channel.
+    /// Offset belongs to layout, so it is never used here; Scale is deliberately
+    /// not touched either — that is what made the rail look like it was
+    /// breathing. The from-value is read live so rapid pointer moves interrupt
+    /// cleanly instead of snapping back to zero.</summary>
+    private static void Nudge(UIElement target, float x, int ms)
+    {
+        try
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(target, true);
+            var visual = ElementCompositionPreview.GetElementVisual(target);
+            var comp = visual.Compositor;
+            var ease = comp.CreateCubicBezierEasingFunction(DecelC1, DecelC2);
+
+            var from = Vector3.Zero;
+            if (visual.Properties.TryGetVector3("Translation", out from)
+                != CompositionGetValueStatus.Succeeded) from = Vector3.Zero;
+
+            var anim = comp.CreateVector3KeyFrameAnimation();
+            anim.InsertKeyFrame(0f, from);
+            anim.InsertKeyFrame(1f, new Vector3(x, 0f, 0f), ease);
+            anim.Duration = TimeSpan.FromMilliseconds(ms);
+            visual.Properties.StartAnimation("Translation", anim);
+        }
+        catch (Exception ex) { App.DevLog("uimotion nudge: " + ex.Message); }
     }
 
     private static readonly DependencyProperty MotionAttachedProperty =

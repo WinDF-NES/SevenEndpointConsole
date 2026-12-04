@@ -1717,6 +1717,11 @@ public sealed partial class MainWindow : Window
                 item, "nav-plugin-" + plugin.Id);
             items.Add(item);
         }
+
+        // Plugin rows are created after the rail's initial Loaded pass, so they
+        // never received the hover hooks. The attached-property guard makes
+        // this a no-op for rows that already have them.
+        if (NavView.IsLoaded) Services.UiMotion.AttachNavigation(NavView);
     }
 
     /// <summary>Applies a plugin overlay without rebuilding the current page.

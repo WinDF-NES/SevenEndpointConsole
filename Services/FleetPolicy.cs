@@ -284,6 +284,9 @@ public static class FleetPolicy
                         break;
                     case "usbFloat" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetUsbFloat(el.GetBoolean());
+                        // Same cascade as the settings page: floating window off
+                        // also disarms the invisible auto-scan.
+                        if (!el.GetBoolean()) AppSettings.SetUsbAutoScan(false);
                         break;
                     case "usbAutoScan" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetUsbAutoScan(el.GetBoolean());
@@ -322,16 +325,31 @@ public static class FleetPolicy
                     case "accentFollowSystem" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetAccentFollowSystem(el.GetBoolean());
                         break;
+                    case "accentRainbow" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetAccentRainbow(el.GetBoolean());
+                        // Live refresh, same as the settings page toggle does.
+                        if (AppSettings.AccentRainbow) AccentPalette.StartRainbow(AppSettings.RainbowSpeed);
+                        else AccentPalette.StopRainbow();
+                        break;
+                    case "rainbowSpeed" when el.TryGetInt32(out var rSpeed):
+                        AppSettings.SetRainbowSpeed(rSpeed);
+                        if (AppSettings.AccentRainbow) AccentPalette.StartRainbow(AppSettings.RainbowSpeed);
+                        break;
 
                     // ---- cloud scan ----
                     case "cloudEngine" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetCloudEngine(el.GetBoolean());
+                        // The engine's own "cloud_scan" flag rides along, exactly
+                        // like the settings page switch does.
+                        AppSettings.SetFlag("cloud_scan", el.GetBoolean());
                         break;
                     case "cloudGuard" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetCloudGuard(el.GetBoolean());
                         break;
                     case "contextScan" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetContextScan(el.GetBoolean());
+                        AppSettings.SetFlag("menu_scan", el.GetBoolean());
+                        try { ExplorerMenu.Apply(); } catch { } // registry entry follows the switch
                         break;
                     case "scanMode" when el.ValueKind == JsonValueKind.String:
                         AppSettings.SetScanMode(el.GetString() switch
@@ -372,6 +390,54 @@ public static class FleetPolicy
                         break;
                     case "policyAutoRepair" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetFlag("policy_autorepair", el.GetBoolean());
+                        break;
+
+                    // ---- protection rules (Rule_* toggles) ----
+                    case "ruleRansom" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("rule_ransom", el.GetBoolean());
+                        break;
+                    case "ruleKeyboard" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("rule_keyboard", el.GetBoolean());
+                        break;
+                    case "ruleSelfProtect" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("rule_selfprotect", el.GetBoolean());
+                        break;
+                    case "ruleLockHarden" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("rule_lockharden", el.GetBoolean());
+                        break;
+
+                    // ---- permission-chain watchers (Perm_* toggles) ----
+                    case "permCam" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetPermWatcher("cam", el.GetBoolean());
+                        break;
+                    case "permMic" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetPermWatcher("mic", el.GetBoolean());
+                        break;
+                    case "permAutorun" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetPermWatcher("autorun", el.GetBoolean());
+                        break;
+                    case "permNetwork" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetPermWatcher("network", el.GetBoolean());
+                        break;
+                    case "permSystem" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetPermWatcher("system", el.GetBoolean());
+                        break;
+                    case "permAssoc" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetPermWatcher("assoc", el.GetBoolean());
+                        break;
+                    case "permBrowser" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetPermWatcher("browser", el.GetBoolean());
+                        break;
+                    case "permTasks" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetPermWatcher("tasks", el.GetBoolean());
+                        break;
+
+                    // ---- access-control lockout policy (non-secret part) ----
+                    case "failLimit" when el.TryGetInt32(out var fl):
+                        AppSettings.SetLimits(fl, AppSettings.LockMinutes);
+                        break;
+                    case "lockMinutes" when el.TryGetInt32(out var lm):
+                        AppSettings.SetLimits(AppSettings.FailLimit, lm); // <0 = permanent lockout
                         break;
                 }
             }

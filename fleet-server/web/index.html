@@ -311,6 +311,15 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
           </div>
           <div class="switch-list" style="margin-top:8px">
             <label class="sw-row"><div><div class="sw-title">回声洞入口</div><div class="sw-desc">在关于页显示回声洞入口</div></div><input type="checkbox" id="cfgCaveVisible" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">主题色跟随系统</div><div class="sw-desc">使用 Windows 系统强调色，忽略下方手动主题色</div></div><input type="checkbox" id="cfgAccentFollowSystem" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">彩虹主题色</div><div class="sw-desc">主题色随时间循环渐变</div></div><input type="checkbox" id="cfgAccentRainbow" class="switch"></label>
+          </div>
+          <div class="form-row" style="margin-top:6px">
+            <span style="align-self:center">彩虹速度</span>
+            <select id="cfgRainbowSpeed" class="input" style="max-width:150px">
+              <option value="">（不调整）</option>
+            </select>
+            <span class="count" style="flex:1">1 最慢 · 20 最快</span>
           </div>
 
           <div class="panel-head" style="margin-top:18px"><h2 style="font-size:14px">云查杀</h2></div>
@@ -353,6 +362,32 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
             <label class="sw-row"><div><div class="sw-title">文件防护</div><div class="sw-desc">监控文件创建/删除/重命名</div></div><input type="checkbox" id="cfgFileProtect" class="switch"></label>
             <label class="sw-row"><div><div class="sw-title">修改监控</div><div class="sw-desc">监控文件内容修改</div></div><input type="checkbox" id="cfgFileModifyMonitor" class="switch"></label>
             <label class="sw-row"><div><div class="sw-title">策略自动修复</div><div class="sw-desc">解除 CMD/任务管理器/注册表工具禁用，并修复安全选项</div></div><input type="checkbox" id="cfgPolicyAutoRepair" class="switch"></label>
+          </div>
+
+          <div class="panel-head" style="margin-top:12px"><h2 style="font-size:14px">防护规则</h2></div>
+          <div class="switch-list">
+            <label class="sw-row"><div><div class="sw-title">勒索行为防护</div><div class="sw-desc">监控文件批量加密与影子副本删除，在首份文件被加密前拦截</div></div><input type="checkbox" id="cfgRuleRansom" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">键盘封锁</div><div class="sw-desc">锁定屏幕时屏蔽 Win、Alt+Tab、Ctrl+Esc 等绕锁按键</div></div><input type="checkbox" id="cfgRuleKeyboard" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">进程自保护</div><div class="sw-desc">拒绝未提权进程结束或篡改控制台，锁定期间同样生效</div></div><input type="checkbox" id="cfgRuleSelfProtect" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">锁屏策略加固</div><div class="sw-desc">以管理员策略在锁定期间禁止注销、关机与任务管理器</div></div><input type="checkbox" id="cfgRuleLockHarden" class="switch"></label>
+          </div>
+
+          <div class="panel-head" style="margin-top:12px"><h2 style="font-size:14px">行为防护</h2></div>
+          <div class="switch-list">
+            <label class="sw-row"><div><div class="sw-title">摄像头访问监控</div><div class="sw-desc">程序开始使用摄像头时询问，拒绝后系统层面禁止其访问</div></div><input type="checkbox" id="cfgPermCam" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">麦克风访问监控</div><div class="sw-desc">程序开始使用麦克风时询问，拒绝后系统层面禁止其访问</div></div><input type="checkbox" id="cfgPermMic" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">开机自启动防护</div><div class="sw-desc">新增 Run 键或启动文件夹项时询问，拒绝即删除</div></div><input type="checkbox" id="cfgPermAutorun" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">联网行为监控</div><div class="sw-desc">程序首次出站联网时询问，拒绝=防火墙阻止规则</div></div><input type="checkbox" id="cfgPermNetwork" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">系统篡改防护</div><div class="sw-desc">Hosts 文件与 IFEO 劫持变化即询问，拒绝=回滚修改</div></div><input type="checkbox" id="cfgPermSystem" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">打开方式防护</div><div class="sw-desc">exe/bat 等关联与「打开方式」被改即询问，拒绝=恢复原值</div></div><input type="checkbox" id="cfgPermAssoc" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">浏览器防护</div><div class="sw-desc">Chrome/Edge/Firefox 主页与启动页被改即询问，拒绝=恢复</div></div><input type="checkbox" id="cfgPermBrowser" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">计划任务防护</div><div class="sw-desc">有程序新建或修改计划任务即询问，拒绝=删除任务</div></div><input type="checkbox" id="cfgPermTasks" class="switch"></label>
+          </div>
+
+          <div class="panel-head" style="margin-top:12px"><h2 style="font-size:14px">访问控制策略</h2></div>
+          <div class="form-row" style="flex-wrap:wrap;gap:8px">
+            <input id="cfgFailLimit" class="input" type="number" min="0" placeholder="失败 N 次锁定（留空不调整）" style="max-width:230px">
+            <input id="cfgLockMinutes" class="input" type="number" placeholder="锁定分钟数，-1 为永久（留空不调整）" style="max-width:260px">
           </div>
 
           <div class="form-row" style="margin-top:16px">

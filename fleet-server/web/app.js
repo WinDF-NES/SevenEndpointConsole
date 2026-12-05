@@ -428,6 +428,9 @@
     $("cfgBackdrop").value = cfg.backdrop || "";
     $("cfgAccent").value = cfg.accent || "";
     $("cfgCaveVisible").checked = cfg.caveVisible === true;
+    $("cfgAccentFollowSystem").checked = cfg.accentFollowSystem === true;
+    $("cfgAccentRainbow").checked = cfg.accentRainbow === true;
+    $("cfgRainbowSpeed").value = cfg.rainbowSpeed ? String(cfg.rainbowSpeed) : "";
     $("cfgScanModel").value = cfg.scanModel || "";
     $("cfgScanMode").value = cfg.scanMode || "";
     $("cfgDecision").value = cfg.decision || "";
@@ -440,6 +443,20 @@
     $("cfgFileProtect").checked = cfg.fileProtect !== false;
     $("cfgFileModifyMonitor").checked = cfg.fileModifyMonitor !== false;
     $("cfgPolicyAutoRepair").checked = cfg.policyAutoRepair !== false;
+    $("cfgRuleRansom").checked = cfg.ruleRansom !== false;
+    $("cfgRuleKeyboard").checked = cfg.ruleKeyboard !== false;
+    $("cfgRuleSelfProtect").checked = cfg.ruleSelfProtect !== false;
+    $("cfgRuleLockHarden").checked = cfg.ruleLockHarden !== false;
+    $("cfgPermCam").checked = cfg.permCam === true;
+    $("cfgPermMic").checked = cfg.permMic === true;
+    $("cfgPermAutorun").checked = cfg.permAutorun === true;
+    $("cfgPermNetwork").checked = cfg.permNetwork === true;
+    $("cfgPermSystem").checked = cfg.permSystem === true;
+    $("cfgPermAssoc").checked = cfg.permAssoc === true;
+    $("cfgPermBrowser").checked = cfg.permBrowser === true;
+    $("cfgPermTasks").checked = cfg.permTasks === true;
+    $("cfgFailLimit").value = (cfg.failLimit !== undefined && cfg.failLimit !== null) ? String(cfg.failLimit) : "";
+    $("cfgLockMinutes").value = (cfg.lockMinutes !== undefined && cfg.lockMinutes !== null) ? String(cfg.lockMinutes) : "";
   }
   $("btnSaveManage").onclick = async function () {
     if (!TEAM) { toast("请先选择团队"); return; }
@@ -456,6 +473,9 @@
     if ($("cfgBackdrop").value) cfg.backdrop = $("cfgBackdrop").value;
     if ($("cfgAccent").value.trim()) cfg.accent = $("cfgAccent").value.trim();
     cfg.caveVisible = $("cfgCaveVisible").checked;
+    cfg.accentFollowSystem = $("cfgAccentFollowSystem").checked;
+    cfg.accentRainbow = $("cfgAccentRainbow").checked;
+    if ($("cfgRainbowSpeed").value) cfg.rainbowSpeed = parseInt($("cfgRainbowSpeed").value, 10);
     if ($("cfgScanModel").value) cfg.scanModel = $("cfgScanModel").value;
     if ($("cfgScanMode").value) cfg.scanMode = $("cfgScanMode").value;
     if ($("cfgDecision").value) cfg.decision = $("cfgDecision").value;
@@ -468,6 +488,20 @@
     cfg.fileProtect = $("cfgFileProtect").checked;
     cfg.fileModifyMonitor = $("cfgFileModifyMonitor").checked;
     cfg.policyAutoRepair = $("cfgPolicyAutoRepair").checked;
+    cfg.ruleRansom = $("cfgRuleRansom").checked;
+    cfg.ruleKeyboard = $("cfgRuleKeyboard").checked;
+    cfg.ruleSelfProtect = $("cfgRuleSelfProtect").checked;
+    cfg.ruleLockHarden = $("cfgRuleLockHarden").checked;
+    cfg.permCam = $("cfgPermCam").checked;
+    cfg.permMic = $("cfgPermMic").checked;
+    cfg.permAutorun = $("cfgPermAutorun").checked;
+    cfg.permNetwork = $("cfgPermNetwork").checked;
+    cfg.permSystem = $("cfgPermSystem").checked;
+    cfg.permAssoc = $("cfgPermAssoc").checked;
+    cfg.permBrowser = $("cfgPermBrowser").checked;
+    cfg.permTasks = $("cfgPermTasks").checked;
+    if ($("cfgFailLimit").value !== "") cfg.failLimit = Math.max(0, parseInt($("cfgFailLimit").value, 10) || 0);
+    if ($("cfgLockMinutes").value !== "") cfg.lockMinutes = parseInt($("cfgLockMinutes").value, 10) || 0;
     var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({
       antiKill: $("mgrAntiKill").checked,
       quietStart: qs, quietEnd: qe,
@@ -572,6 +606,17 @@
   }
 
   // ---------- 事件绑定 ----------
+  // 彩虹速度 1..20（1 最慢，20 最快）
+  (function () {
+    var sel = $("cfgRainbowSpeed");
+    if (sel && !sel.options.length)
+      for (var i = 1; i <= 20; i++) {
+        var o = document.createElement("option");
+        o.value = String(i); o.textContent = String(i);
+        sel.appendChild(o);
+      }
+  })();
+
   $("btnRefresh").onclick = function () { refreshAll(); toast("已刷新"); };
   $("teamSelect").onchange = async function (e) { TEAM = e.target.value;
     HIST_PAGE = 0; LOG_PAGE = 0;

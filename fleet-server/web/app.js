@@ -5,6 +5,7 @@
   var API = localStorage.getItem("se_api") || "";
   var TOKEN = localStorage.getItem("se_token") || "";
   var USER = localStorage.getItem("se_user") || "";
+  var PREVIEW = false;                  // ?preview=1 外观预览模式
   var TEAM = "";                       // 当前团队 code
   var TEAMS = [];                      // 团队列表
   var DETAIL = null;                   // 当前团队详情
@@ -63,7 +64,7 @@
     try {
       var r = await fetch(apiBase() + path, opts);
       var d = await r.json();
-      if (r.status === 401 && d.error === "auth_required" && !path.startsWith("/api/auth/")) {
+      if (r.status === 401 && d.error === "auth_required" && !path.startsWith("/api/auth/") && !PREVIEW) {
         showLogin("登录已过期，请重新登录");
         return { ok: false, error: "未登录" };
       }
@@ -97,13 +98,22 @@
     var last = "";
     try { last = localStorage.getItem("se_page") || ""; } catch (e) { }
     go(names_of_nav().indexOf(last) >= 0 ? last : "dashboard");
-    refreshAll();
-    if (!window._seTimer) window._seTimer = setInterval(refreshAll, 10000);
+    if (!PREVIEW) {
+      refreshAll();
+      if (!window._seTimer) window._seTimer = setInterval(refreshAll, 10000);
+    }
   }
   function names_of_nav() {
     return Array.prototype.map.call(document.querySelectorAll(".nav-item"), function (n) { return n.dataset.page; });
   }
   async function tryResume() {
+    // ?preview=1：纯外观预览模式（不调任何 API，数据为空壳；真实数据接口仍需登录）
+    if (new URLSearchParams(location.search).get("preview") === "1") {
+      USER = localStorage.getItem("se_user") || "admin";
+      PREVIEW = true;
+      showApp();
+      return;
+    }
     if (!TOKEN) { showLogin(); return; }
     var d = await api("/api/auth/me");
     if (d.ok) { USER = d.username; showApp(); }
@@ -540,6 +550,46 @@
     var d = await api("/api/settings", { method: "PUT", body: JSON.stringify({ serverName: $("srvName").value.trim() }) });
     toast(d.ok ? "已保存" : "保存失败");
   };
+
+  // ---------- 主题（浅色 / 深色 / 自动跟随系统） ----------
+  var THEME_KEY = "se_theme";
+  var THEME_ORDER = ["light", "dark", "auto"];
+  var THEME_NAME = { light: "浅色模式", dark: "深色模式", auto: "跟随系统" };
+  var THEME_ICON = { light: "☀", dark: "☾", auto: "◐" };
+  var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function themeMode() {
+    return window.__themeParam || localStorage.getItem(THEME_KEY) || "auto";
+  }
+
+  function applyTheme() {
+    var t = themeMode();
+    var dark = t === "dark" || (t === "auto" && mq && mq.matches);
+    document.documentElement.classList.toggle("dark", dark);
+    var icon = THEME_ICON[t];
+    ["themeBtn", "loginThemeBtn"].forEach(function (id) {
+      var b = $(id); if (b) { b.textContent = icon; b.title = "当前：" + THEME_NAME[t] + "（点击切换）"; }
+    });
+  }
+
+  function cycleTheme() {
+    var cur = themeMode();
+    var next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme();
+    toast("已切换为" + THEME_NAME[next], "ok");
+  }
+
+  ["themeBtn", "loginThemeBtn"].forEach(function (id) {
+    var b = $(id); if (b) b.onclick = cycleTheme;
+  });
+  if (mq) {
+    var onScheme = mq.addEventListener ? mq.addEventListener.bind(mq) : mq.addListener.bind(mq);
+    onScheme("change", function () {
+      if ((localStorage.getItem(THEME_KEY) || "auto") === "auto") applyTheme();
+    });
+  }
+  applyTheme();
 
   // ---------- 启动 ----------
   $("apiBase").value = API;

@@ -39,10 +39,10 @@
           "deviceName": "DESKTOP-3IMVA6B",
           "token": "57290ed8ca2167ed83a7fc1e827924f2",
           "joinedAt": "2026-12-05 19:39:19",
-          "lastSeen": "20:46:11",
+          "lastSeen": "21:25:29",
           "statusText": "DESKTOP-3IMVA6B",
           "ip": "127.0.0.1",
-          "lastSeenTs": 1796474771.324246
+          "lastSeenTs": 1796477129.819188
         }
       ]
     }
@@ -214,6 +214,86 @@
     }
   },
   "logs": [
+    {
+      "time": "2026-12-05 21:25:02",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:24:13",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:24:13",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:24:13",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:24:13",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:24:13",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "_fleettest",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:24:08",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_fleettest",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:24:03",
+      "level": "info",
+      "action": "修改密码",
+      "detail": "_fleettest",
+      "team": "",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 21:24:03",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_fleettest",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:24:03",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_fleettest",
+      "team": "",
+      "device": "127.0.0.1"
+    },
     {
       "time": "2026-12-05 20:46:01",
       "level": "warn",
@@ -500,19 +580,14 @@
     }
   },
   "sessions": {
-    "9597dd94a2f8883f309c4bf81e00acc0621fcd878ad0871e": {
-      "user": "admin",
-      "createdAt": "2026-12-05 20:21:36",
+    "b3f6beeb3f9b05cf308e1d6dc1e8021ee8378849b783fb39": {
+      "user": "_fleettest",
+      "createdAt": "2026-12-05 21:24:08",
       "ip": "127.0.0.1"
     },
-    "357e260b5df33d9618401c6f455c079d287d9ed770febdce": {
-      "user": "_fleettest",
-      "createdAt": "2026-12-05 20:44:33",
-      "ip": "127.0.0.1"
-    },
-    "2766f25937edc7a22685068078bb9c194af41fc484e98927": {
-      "user": "_fleettest",
-      "createdAt": "2026-12-05 20:45:48",
+    "d6c4057f9ef341eb73a57e963787bb2dc13f265b3f53a5d7": {
+      "user": "_t",
+      "createdAt": "2026-12-05 21:25:02",
       "ip": "127.0.0.1"
     }
   }

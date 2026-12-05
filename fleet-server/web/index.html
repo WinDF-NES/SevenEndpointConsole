@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b6cf0'/%3E%3Ctext x='16' y='22' font-size='18' font-weight='700' font-family='Segoe UI,sans-serif' fill='#fff' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
 <title>集控管理平台 · SevenEndpoint</title>
 <link rel="stylesheet" href="web/styles.css">
 </head>
@@ -110,16 +111,16 @@
         <div class="panel">
           <div class="panel-head"><h2>工作台</h2><span class="count">常用管理功能入口</span></div>
           <div class="work-grid">
-            <button class="work" data-goto="teams"><span class="wk blue ico-team"></span><span class="wk-name">团队管理</span></button>
-            <button class="work" data-goto="devices"><span class="wk green ico-device"></span><span class="wk-name">设备管理</span></button>
-            <button class="work" data-goto="requests"><span class="wk orange ico-approve"></span><span class="wk-name">加入审批</span></button>
-            <button class="work" data-goto="features"><span class="wk blue ico-shield"></span><span class="wk-name">功能限制</span></button>
-            <button class="work" data-goto="apps"><span class="wk red ico-ban"></span><span class="wk-name">软件管控</span></button>
-            <button class="work" data-goto="policy"><span class="wk cyan ico-setting"></span><span class="wk-name">全局策略</span></button>
-            <button class="work" data-goto="command"><span class="wk indigo ico-term"></span><span class="wk-name">远程命令</span></button>
-            <button class="work" data-goto="history"><span class="wk indigo ico-history"></span><span class="wk-name">命令历史</span></button>
-            <button class="work" data-goto="logs"><span class="wk gray ico-log"></span><span class="wk-name">日志审计</span></button>
-            <button class="work" data-goto="settings"><span class="wk gray ico-gear"></span><span class="wk-name">系统设置</span></button>
+            <button class="work" data-goto="teams"><span class="work blue ico-team"></span><span class="wk-name">团队管理</span></button>
+            <button class="work" data-goto="devices"><span class="work green ico-device"></span><span class="wk-name">设备管理</span></button>
+            <button class="work" data-goto="requests"><span class="work orange ico-approve"></span><span class="wk-name">加入审批</span></button>
+            <button class="work" data-goto="features"><span class="work blue ico-shield"></span><span class="wk-name">功能限制</span></button>
+            <button class="work" data-goto="apps"><span class="work red ico-ban"></span><span class="wk-name">软件管控</span></button>
+            <button class="work" data-goto="policy"><span class="work cyan ico-setting"></span><span class="wk-name">全局策略</span></button>
+            <button class="work" data-goto="command"><span class="work indigo ico-term"></span><span class="wk-name">远程命令</span></button>
+            <button class="work" data-goto="history"><span class="work indigo ico-history"></span><span class="wk-name">命令历史</span></button>
+            <button class="work" data-goto="logs"><span class="work gray ico-log"></span><span class="wk-name">日志审计</span></button>
+            <button class="work" data-goto="settings"><span class="work gray ico-gear"></span><span class="wk-name">系统设置</span></button>
           </div>
         </div>
 
@@ -261,6 +262,7 @@
             <thead><tr><th>时间</th><th>类型</th><th>内容</th><th>目标</th><th>状态</th><th>回执</th></tr></thead>
             <tbody></tbody>
           </table></div>
+          <div class="pager" id="histPager"></div>
         </div>
       </section>
 
@@ -273,6 +275,7 @@
             <thead><tr><th>时间</th><th>级别</th><th>操作</th><th>详情</th><th>团队</th><th>设备</th></tr></thead>
             <tbody></tbody>
           </table></div>
+          <div class="pager" id="logPager"></div>
         </div>
       </section>
 
@@ -306,6 +309,18 @@
         </div>
       </section>
     </main>
+  </div>
+</div>
+
+<!-- 统一确认弹窗 -->
+<div class="modal-mask" id="confirmModal" hidden>
+  <div class="modal">
+    <div class="modal-title" id="confirmTitle">确认操作</div>
+    <div class="confirm-text" id="confirmText"></div>
+    <div class="modal-btns">
+      <button class="btn" id="btnConfirmCancel">取消</button>
+      <button class="btn danger" id="btnConfirmOk">确认</button>
+    </div>
   </div>
 </div>
 

@@ -8,6 +8,7 @@
 python server.py                 # 监听 0.0.0.0:29531
 python server.py --port 8080     # 自定义端口
 python server.py --host 127.0.0.1 --port 9000   # 仅本机
+python server.py --reset-admin admin newpass123 # 忘记密码时重置（重置后所有会话失效）
 ```
 
 启动后：

@@ -129,6 +129,9 @@ def default_policy():
 DEFAULT_ADMIN_USER = "admin"
 DEFAULT_ADMIN_PWD = "admin123"
 SESSION_TTL = 7 * 24 * 3600   # 会话 7 天
+LOGIN_MAX_FAIL = 5            # 同 IP 连续失败 5 次锁定
+LOGIN_LOCK_SECONDS = 300      # 锁定 5 分钟
+_login_fails = {}             # {ip: [fail_count, first_fail_ts]}
 
 
 def hash_pwd(salt: str, pwd: str) -> str:
@@ -333,13 +336,28 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/auth/login" and method == "POST":
                 username = str(body.get("username", "")).strip()
                 password = str(body.get("password", ""))
+                ip = self.client_address[0]
+                # 登录限速：同 IP 连续失败达到上限后锁定一段时间
+                with LOCK:
+                    rec = _login_fails.get(ip)
+                    if rec and rec[0] >= LOGIN_MAX_FAIL and time.time() - rec[1] < LOGIN_LOCK_SECONDS:
+                        wait = int(LOGIN_LOCK_SECONDS - (time.time() - rec[1]))
+                        return self.ok({"ok": False, "error": "失败次数过多，请 %d 秒后再试" % wait}, 429)
                 with LOCK:
                     acc = DATA["accounts"].get(username)
                 if not acc or hash_pwd(acc.get("salt", ""), password) != acc.get("hash", ""):
-                    log("warn", "登录失败", username, device=self.client_address[0])
+                    log("warn", "登录失败", username, device=ip)
+                    with LOCK:
+                        rec = _login_fails.get(ip)
+                        if rec and time.time() - rec[1] < LOGIN_LOCK_SECONDS:
+                            rec[0] += 1
+                        else:
+                            _login_fails[ip] = [1, time.time()]
                     return self.ok({"ok": False, "error": "用户名或密码错误"}, 401)
-                token = new_session(username, self.client_address[0])
-                log("info", "管理员登录", username, device=self.client_address[0])
+                with LOCK:
+                    _login_fails.pop(ip, None)
+                token = new_session(username, ip)
+                log("info", "管理员登录", username, device=ip)
                 return self.ok({"ok": True, "token": token, "username": username,
                                 "role": acc.get("role", "admin")})
 
@@ -356,7 +374,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.ok({"ok": True})
 
             if path == "/api/auth/changepwd" and method == "POST":
-                user = session_user(auth_token_from(self, query))
+                cur = auth_token_from(self, query)
+                user = session_user(cur)
                 if not user:
                     return self.ok({"ok": False, "error": "auth_required"}, 401)
                 old = str(body.get("oldPassword", ""))
@@ -369,6 +388,10 @@ class Handler(BaseHTTPRequestHandler):
                         return self.err("原密码不正确")
                     acc["salt"] = secrets.token_hex(8)
                     acc["hash"] = hash_pwd(acc["salt"], new)
+                    # 改密后踢掉该账号的其它会话（保留当前会话）
+                    for t in list(DATA["sessions"]):
+                        if DATA["sessions"][t].get("user") == user and t != cur:
+                            del DATA["sessions"][t]
                     save()
                 log("info", "修改密码", user)
                 return self.ok({"ok": True})
@@ -413,13 +436,23 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     for k in ("serverName", "maxLogs"):
                         if k in body:
-                            DATA["settings"][k] = body[k]
+                            v = body[k]
+                            if k == "maxLogs":
+                                try:
+                                    v = max(100, min(int(v), 20000))
+                                except (TypeError, ValueError):
+                                    continue
+                            DATA["settings"][k] = v
                     save()
                 return self.ok({"ok": True})
 
             if path == "/api/activity" and method == "GET":
-                limit = int(query.get("limit", ["200"])[0])
-                return self.ok({"ok": True, "logs": DATA["logs"][:limit]})
+                try:
+                    limit = max(1, min(int(query.get("limit", ["200"])[0]), 2000))
+                    offset = max(0, int(query.get("offset", ["0"])[0]))
+                except ValueError:
+                    limit, offset = 200, 0
+                return self.ok({"ok": True, "logs": DATA["logs"][offset:offset + limit]})
 
             if path == "/api/clearlogs" and method == "POST":
                 with LOCK:
@@ -682,7 +715,25 @@ def main():
     ap = argparse.ArgumentParser(description="SevenEndpoint 集控云端服务端")
     ap.add_argument("--host", default="0.0.0.0", help="监听地址 (默认 0.0.0.0)")
     ap.add_argument("--port", type=int, default=29531, help="端口 (默认 29531)")
+    ap.add_argument("--reset-admin", nargs=2, metavar=("USER", "NEWPWD"),
+                    help="重置管理员密码后退出（忘记密码时自救用），例: --reset-admin admin newpass123")
     args = ap.parse_args()
+
+    if args.reset_admin:
+        user, pwd = args.reset_admin[0].strip(), args.reset_admin[1]
+        if len(pwd) < 6:
+            print("错误: 新密码至少 6 位")
+            return
+        with LOCK:
+            if user not in DATA["accounts"]:
+                print("错误: 账号 %s 不存在（现有: %s）" % (user, ", ".join(DATA["accounts"]) or "无"))
+                return
+            DATA["accounts"][user]["salt"] = secrets.token_hex(8)
+            DATA["accounts"][user]["hash"] = hash_pwd(DATA["accounts"][user]["salt"], pwd)
+            DATA["sessions"] = {}   # 全部会话失效
+            save()
+        print("已重置 %s 的密码，所有会话已失效，请重新登录。" % user)
+        return
 
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     ensure_default_admin()

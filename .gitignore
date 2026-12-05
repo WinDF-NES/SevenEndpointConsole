@@ -1,6 +1,7 @@
 # build outputs
 bin/
 obj/
+.build/
 build-tmp/
 _pub_tmp/
 dist/

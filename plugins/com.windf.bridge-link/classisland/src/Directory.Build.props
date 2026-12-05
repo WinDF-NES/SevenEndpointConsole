@@ -1,0 +1,10 @@
+<Project>
+  <!-- Keep this plugin's build artefacts OUT of the host project's plugins/
+       tree. Otherwise dotnet publish of the host sweeps the SDK's hundreds of
+       Avalonia native PDBs into the single-file EXE, nearly doubling its size.
+       Outputs land in classisland/.build/ (gitignored) instead. -->
+  <PropertyGroup>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)../.build/bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../.build/obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>

@@ -432,6 +432,10 @@ public sealed partial class MainWindow : Window
         // well — on first paint, not only after the next overlay refresh.
         RefreshPluginNav();
         ApplyPageHiding();
+        // Fleet policy pushes arrive on the UI dispatcher (the policy engine's
+        // timer lives there), so refreshing rail visibility from the event is
+        // safe — disabled features appear/disappear without a restart.
+        Services.FleetPolicy.PolicyChanged += ApplyPageHiding;
 
         var gotoTag = GotoTagFromArgs();
         if (gotoTag is not null)
@@ -1833,11 +1837,24 @@ public sealed partial class MainWindow : Window
     /// guaranteed way back, so hiding cannot brick the host.</summary>
     public void ApplyPageHiding()
     {
-        var hidden = AppSettings.HiddenPages;
+        // Two sources of hidden rows: modification-plugin "hidePages" overlays
+        // (HiddenPages) and the fleet policy's disabled features — the cloud
+        // disables a client feature and its rail entry disappears with it,
+        // instead of lingering as a button that only ever shows a refusal.
+        var hidden = new HashSet<string>(AppSettings.HiddenPages, StringComparer.Ordinal);
+        foreach (var tag in Services.FleetPolicy.Disabled) hidden.Add(tag.Trim().ToLowerInvariant());
         foreach (var item in NavItems())
         {
             if (item is not NavigationViewItem nav || nav.Tag is not string tag) continue;
             nav.Visibility = hidden.Contains(tag) ? Visibility.Collapsed : Visibility.Visible;
+        }
+        // If the page on screen just got disabled by a policy change, leave it.
+        // ("dash" itself exempt — if the cloud disables the dashboard too,
+        // redirecting to it would just re-enter this same path.)
+        if (_currentTag is not null && hidden.Contains(_currentTag)
+            && !Services.FleetPolicy.IsFeatureDisabled("dash") && ContentFrame is not null)
+        {
+            NavigateTo("dash");
         }
     }
 

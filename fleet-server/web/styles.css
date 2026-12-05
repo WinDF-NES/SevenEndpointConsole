@@ -273,7 +273,10 @@ button.work{display:flex;flex-direction:column;align-items:center;gap:9px;paddin
   border-radius:8px;background:var(--panel);cursor:pointer;font-family:inherit;transition:border-color .12s,background .12s}
 button.work:hover{border-color:var(--btn-h-b);background:var(--panel2)}
 button.work:active{background:var(--panel2)}
-span.work{display:block;width:38px;height:38px;border-radius:9px;background-color:var(--panel2);position:relative}
+span.work{display:block;width:38px;height:38px;border-radius:9px;background-color:var(--panel2);position:relative;
+  /* ico-* 类会给元素自身铺一张全尺寸拉伸的图标（导航项需要，磁贴不需要）——
+     磁贴图标只由 ::before 以 20px 居中绘制，这里必须屏蔽，否则一底座叠两图标 */
+  background-image:none!important;background-size:auto;background-repeat:repeat}
 span.work::before{content:"";position:absolute;inset:0;border-radius:inherit;background-repeat:no-repeat;background-position:center;
   background-size:20px 20px;background-image:var(--ico);filter:brightness(0) opacity(.65);transition:opacity .12s}
 button.work:hover span.work::before{opacity:.95}

@@ -425,7 +425,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.ok([{
                         "code": t["code"], "name": t["name"], "createdAt": t["createdAt"],
                         "members": len(t["members"]),
-                        "pending": len([r for r in t["requests"] if r["status"] == "pending"]),
+                        "pending": len([r for r in t["requests"] if r["status"] == "pending" and r.get("type", "join") != "leave"]),
+                        "pendingLeave": len([r for r in t["requests"] if r["status"] == "pending" and r.get("type") == "leave"]),
                         "online": len([m for m in t["members"] if m.get("statusText") == "在线"]),
                     } for t in DATA["teams"]])
 

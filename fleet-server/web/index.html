@@ -53,6 +53,7 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
         <a class="nav-item" data-page="teams"><span class="ni ico-team"></span>团队管理</a>
         <a class="nav-item" data-page="devices"><span class="ni ico-device"></span>设备管理</a>
         <a class="nav-item" data-page="requests"><span class="ni ico-approve"></span>加入审批<span class="badge" id="navReqBadge" hidden>0</span></a>
+        <a class="nav-item" data-page="leaves"><span class="ni ico-approve"></span>退出审批<span class="badge" id="navLeaveBadge" hidden>0</span></a>
       </div>
       <div class="nav-group">
         <div class="nav-group-title">策略与管控</div>
@@ -179,12 +180,25 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
       <section class="page" data-page="requests" hidden>
         <div class="page-head"><h1>加入审批</h1><p>读取验证码并告知客户端用户，完成加入</p></div>
         <div class="panel">
-          <div class="panel-head"><h2>待处理申请</h2><span class="count" id="reqCount">0 条</span></div>
+          <div class="panel-head"><h2>待处理加入申请</h2><span class="count" id="reqCount">0 条</span></div>
           <div class="table-wrap"><table class="table" id="reqTable">
             <thead><tr><th>设备名称</th><th>验证码</th><th>IP</th><th>申请时间</th><th>操作</th></tr></thead>
             <tbody></tbody>
           </table></div>
           <div class="hint">验证码用于客户端第二步验证：在客户端输入团队集控码发起申请后，把此处的验证码告诉用户，用户在客户端输入即可加入。</div>
+        </div>
+      </section>
+
+      <!-- 退出审批 -->
+      <section class="page" data-page="leaves" hidden>
+        <div class="page-head"><h1>退出审批</h1><p>设备退出团队需验证码确认；驳回后设备可重新申请</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>待处理退出申请</h2><span class="count" id="leaveCount">0 条</span></div>
+          <div class="table-wrap"><table class="table" id="leaveTable">
+            <thead><tr><th>设备名称</th><th>验证码</th><th>IP</th><th>申请时间</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <div class="hint">设备单方面无法退出团队：把此处的验证码告诉用户，用户在客户端「集控」页输入后确认即可退出并停用集控。驳回后设备可重新发起申请。</div>
         </div>
       </section>
 

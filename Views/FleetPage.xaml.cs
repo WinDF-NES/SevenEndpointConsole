@@ -192,14 +192,14 @@ public sealed partial class FleetPage : Page
                 if (ok)
                 {
                     VerifyBox.Text = "";
-                    FinishLeave();
+                    await FinishLeave();
                 }
                 else if (error.Contains("凭证已失效"))
                 {
                     // The admin already removed this device server-side; the
                     // goal (out of the team) is achieved either way.
                     VerifyBox.Text = "";
-                    FinishLeave();
+                    await FinishLeave();
                 }
                 else
                 {
@@ -265,8 +265,10 @@ public sealed partial class FleetPage : Page
     }
 
     /// <summary>The verified handshake completed: membership is gone, so the
-    /// master switch follows it off and every local restriction is lifted.</summary>
-    private void FinishLeave()
+    /// master switch follows it off and every local restriction is lifted.
+    /// A restart is then requested — the fleet engine and page state were torn
+    /// down live, and a clean start guarantees nothing stale lingers.</summary>
+    private async Task FinishLeave()
     {
         AppSettings.SetFleetLeaveRequestId("");
         AppSettings.ClearFleetState();
@@ -274,7 +276,42 @@ public sealed partial class FleetPage : Page
         App.GuardSync("fleet.policy.disable", () => Services.FleetPolicy.Disable());
         CommandList.ItemsSource = null;
         _lastHeartbeat = "";
-        JoinStatus.Text = T("Fleet_LeaveDone");
+        RefreshClient();
+        await ShowRestartDialog();
+    }
+
+    /// <summary>Leave-complete dialog offering an immediate app restart.</summary>
+    private async Task ShowRestartDialog()
+    {
+        try
+        {
+            var dlg = new ContentDialog
+            {
+                Title = T("Fleet_LeaveDone"),
+                Content = T("Fleet_RestartBody"),
+                PrimaryButtonText = T("Fleet_RestartNow"),
+                CloseButtonText = T("Fleet_RestartLater"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = XamlRoot,
+            };
+            Services.ShellTheme.ApplyTo(dlg);
+            var result = await dlg.ShowAsync();
+            if (result == ContentDialogResult.Primary) RestartApp();
+        }
+        catch { }
+    }
+
+    /// <summary>Relaunch the app as a fresh process and exit this one.</summary>
+    private static void RestartApp()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exe))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+        }
+        catch { }
+        Application.Current.Exit();
     }
 
     // ------------------------------------------------------------- browser

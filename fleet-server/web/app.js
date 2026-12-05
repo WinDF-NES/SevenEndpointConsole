@@ -191,7 +191,7 @@
     document.querySelectorAll(".page").forEach(function (p) {
       p.hidden = p.dataset.page !== page;
     });
-    var names = { dashboard: "概览", teams: "团队管理", devices: "设备管理", requests: "加入/退出审批",
+    var names = { dashboard: "概览", teams: "团队管理", devices: "设备管理", requests: "加入审批", leaves: "退出审批",
       features: "功能限制", apps: "软件管控", policy: "全局策略", command: "远程命令",
       rdp: "远程桌面", history: "命令历史", logs: "日志审计", settings: "系统设置" };
     $("crumbPage").textContent = names[page] || page;
@@ -226,9 +226,11 @@
     if (old && TEAMS.some(function (t) { return t.code === old; })) TEAM = old;
     else TEAM = TEAMS.length ? TEAMS[0].code : "";
     sel.value = TEAM;
-    // 待审徽标
+    // 待审徽标（加入与退出分开计）
     var pending = TEAMS.reduce(function (s, t) { return s + (t.pending || 0); }, 0);
+    var pendingLeave = TEAMS.reduce(function (s, t) { return s + (t.pendingLeave || 0); }, 0);
     $("navReqBadge").hidden = pending === 0; $("navReqBadge").textContent = pending;
+    $("navLeaveBadge").hidden = pendingLeave === 0; $("navLeaveBadge").textContent = pendingLeave;
     // 概览统计（工作台欢迎横幅）
     $("stTeams").textContent = TEAMS.length;
     $("stDevices").textContent = TEAMS.reduce(function (s, t) { return s + (t.members || 0); }, 0);
@@ -247,6 +249,7 @@
     if (page === "teams") renderTeamTable();
     else if (page === "devices") renderDevices();
     else if (page === "requests") renderRequests();
+    else if (page === "leaves") renderLeaves();
     else if (page === "features") renderFeatures();
     else if (page === "apps") renderApps();
     else if (page === "policy") renderPolicy();
@@ -322,26 +325,37 @@
 
   function renderRequests() {
     var tb = $("reqTable").querySelector("tbody");
-    var reqs = DETAIL && (DETAIL.requests || []).filter(function (r) { return r.status === "pending"; }) || [];
+    var reqs = DETAIL && (DETAIL.requests || []).filter(function (r) { return r.status === "pending" && r.type !== "leave"; }) || [];
     $("reqCount").textContent = reqs.length + " 条";
     if (!TEAM) { tb.innerHTML = '<tr><td colspan="5" class="empty">请选择团队</td></tr>'; return; }
-    if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无待处理申请</td></tr>'; return; }
+    if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无待处理加入申请</td></tr>'; return; }
     tb.innerHTML = reqs.map(function (r) {
-      var isLeave = r.type === "leave";
-      var kindTag = isLeave
-        ? "<span class='req-kind leave'>退出申请</span> "
-        : "<span class='req-kind'>加入申请</span> ";
-      return "<tr><td><b>" + esc(r.deviceName) + "</b> " + kindTag + "</td>" +
+      return "<tr><td><b>" + esc(r.deviceName) + "</b></td>" +
         "<td class='verify-code'>" + esc(r.verificationCode) + "</td>" +
         "<td>" + esc(r.ip || "—") + "</td><td>" + esc(rel(r.createdAt)) + "</td>" +
-        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>" + (isLeave ? "驳回" : "拒绝") + "</button></td></tr>";
+        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>拒绝</button></td></tr>";
     }).join("");
   }
-  $("reqTable").addEventListener("click", async function (e) {
+  function renderLeaves() {
+    var tb = $("leaveTable").querySelector("tbody");
+    var reqs = DETAIL && (DETAIL.requests || []).filter(function (r) { return r.status === "pending" && r.type === "leave"; }) || [];
+    $("leaveCount").textContent = reqs.length + " 条";
+    if (!TEAM) { tb.innerHTML = '<tr><td colspan="5" class="empty">请选择团队</td></tr>'; return; }
+    if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无待处理退出申请</td></tr>'; return; }
+    tb.innerHTML = reqs.map(function (r) {
+      return "<tr><td><b>" + esc(r.deviceName) + "</b></td>" +
+        "<td class='verify-code'>" + esc(r.verificationCode) + "</td>" +
+        "<td>" + esc(r.ip || "—") + "</td><td>" + esc(rel(r.createdAt)) + "</td>" +
+        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>驳回</button></td></tr>";
+    }).join("");
+  }
+  async function rejectRequest(e) {
     var b = e.target.closest("button[data-rej]"); if (!b) return;
     await post("/api/teams/" + TEAM + "/reject", { requestId: b.dataset.rej });
-    toast("已拒绝", "ok"); await loadDetail(TEAM); renderRequests();
-  });
+    toast("已拒绝", "ok"); await loadDetail(TEAM); renderRequests(); renderLeaves();
+  }
+  $("reqTable").addEventListener("click", rejectRequest);
+  $("leaveTable").addEventListener("click", rejectRequest);
 
   function renderFeatures() {
     var grid = $("featureGrid");

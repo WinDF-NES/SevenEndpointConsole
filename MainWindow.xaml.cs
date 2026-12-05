@@ -1928,6 +1928,7 @@ public sealed partial class MainWindow : Window
                 CloseButtonText = "知道了",
                 XamlRoot = ContentFrame?.XamlRoot,
             };
+            ShellTheme.ApplyTo(dialog);
             await dialog.ShowAsync();
         }
         catch { }

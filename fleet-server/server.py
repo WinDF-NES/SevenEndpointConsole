@@ -24,6 +24,7 @@ SevenEndpoint 集控云端服务端 (Fleet Cloud)
 """
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -117,10 +118,23 @@ def default_policy():
         "blockedApps": [],        # 进程名列表 (不含 .exe)
         "allowScan": True,
         "allowCommands": True,
+        "allowView": True,        # 允许云端观看屏幕（截屏流上传）
+        "allowControl": True,     # 允许云端远程控制鼠标/键盘
         "silentMode": False,
         "note": "",
         "updatedAt": "",
     }
+
+
+# 远程桌面帧与观看会话：纯内存，不落盘（帧大且时效短）
+FRAMES = {}       # (teamCode, deviceId) -> {"img": b64str, "ts": epoch, "w","h","sw","sh"}
+VIEW_PULLS = {}   # (teamCode, deviceId) -> epoch of last admin pull
+VIEW_TTL = 8      # 管理端超过该秒数没有拉帧，视为停止观看
+MAX_FRAME_BYTES = 3 * 1024 * 1024
+
+
+def view_active(code: str, device_id: str) -> bool:
+    return time.time() - VIEW_PULLS.get((code, device_id), 0) < VIEW_TTL
 
 
 # ---------------------------------------------------------------------------
@@ -197,7 +211,7 @@ def auth_token_from(handler, query) -> str:
 
 
 # 客户端专用接口（成员 token 鉴权，无需账号登录）
-CLIENT_API_PREFIXES = ("join", "verify", "heartbeat", "leave")
+CLIENT_API_PREFIXES = ("join", "verify", "heartbeat", "leave", "frame")
 CLIENT_API_FREE = {
     ("GET", "/api/health"),
     ("POST", "/api/commands/result"),
@@ -489,7 +503,8 @@ class Handler(BaseHTTPRequestHandler):
                         c["status"] = "delivered"
                     result = [{k: c.get(k) for k in
                                ("id", "type", "text", "payload", "createdAt", "from")} for c in pending]
-                    if pending:
+                    # ephemeral（鼠标/键盘事件）不触发落盘，避免高频写 fleet_data.json
+                    if pending and any(not c.get("ephemeral") for c in pending):
                         save()
                     return self.ok({"ok": True, "commands": result})
 
@@ -539,7 +554,8 @@ class Handler(BaseHTTPRequestHandler):
             # 详情
             if method == "GET" and action == "":
                 policy = DATA["policies"].get(code, default_policy())
-                cmds = [c for c in DATA["commands"] if c["teamCode"] == code][:200]
+                cmds = [c for c in DATA["commands"] if c["teamCode"] == code
+                        and not c.get("ephemeral")][:200]
                 return self.ok({
                     "ok": True, "code": team["code"], "name": team["name"], "createdAt": team["createdAt"],
                     "requests": [{"id": r["id"], "deviceId": r["deviceId"], "deviceName": r["deviceName"],
@@ -547,7 +563,8 @@ class Handler(BaseHTTPRequestHandler):
                                   "status": r["status"]} for r in team["requests"]],
                     "members": [{"deviceId": m["deviceId"], "deviceName": m["deviceName"],
                                  "joinedAt": m["joinedAt"], "lastSeen": m["lastSeen"],
-                                 "status": m.get("statusText", "在线"), "ip": m.get("ip", "")}
+                                 "status": m.get("statusText", "在线"), "ip": m.get("ip", ""),
+                                 "viewing": view_active(code, m["deviceId"])}
                                 for m in team["members"]],
                     "commands": cmds,
                     "policy": policy,
@@ -642,7 +659,46 @@ class Handler(BaseHTTPRequestHandler):
                 if "disabledApplied" in body:
                     m["disabledApplied"] = body["disabledApplied"]
                 save()
-                return self.ok({"ok": True})
+                # view=True 表示管理端正在观看此设备的屏幕（客户端应上传截屏流）
+                return self.ok({"ok": True, "view": view_active(code, m["deviceId"])})
+
+            # ---- 远程桌面 ----
+            # 客户端上传截屏帧（成员 token）
+            if method == "POST" and action == "frame":
+                token = str(body.get("token", ""))
+                m = next((m for m in team["members"] if m.get("token") == token and token), None)
+                if not m:
+                    return self.ok({"ok": False, "error": "成员凭证已失效"})
+                pol = DATA["policies"].get(code, default_policy())
+                if not pol.get("allowView", True):
+                    return self.ok({"ok": False, "error": "策略禁止观看"})
+                img = str(body.get("img", ""))
+                if len(img) > MAX_FRAME_BYTES:
+                    return self.err("帧过大")
+                with LOCK:
+                    FRAMES[(code, m["deviceId"])] = {
+                        "img": img, "ts": time.time(),
+                        "w": int(body.get("w", 0) or 0), "h": int(body.get("h", 0) or 0),
+                        "sw": int(body.get("sw", 0) or 0), "sh": int(body.get("sh", 0) or 0),
+                    }
+                return self.ok({"ok": True, "view": view_active(code, m["deviceId"])})
+
+            # 管理端拉取最新帧（action 形如 "frame/{deviceId}"）
+            if method == "GET" and action.startswith("frame/"):
+                did = action[len("frame/"):]
+                key = (code, did)
+                # 先记录观看时间：即使还没第一帧，客户端心跳也要能拿到 view=true
+                with LOCK:
+                    VIEW_PULLS[key] = time.time()
+                    f = FRAMES.get(key)
+                    if not f:
+                        return self.err("暂无画面（等待设备上传）", 404)
+                    raw = base64.b64decode(f["img"]) if f["img"] else b""
+                return self._send(200, raw, "image/jpeg", extra={
+                    "X-Frame-W": str(f.get("w", 0)), "X-Frame-H": str(f.get("h", 0)),
+                    "X-Screen-W": str(f.get("sw", 0)), "X-Screen-H": str(f.get("sh", 0)),
+                    "X-Frame-Ts": str(int(f.get("ts", 0))),
+                })
 
             # ---- 策略 ----
             if method == "GET" and action == "policy":
@@ -651,7 +707,7 @@ class Handler(BaseHTTPRequestHandler):
                 pol = default_policy()
                 pol.update(DATA["policies"].get(code, {}))
                 for k in ("enabled", "disabledFeatures", "blockedApps", "allowScan",
-                          "allowCommands", "silentMode", "note"):
+                          "allowCommands", "allowView", "allowControl", "silentMode", "note"):
                     if k in body:
                         pol[k] = body[k]
                 pol["updatedAt"] = now()
@@ -670,17 +726,32 @@ class Handler(BaseHTTPRequestHandler):
                 payload = body.get("payload", {}) or {}
                 if not text and ctype in ("message", "exec", "openurl"):
                     return self.err("命令内容不能为空")
+                # 远程桌面鼠标/键盘事件高频且无展示价值：标记 ephemeral，
+                # 不进历史列表、不写日志，只保留最近 80 条并 10 分钟过期。
+                ephemeral = ctype in ("mouse", "key")
                 cmd = {
                     "id": new_id(), "teamCode": code, "type": ctype, "text": text,
                     "deviceId": target, "payload": payload, "createdAt": hm(),
                     "from": "web-console", "status": "pending", "deliveredTo": [],
-                    "result": "", "doneAt": "",
+                    "result": "", "doneAt": "", "ephemeral": ephemeral,
                 }
                 DATA["commands"].insert(0, cmd)
-                if len(DATA["commands"]) > 2000:
-                    del DATA["commands"][2000:]
-                save()
-                log("info", "下发命令", "%s [%s] -> %s" % (text or ctype, ctype, target), team=code)
+                if ephemeral:
+                    # 高频事件：只留最近 80 条 ephemeral，正常命令全部保留
+                    seen, kept = 0, []
+                    for c in DATA["commands"]:
+                        if not c.get("ephemeral"):
+                            kept.append(c)
+                        elif seen < 80:
+                            seen += 1
+                            kept.append(c)
+                    DATA["commands"] = kept
+                else:
+                    if len(DATA["commands"]) > 2000:
+                        del DATA["commands"][2000:]
+                if not ephemeral:
+                    save()
+                    log("info", "下发命令", "%s [%s] -> %s" % (text or ctype, ctype, target), team=code)
                 return self.ok({"ok": True, "id": cmd["id"]})
 
             # 删除命令记录

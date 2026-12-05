@@ -51,6 +51,7 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9169" />
     <!-- WMI: the About page's hardware block reads real specs (CPU, DIMMs,
          GPU, OS caption) instead of a hard-coded table. -->
+    <PackageReference Include="System.Drawing.Common" Version="8.0.7" />
     <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 

@@ -26,6 +26,7 @@ public static class FleetClient
         public string name { get; set; } = "";
         public string mode { get; set; } = "";
         public bool alreadyJoined { get; set; }
+        public bool view { get; set; }               // heartbeat: admin is watching this screen
         public CommandRow[]? commands { get; set; }
         public PolicyRow? policy { get; set; }
     }
@@ -36,6 +37,8 @@ public static class FleetClient
         public string[]? blockedApps { get; set; }
         public bool allowScan { get; set; }
         public bool allowCommands { get; set; }
+        public bool allowView { get; set; } = true;
+        public bool allowControl { get; set; } = true;
         public bool silentMode { get; set; }
         public string note { get; set; } = "";
         public string updatedAt { get; set; } = "";
@@ -100,11 +103,20 @@ public static class FleetClient
         return (r.ok, r.error, r.token, r.team);
     }
 
-    public static async Task<bool> Heartbeat(string status)
+    public static async Task<(bool ok, bool view)> Heartbeat(string status)
     {
         var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/heartbeat",
             new { token = AppSettings.FleetToken, status });
-        return r.ok;
+        return (r.ok, r.view);
+    }
+
+    /// <summary>Upload one JPEG frame of the screen for a live-view session.
+    /// The reply tells the caller whether the viewer is still attached.</summary>
+    public static async Task<(bool ok, bool view)> UploadFrame(byte[] jpeg, int w, int h, int sw, int sh)
+    {
+        var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/frame",
+            new { token = AppSettings.FleetToken, img = Convert.ToBase64String(jpeg), w, h, sw, sh });
+        return (r.ok, r.view);
     }
 
     public static async Task<(bool ok, CommandRow[] commands)> PollCommands()

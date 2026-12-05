@@ -78,8 +78,11 @@ public static class FleetPolicy
         // heartbeat + policy are independent; one failing must not skip the other
         try
         {
-            var hbOk = await FleetClient.Heartbeat(AppSettings.FleetDeviceName);
-            if (_diagCount <= 2) App.DevLog("fleet.policy.hb: ok=" + hbOk);
+            var (hbOk, viewerAttached) = await FleetClient.Heartbeat(AppSettings.FleetDeviceName);
+            if (_diagCount <= 2) App.DevLog("fleet.policy.hb: ok=" + hbOk + " view=" + viewerAttached);
+            // Remote-view session: stream frames only while the console watches
+            // AND the current policy permits it.
+            FleetScreen.SetView(viewerAttached, Allow("allowView"));
         }
         catch (Exception ex) { App.DevLog("fleet.policy.hb EX: " + ex.Message); }
 
@@ -106,8 +109,9 @@ public static class FleetPolicy
             if (BlockedApps.Count > 0) _ = Task.Run(SweepBlockedApps);
         }
 
-        if (BlockedApps.Count == 0 && DisabledFeatures.Count == 0) return;
-
+        // Command polling must run regardless of whether the current policy
+        // disables anything — remote commands (message, scan, mouse, ...) are
+        // not related to disabledFeatures/blockedApps.
         try
         {
             var (ok, commands) = await FleetClient.PollCommands();
@@ -131,9 +135,29 @@ public static class FleetPolicy
             if (name.Length > 0) BlockedApps.Add(name);
         }
 
+        FleetScreen.SetControlAllowed(policy.allowControl);
+
         if (BlockedApps.Count > 0) _ = Task.Run(SweepBlockedApps);
 
         if (report) PolicyChanged?.Invoke();
+    }
+
+    /// <summary>Read a boolean policy switch from the cached policy JSON.
+    /// Defaults to true so a missing/legacy policy never locks the fleet down.</summary>
+    private static bool Allow(string key)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(AppSettings.FleetPolicyJson)) return true;
+            var p = JsonSerializer.Deserialize<FleetClient.PolicyRow>(AppSettings.FleetPolicyJson);
+            return key switch
+            {
+                "allowView" => p?.allowView ?? true,
+                "allowControl" => p?.allowControl ?? true,
+                _ => true,
+            };
+        }
+        catch { return true; }
     }
 
     private static void SweepBlockedApps()
@@ -214,6 +238,24 @@ public static class FleetPolicy
                 case "exec":
                     var exe = TryGetPayload(cmd, "cmd") ?? text;
                     receipt = RunProcess(exe);
+                    break;
+                case "mouse":
+                    if (!Allow("allowControl"))
+                    {
+                        _ = FleetClient.ReportCommandResult(cmd.id, "策略禁止远程控制", "blocked");
+                        return;
+                    }
+                    receipt = FleetScreen.HandleMouse(cmd.payload ?? new Dictionary<string, object>());
+                    if (receipt.Length == 0) return;  // high-frequency input: no receipt flood
+                    break;
+                case "key":
+                    if (!Allow("allowControl"))
+                    {
+                        _ = FleetClient.ReportCommandResult(cmd.id, "策略禁止远程控制", "blocked");
+                        return;
+                    }
+                    receipt = FleetScreen.HandleKey(cmd.payload ?? new Dictionary<string, object>());
+                    if (receipt.Length == 0) return;
                     break;
                 default:
                     receipt = "未知命令类型: " + type;

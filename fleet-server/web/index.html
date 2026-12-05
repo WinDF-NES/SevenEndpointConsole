@@ -63,6 +63,7 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
       <div class="nav-group">
         <div class="nav-group-title">运维</div>
         <a class="nav-item" data-page="command"><span class="ni ico-term"></span>远程命令</a>
+        <a class="nav-item" data-page="rdp"><span class="ni ico-screen"></span>远程桌面</a>
         <a class="nav-item" data-page="history"><span class="ni ico-history"></span>命令历史</a>
         <a class="nav-item" data-page="logs"><span class="ni ico-log"></span>日志审计</a>
       </div>
@@ -129,6 +130,7 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
             <button class="work" data-goto="apps"><span class="work red ico-ban"></span><span class="wk-name">软件管控</span></button>
             <button class="work" data-goto="policy"><span class="work cyan ico-setting"></span><span class="wk-name">全局策略</span></button>
             <button class="work" data-goto="command"><span class="work indigo ico-term"></span><span class="wk-name">远程命令</span></button>
+            <button class="work" data-goto="rdp"><span class="work cyan ico-screen"></span><span class="wk-name">远程桌面</span></button>
             <button class="work" data-goto="history"><span class="work indigo ico-history"></span><span class="wk-name">命令历史</span></button>
             <button class="work" data-goto="logs"><span class="work gray ico-log"></span><span class="wk-name">日志审计</span></button>
             <button class="work" data-goto="settings"><span class="work gray ico-gear"></span><span class="wk-name">系统设置</span></button>
@@ -222,6 +224,8 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
             <label class="sw-row"><div><div class="sw-title">启用集控策略</div><div class="sw-desc">关闭后客户端不再应用任何策略</div></div><input type="checkbox" id="polEnabled" class="switch"></label>
             <label class="sw-row"><div><div class="sw-title">允许客户端主动扫描</div><div class="sw-desc">关闭后客户端扫描功能不可用</div></div><input type="checkbox" id="polScan" class="switch"></label>
             <label class="sw-row"><div><div class="sw-title">允许接收远程命令</div><div class="sw-desc">关闭后客户端忽略云端下发的命令</div></div><input type="checkbox" id="polCommands" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">允许观看屏幕</div><div class="sw-desc">关闭后客户端不上传截屏流，远程桌面不可用</div></div><input type="checkbox" id="polView" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">允许远程控制鼠标键盘</div><div class="sw-desc">关闭后观看仍可用，但无法操控客户端</div></div><input type="checkbox" id="polControl" class="switch"></label>
             <label class="sw-row"><div><div class="sw-title">静默模式</div><div class="sw-desc">命令执行时不弹出提示</div></div><input type="checkbox" id="polSilent" class="switch"></label>
           </div>
           <div class="form-row" style="margin-top:16px"><input id="polNote" class="input" placeholder="策略备注（可选）"><button class="btn primary" id="btnSavePolicy">保存策略</button></div>
@@ -265,6 +269,27 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
       </section>
 
       <!-- 命令历史 -->
+      <section class="page" data-page="rdp" hidden>
+        <div class="page-head"><h1>远程桌面</h1><p>实时观看设备屏幕，开启控制后可直接操作鼠标键盘</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>观看会话</h2><span class="count" id="rdpStatus">未开始</span></div>
+          <div class="form-row" style="margin-bottom:14px">
+            <span class="flabel">目标设备</span>
+            <select id="rdpDevice" class="input" style="min-width:220px"></select>
+            <button class="btn primary" id="btnWatch">开始观看</button>
+            <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;margin-left:6px">
+              <input type="checkbox" id="rdpControl" class="switch">
+              <span style="font-size:13px">允许控制（鼠标/键盘）</span>
+            </label>
+          </div>
+          <div class="rdp-stage" id="rdpStage" tabindex="0">
+            <div class="rdp-empty" id="rdpEmpty">选择设备并点击「开始观看」</div>
+            <img id="rdpImg" alt="" hidden draggable="false">
+          </div>
+          <div class="hint">提示：观看时设备约每秒上传 1 帧屏幕画面；开启控制后，在画面上的点击 / 滚轮 / 键盘操作将直接作用于设备。策略页可随时关闭「允许观看」「允许远程控制」。观看中请勿同时打开多个观看窗口。</div>
+        </div>
+      </section>
+
       <section class="page" data-page="history" hidden>
         <div class="page-head"><h1>命令历史</h1><p>所有下发命令的状态与回执</p></div>
         <div class="panel">

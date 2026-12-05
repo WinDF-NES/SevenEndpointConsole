@@ -193,7 +193,7 @@
     });
     var names = { dashboard: "概览", teams: "团队管理", devices: "设备管理", requests: "加入审批",
       features: "功能限制", apps: "软件管控", policy: "全局策略", command: "远程命令",
-      history: "命令历史", logs: "日志审计", settings: "系统设置" };
+      rdp: "远程桌面", history: "命令历史", logs: "日志审计", settings: "系统设置" };
     $("crumbPage").textContent = names[page] || page;
     $("content").scrollTop = 0;
     try { localStorage.setItem("se_page", page); } catch (e) { }
@@ -251,6 +251,7 @@
     else if (page === "apps") renderApps();
     else if (page === "policy") renderPolicy();
     else if (page === "command") { renderTargets(); renderCmdRecent(); }
+    else if (page === "rdp") renderRdp();
     else if (page === "history") renderHistory();
     else if (page === "logs") renderLogs();
     else if (page === "dashboard") renderWelcome();
@@ -385,10 +386,12 @@
     $("polEnabled").checked = pol.enabled !== false;
     $("polScan").checked = pol.allowScan !== false;
     $("polCommands").checked = pol.allowCommands !== false;
+    $("polView").checked = pol.allowView !== false;
+    $("polControl").checked = pol.allowControl !== false;
     $("polSilent").checked = !!pol.silentMode;
     $("polNote").value = pol.note || "";
   }
-  function defaultPolicy() { return { enabled: true, allowScan: true, allowCommands: true, silentMode: false }; }
+  function defaultPolicy() { return { enabled: true, allowScan: true, allowCommands: true, allowView: true, allowControl: true, silentMode: false }; }
 
   function fillTargetSelect() {
     // 在命令页填充设备目标
@@ -516,7 +519,8 @@
     if (!TEAM) { toast("请先选择团队"); return; }
     var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({
       enabled: $("polEnabled").checked, allowScan: $("polScan").checked,
-      allowCommands: $("polCommands").checked, silentMode: $("polSilent").checked,
+      allowCommands: $("polCommands").checked, allowView: $("polView").checked,
+      allowControl: $("polControl").checked, silentMode: $("polSilent").checked,
       note: $("polNote").value.trim() }) });
     if (d.ok) { DETAIL.policy = d.policy; $("policySaved").hidden = false;
       setTimeout(function () { $("policySaved").hidden = true; }, 2000); toast("策略已保存"); }
@@ -550,6 +554,134 @@
     var d = await api("/api/settings", { method: "PUT", body: JSON.stringify({ serverName: $("srvName").value.trim() }) });
     toast(d.ok ? "已保存" : "保存失败");
   };
+
+  // ---------- 远程桌面 ----------
+  var RDP = { watching: false, device: "", timer: null, fps: 0, lastTs: 0, frames: 0, fpsAt: 0 };
+
+  function renderRdp() {
+    var ms = DETAIL && DETAIL.members || [];
+    var sel = $("rdpDevice");
+    var old = RDP.device || sel.value;
+    sel.innerHTML = ms.length ? ms.map(function (m) {
+      return '<option value="' + esc(m.deviceId) + '">' + esc(m.deviceName) + (m.viewing ? "（观看中）" : "") + "</option>";
+    }).join("") : '<option value="">团队内暂无设备</option>';
+    if (old && ms.some(function (m) { return m.deviceId === old; })) sel.value = old;
+    updateRdpUi();
+  }
+
+  function updateRdpUi() {
+    $("btnWatch").textContent = RDP.watching ? "停止观看" : "开始观看";
+    $("btnWatch").classList.toggle("danger", RDP.watching);
+    var st = $("rdpStatus");
+    if (RDP.watching) st.textContent = "观看中 · " + RDP.device.slice(0, 8) + " · " + RDP.fps + " 帧/秒";
+    else st.textContent = "未开始";
+    $("rdpStage").classList.toggle("live", RDP.watching && $("rdpControl").checked);
+  }
+
+  function startWatch() {
+    if (!TEAM) { toast("请先选择团队", "err"); return; }
+    var dev = $("rdpDevice").value;
+    if (!dev) { toast("团队内暂无设备", "err"); return; }
+    RDP.watching = true; RDP.device = dev; RDP.frames = 0; RDP.fpsAt = Date.now();
+    $("rdpEmpty").hidden = true;
+    $("rdpStage").classList.add("live");
+    updateRdpUi();
+    pullLoop();
+  }
+
+  function stopWatch() {
+    RDP.watching = false;
+    clearTimeout(RDP.timer); RDP.timer = null;
+    var img = $("rdpImg");
+    img.hidden = true; img.removeAttribute("src");
+    $("rdpEmpty").hidden = false;
+    $("rdpStage").classList.remove("live");
+    updateRdpUi();
+  }
+
+  async function pullLoop() {
+    if (!RDP.watching) return;
+    try {
+      var r = await fetch(apiBase() + "/api/teams/" + encodeURIComponent(TEAM) + "/frame/" + encodeURIComponent(RDP.device),
+        { headers: { "X-Auth-Token": TOKEN } });
+      if (r.ok) {
+        var blob = await r.blob();
+        if (blob.size > 0) {
+          var img = $("rdpImg");
+          if (img._url) URL.revokeObjectURL(img._url);
+          img._url = URL.createObjectURL(blob);
+          img.src = img._url; img.hidden = false;
+          RDP.frames++;
+          var now = Date.now();
+          if (now - RDP.fpsAt >= 3000) {
+            RDP.fps = Math.round(RDP.frames * 1000 / (now - RDP.fpsAt));
+            RDP.frames = 0; RDP.fpsAt = now;
+          }
+        }
+      } else if (r.status === 404) {
+        // 设备还没上传第一帧，静默等待
+      } else {
+        var d = {}; try { d = await r.json(); } catch (e) { }
+        if (d.error) { toast(d.error, "err"); stopWatch(); return; }
+      }
+    } catch (e) { /* 网络抖动，下轮重试 */ }
+    updateRdpUi();
+    if (RDP.watching) RDP.timer = setTimeout(pullLoop, 700);
+  }
+
+  function rdpSend(type, payload) {
+    if (!RDP.watching || !$("rdpControl").checked) return;
+    post("/api/teams/" + TEAM + "/commands", { type: type, deviceId: RDP.device, payload: payload });
+  }
+
+  function rdpPoint(e) {
+    var img = $("rdpImg"), rect = img.getBoundingClientRect();
+    if (!img.naturalWidth) return null;
+    return { x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+             y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)) };
+  }
+
+  $("btnWatch").onclick = function () { RDP.watching ? stopWatch() : startWatch(); };
+  $("rdpControl").onchange = updateRdpUi;
+  $("rdpDevice").onchange = function () { RDP.device = $("rdpDevice").value; if (RDP.watching) { stopWatch(); startWatch(); } };
+
+  var stage = $("rdpStage");
+  stage.addEventListener("click", function (e) {
+    if (!RDP.watching || !$("rdpControl").checked) return;
+    var p = rdpPoint(e); if (p) rdpSend("mouse", { action: "click", x: p.x, y: p.y });
+    stage.focus();
+  });
+  stage.addEventListener("dblclick", function (e) {
+    var p = rdpPoint(e); if (p && RDP.watching && $("rdpControl").checked) rdpSend("mouse", { action: "dbl", x: p.x, y: p.y });
+  });
+  stage.addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+    var p = rdpPoint(e); if (p && RDP.watching && $("rdpControl").checked) rdpSend("mouse", { action: "right", x: p.x, y: p.y });
+  });
+  stage.addEventListener("wheel", function (e) {
+    if (!RDP.watching || !$("rdpControl").checked) return;
+    e.preventDefault();
+    var p = rdpPoint(e); if (p) rdpSend("mouse", { action: "wheel", x: p.x, y: p.y, dy: e.deltaY > 0 ? 1 : -1 });
+  }, { passive: false });
+  stage.addEventListener("keydown", function (e) {
+    if (!RDP.watching || !$("rdpControl").checked) return;
+    var k = e.key;
+    if (k === "F5" || (k === "r" && (e.ctrlKey || e.metaKey))) return;  // 保留浏览器刷新
+    if (k.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      // 普通字符：避免浏览器快捷键，直接输入
+      if (k === " ") e.preventDefault();
+      rdpSend("key", { text: k });
+    } else {
+      var specials = ["Enter", "Backspace", "Tab", "Escape", "Delete", "Home", "End", "PageUp", "PageDown", "ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"];
+      if (specials.indexOf(k) >= 0) {
+        e.preventDefault();
+        var map = { Enter: "enter", Backspace: "backspace", Tab: "tab", Escape: "esc", Delete: "delete",
+          Home: "home", End: "end", PageUp: "pageup", PageDown: "pagedown",
+          ArrowLeft: "left", ArrowUp: "up", ArrowRight: "right", ArrowDown: "down" };
+        rdpSend("key", { text: map[k] });
+      } else if (e.key === "F5") { /* handled above */ }
+    }
+  });
 
   // ---------- 主题（浅色 / 深色 / 自动跟随系统） ----------
   var THEME_KEY = "se_theme";

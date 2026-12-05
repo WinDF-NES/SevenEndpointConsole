@@ -37,6 +37,7 @@ python server.py --reset-admin admin newpass123 # 忘记密码时重置（重置
 - **团队管理**：创建/删除团队、成员审批/移除、集控码与验证码握手
 - **策略下发**：禁用客户端功能（按导航 tag）、禁用软件（进程黑名单，30s 扫描击杀）、允许扫描/允许远程命令/静默模式
 - **远程命令**：消息弹窗、触发扫描、锁屏、打开网址、重启客户端、关机、执行命令、刷新策略；支持全员/指定设备下发
+- **远程桌面**：网页端实时观看设备屏幕（约 1 帧/秒，JPEG 1280 宽）；开启控制后可操作鼠标（点击/双击/右键/滚轮）与键盘；鼠标键盘事件不进命令历史、不写审计日志；策略开关「允许观看」「允许远程控制」独立控制，客户端双重校验
 - **审计日志**：登录/加入/审批/策略变更/命令下发/回执全程留痕，网页端可查看与清空
 - **命令回执**：客户端执行结果回传，管理端历史表可见送达与执行状态
 
@@ -61,6 +62,8 @@ python server.py --reset-admin admin newpass123 # 忘记密码时重置（重置
 | POST | `/api/teams/{code}/join` · `/verify` · `/heartbeat` · `/leave` | 客户端握手/心跳 | 成员 token / 免 |
 | GET | `/api/teams/{code}/policy` · `/api/commands?code=&token=` | 客户端读策略/拉命令 | 成员 token |
 | POST | `/api/commands/result` | 客户端回执 | 成员 token |
+| POST | `/api/teams/{code}/frame` | 客户端上传截屏帧（远程桌面） | 成员 token |
+| GET | `/api/teams/{code}/frame/{deviceId}` | 拉取最新帧（image/jpeg，远程桌面） | 会话 |
 
 管理接口鉴权方式：请求头 `X-Auth-Token: <token>`（或 `Authorization: Bearer <token>`）。
 

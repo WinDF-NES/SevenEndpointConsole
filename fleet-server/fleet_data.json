@@ -26,28 +26,71 @@
       ],
       "members": [
         {
-          "deviceId": "DEV-TEST-001",
-          "deviceName": "测试电脑-01",
-          "token": "f3b39b5415b945de50459fc75b42978c",
-          "joinedAt": "2026-12-05 19:34:07",
-          "lastSeen": "19:34:08",
-          "statusText": "在线",
-          "ip": "127.0.0.1"
-        },
-        {
           "deviceId": "4866f50919b8475a869db0d96c8b0738",
           "deviceName": "DESKTOP-3IMVA6B",
           "token": "57290ed8ca2167ed83a7fc1e827924f2",
           "joinedAt": "2026-12-05 19:39:19",
-          "lastSeen": "22:01:16",
+          "lastSeen": "22:23:54",
           "statusText": "DESKTOP-3IMVA6B",
           "ip": "127.0.0.1",
-          "lastSeenTs": 1796479276.44999
+          "lastSeenTs": 1796480634.3901427
         }
       ]
     }
   ],
   "commands": [
+    {
+      "id": "7c52c5f7509908490970d664fdf60c79",
+      "teamCode": "D95H4F",
+      "type": "key",
+      "text": "",
+      "deviceId": "DESKTOP-3IMVA6B",
+      "payload": {
+        "text": "enter"
+      },
+      "createdAt": "22:18:22",
+      "from": "web-console",
+      "status": "pending",
+      "deliveredTo": [],
+      "result": "",
+      "doneAt": "",
+      "ephemeral": true
+    },
+    {
+      "id": "b5e07edbc536f414c78edf00af54763c",
+      "teamCode": "D95H4F",
+      "type": "mouse",
+      "text": "",
+      "deviceId": "DESKTOP-3IMVA6B",
+      "payload": {
+        "action": "click",
+        "x": 0.5,
+        "y": 0.5
+      },
+      "createdAt": "22:18:22",
+      "from": "web-console",
+      "status": "pending",
+      "deliveredTo": [],
+      "result": "",
+      "doneAt": "",
+      "ephemeral": true
+    },
+    {
+      "id": "c2d877473ef566b797e20342751c5931",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "请注意：企业安全策略已更新，请尽快完成终端扫描。",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "22:08:31",
+      "from": "web-console",
+      "status": "done",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "已显示消息",
+      "doneAt": "22:08:36"
+    },
     {
       "id": "5509574a00988d235b08bbe05cf0fde9",
       "teamCode": "D95H4F",
@@ -262,6 +305,70 @@
     }
   },
   "logs": [
+    {
+      "time": "2026-12-05 22:22:56",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 22:21:56",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 22:20:29",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 22:19:13",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 22:18:10",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 22:17:19",
+      "level": "warn",
+      "action": "移除成员",
+      "detail": "测试电脑-01",
+      "team": "D95H4F",
+      "device": "测试电脑-01"
+    },
+    {
+      "time": "2026-12-05 22:08:36",
+      "level": "info",
+      "action": "命令回执",
+      "detail": "请注意：企业安全策略已更新，请尽快完成终端扫描。 -> 已显示消息",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 22:08:31",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "请注意：企业安全策略已更新，请尽快完成终端扫描。 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
     {
       "time": "2026-12-05 21:53:57",
       "level": "info",
@@ -734,6 +841,31 @@
     "304bbf10f08bc339514aa54b474f31772eafaeee2ce0cbbc": {
       "user": "_t",
       "createdAt": "2026-12-05 21:53:56",
+      "ip": "127.0.0.1"
+    },
+    "c0cd9e7632315331fd8f5f610ba12f56d7c7342f8d3fc95c": {
+      "user": "_t",
+      "createdAt": "2026-12-05 22:18:10",
+      "ip": "127.0.0.1"
+    },
+    "56510542c16cbf22c5fa7efa56230d41baa25f772deb600d": {
+      "user": "_t",
+      "createdAt": "2026-12-05 22:19:13",
+      "ip": "127.0.0.1"
+    },
+    "6d9db4a8e0aa49cfe8393caf9044f38f564a1c74d1b88917": {
+      "user": "_t",
+      "createdAt": "2026-12-05 22:20:29",
+      "ip": "127.0.0.1"
+    },
+    "1db7ca6b46c24b2a27f80667b7463f3cc6447959ce5bdefb": {
+      "user": "_t",
+      "createdAt": "2026-12-05 22:21:56",
+      "ip": "127.0.0.1"
+    },
+    "3f14375b3787cfd2322ff77d839f39ea5e9737516b1b0079": {
+      "user": "_t",
+      "createdAt": "2026-12-05 22:22:56",
       "ip": "127.0.0.1"
     }
   }

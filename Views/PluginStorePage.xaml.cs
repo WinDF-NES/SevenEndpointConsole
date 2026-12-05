@@ -31,6 +31,12 @@ public sealed class StoreCard
     /// <summary>Visible only on AI-authored cards, and only while the AI
     /// shelf switch is on (they are filtered out entirely when it is off).</summary>
     public Visibility AiBadgeVisibility { get; init; } = Visibility.Collapsed;
+    /// <summary>Filled/outline star glyph for the card's bookmark toggle.</summary>
+    public string StarGlyph { get; init; } = "\uE734";
+    public string StarTip { get; init; } = "";
+    /// <summary>Per-machine install count, e.g. "已装 3 次". Collapsed at zero.</summary>
+    public string InstallLine { get; init; } = "";
+    public Visibility InstallVisibility { get; init; } = Visibility.Collapsed;
     public BitmapImage? Icon { get; init; }
     public BitmapImage? Preview { get; init; }
     public Brush KindBrush { get; init; } = new SolidColorBrush();
@@ -67,6 +73,7 @@ public sealed partial class PluginStorePage : Page
         DataContext = _vm;
         AiToggle.IsOn = AppSettings.ShowAiPlugins;
         _suppressAiToggle = false;
+        InitSortBox();
         Loaded += async (_, _) => await LoadAsync();
 
         // Three cards per row: the wrap panel gets a slot width of exactly a
@@ -197,7 +204,7 @@ public sealed partial class PluginStorePage : Page
         CatRow.Children.Add(CategoryChip(null, T("Plug_CatAll")));
         var visible = _index.Plugins.Where(p => AiToggle.IsOn || !p.AiDeveloped);
         foreach (var key in visible.Select(p => p.CategoryKey).Distinct()
-                     .OrderBy(k => k))
+                     .OrderBy(k => k == "other" ? 1 : 0).ThenBy(k => k))
         {
             var label = T("Plug_Cat_" + char.ToUpperInvariant(key[0]) + key[1..]);
             CatRow.Children.Add(CategoryChip(key, label));
@@ -244,19 +251,76 @@ public sealed partial class PluginStorePage : Page
         BuildCards();
     }
 
+    // ---- sort + star ----
+
+    private bool _suppressSort;
+
+    /// <summary>Sort selector (default / stars / installs). Items are filled in
+    /// code so the labels follow the active language; the persisted index is
+    /// restored behind the suppress flag so restoring doesn't write back.</summary>
+    private void InitSortBox()
+    {
+        _suppressSort = true;
+        SortBox.Items.Clear();
+        SortBox.Items.Add(new ComboBoxItem { Content = T("Plug_SortDefault") });
+        SortBox.Items.Add(new ComboBoxItem { Content = T("Plug_SortStars") });
+        SortBox.Items.Add(new ComboBoxItem { Content = T("Plug_SortInstalls") });
+        SortBox.SelectedIndex = AppSettings.StoreSort;
+        _suppressSort = false;
+    }
+
+    private void OnSortChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressSort) return;
+        AppSettings.SetStoreSort(SortBox.SelectedIndex);
+        BuildCards();
+    }
+
+    /// <summary>Card star toggle. Rebuilds the grid so the star glyph flips and
+    /// an active "by stars" sort re-ranks immediately.</summary>
+    private void OnStarClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not StoreCard card) return;
+        AppSettings.ToggleStar(card.Entry.Id);
+        BuildCards();
+    }
+
     private void BuildCards()
     {
         var cards = new List<StoreCard>();
         var installedList = PluginStore.Scan();
-        foreach (var e in _index.Plugins)
-        {
-            // AI-authored entries stay off the shelf unless the switch beside
-            // the search box pulls them in.
-            if (!AiToggle.IsOn && e.AiDeveloped) continue;
-            if (_filter is not null && e.Kind != _filter) continue;
-            if (_category is not null && e.CategoryKey != _category) continue;
-            if (_search.Length > 0 && !Matches(e)) continue;
 
+        // Filter first, sort second: the sort modes below work on the visible
+        // set so a hidden (AI) entry can never surface through a sort.
+        var list = _index.Plugins.Where(e =>
+        {
+            if (!AiToggle.IsOn && e.AiDeveloped) return false;
+            if (_filter is not null && e.Kind != _filter) return false;
+            if (_category is not null && e.CategoryKey != _category) return false;
+            if (_search.Length > 0 && !Matches(e)) return false;
+            return true;
+        }).ToList();
+
+        // 0 = index order; 1 = starred first, busier installs as a tiebreak;
+        // 2 = install count. All counters are per-machine (see AppSettings).
+        switch (AppSettings.StoreSort)
+        {
+            case 1:
+                list = list
+                    .OrderByDescending(e => AppSettings.IsStarred(e.Id) ? 1 : 0)
+                    .ThenByDescending(e => AppSettings.InstallCount(e.Id))
+                    .ToList();
+                break;
+            case 2:
+                list = list
+                    .OrderByDescending(e => AppSettings.InstallCount(e.Id))
+                    .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                break;
+        }
+
+        foreach (var e in list)
+        {
             var local = installedList.FirstOrDefault(
                 p => string.Equals(p.Id, e.Id, StringComparison.OrdinalIgnoreCase));
             var installed = local is not null;
@@ -272,6 +336,9 @@ public sealed partial class PluginStorePage : Page
             else
                 statusLine = installed ? T("Plug_Installed") : T("Plug_Install");
 
+            var installs = AppSettings.InstallCount(e.Id);
+            var starred = AppSettings.IsStarred(e.Id);
+
             cards.Add(new StoreCard
             {
                 Entry = e,
@@ -283,6 +350,10 @@ public sealed partial class PluginStorePage : Page
                 KindLabel = T(e.KindKey),
                 CategoryLabel = T(e.CategoryLocKey),
                 AiBadgeVisibility = e.AiDeveloped ? Visibility.Visible : Visibility.Collapsed,
+                StarGlyph = starred ? "\uE735" : "\uE734",
+                StarTip = starred ? T("Plug_StarRemove") : T("Plug_StarAdd"),
+                InstallLine = installs > 0 ? string.Format(T("Plug_Installs"), installs) : "",
+                InstallVisibility = installs > 0 ? Visibility.Visible : Visibility.Collapsed,
                 KindBrush = BrushFor(e.Kind),
                 Icon = Bitmap(iconPath),
                 Preview = Bitmap(previewPath) ?? Bitmap(iconPath),

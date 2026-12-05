@@ -490,6 +490,9 @@ public static class PluginRepository
             var suffix = missing.Count == 0
                 ? ""
                 : " (" + missing.Count + " optional file(s) unavailable offline: " + string.Join(", ", missing.Take(3)) + ")";
+            // Local install counter: upgrades count as installs too, so the
+            // store's "by installs" sort reflects real usage on this machine.
+            AppSettings.IncInstall(entry.Id);
             return (true, manifest.Name + " " + manifest.DisplayVersion + suffix);
         }
         finally
@@ -558,6 +561,7 @@ public static class PluginRepository
             return (false, "invalid plugin id");
         if (!PluginStore.Commit(manifest.Id, staging, out var error))
             return (false, error);
+        AppSettings.IncInstall(manifest.Id);
         return (true, manifest.Name + " " + manifest.DisplayVersion);
     }
 

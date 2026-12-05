@@ -197,6 +197,43 @@ public static class AppSettings
         Save();
     }
 
+    // ---- plugin store: local stars, install counters, sort mode ----
+    // These are per-machine values, not a global registry: the store index is
+    // a static file on raw.githubusercontent, so there is nowhere server-side
+    // to aggregate counts yet. Stars persist so the "by stars" sort has data;
+    // install counts increment on every successful install/upgrade/import.
+
+    private static readonly HashSet<string> _stars = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, int> _installs = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>0 = default (index order), 1 = stars, 2 = install count.</summary>
+    private static int _storeSort;
+
+    public static bool IsStarred(string id) => _stars.Contains(id);
+
+    public static void ToggleStar(string id)
+    {
+        if (!_stars.Remove(id)) _stars.Add(id);
+        Save();
+    }
+
+    public static int InstallCount(string id)
+        => _installs.TryGetValue(id, out var n) ? n : 0;
+
+    public static void IncInstall(string id)
+    {
+        _installs[id] = InstallCount(id) + 1;
+        Save();
+    }
+
+    public static int StoreSort => _storeSort;
+
+    public static void SetStoreSort(int mode)
+    {
+        if (_storeSort == mode) return;
+        _storeSort = Math.Clamp(mode, 0, 2);
+        Save();
+    }
+
     public static void SetWindowRect(string? rect)
     {
         if (WindowRect == rect) return;
@@ -687,6 +724,11 @@ public static class AppSettings
             WindowMaximized = data.WindowMaximized ?? false;
             NavCollapsed = data.NavCollapsed == true;
             ShowAiPlugins = data.ShowAiPlugins == true;
+            if (data.Stars is not null)
+                foreach (var s in data.Stars) _stars.Add(s);
+            if (data.InstallCounts is not null)
+                foreach (var kv in data.InstallCounts) _installs[kv.Key] = kv.Value;
+            if (data.StoreSort is int sort) _storeSort = Math.Clamp(sort, 0, 2);
             if (data.PermCamS.HasValue) PermCam = data.PermCamS.Value;
             if (data.PermMicS.HasValue) PermMic = data.PermMicS.Value;
             if (data.PermAutoRunS.HasValue) PermAutoRun = data.PermAutoRunS.Value;
@@ -1038,6 +1080,9 @@ public static class AppSettings
                 WindowMaximized = WindowMaximized,
                 NavCollapsed = NavCollapsed,
                 ShowAiPlugins = ShowAiPlugins,
+                Stars = _stars.ToList(),
+                InstallCounts = new Dictionary<string, int>(_installs),
+                StoreSort = _storeSort,
                 PermCamS = PermCam,
                 PermMicS = PermMic,
                 PermAutoRunS = PermAutoRun,
@@ -1110,6 +1155,9 @@ public static class AppSettings
         public bool? WindowMaximized { get; set; }
         public bool? NavCollapsed { get; set; }
         public bool? ShowAiPlugins { get; set; }
+        public List<string>? Stars { get; set; }
+        public Dictionary<string, int>? InstallCounts { get; set; }
+        public int? StoreSort { get; set; }
         public bool? PermCamS { get; set; }
         public bool? PermMicS { get; set; }
         public bool? PermAutoRunS { get; set; }

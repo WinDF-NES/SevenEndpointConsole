@@ -14,8 +14,8 @@
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
-                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ButtonBackground"/>
-                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ButtonBorderBrush"/>
+                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ControlFillColorDefaultBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ControlElevationBorderBrush"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
@@ -105,6 +105,9 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal"
                             HorizontalAlignment="Right" VerticalAlignment="Center"
                             Spacing="10">
+                    <ComboBox x:Name="SortBox" MinWidth="132"
+                              SelectionChanged="OnSortChanged"
+                              VerticalAlignment="Center"/>
                     <!-- AI shelf switch: entries flagged "ai" in index.json stay
                          hidden until this is on. Off is the default so the first
                          screen of the store is the human-curated shelf. -->
@@ -172,6 +175,16 @@
                                             <TextBlock Text="{Binding KindLabel}" FontSize="11"
                                                        Foreground="White"/>
                                         </Border>
+                                        <!-- Star toggle: local bookmark, persisted per
+                                             machine; the "by stars" sort reads it. -->
+                                        <Button HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                Margin="0,8,8,0" Padding="5" MinWidth="0" MinHeight="0"
+                                                CornerRadius="14" Click="OnStarClick"
+                                                ToolTipService.ToolTip="{Binding StarTip}">
+                                            <TextBlock Text="{Binding StarGlyph}"
+                                                       FontFamily="Segoe Fluent Icons" FontSize="16"
+                                                       Foreground="{ThemeResource Accent}"/>
+                                        </Button>
                                     </Grid>
                                 </Border>
                                 <StackPanel Grid.Row="1" Padding="14,12,14,14" Spacing="8">
@@ -212,17 +225,27 @@
                                                    Style="{ThemeResource CaptionTextBlockStyle}"
                                                    Foreground="{ThemeResource Muted}"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <!-- Status pill, not a Button: it is a read-only
-                                             state label, so it gets no button chrome and
-                                             no hover — a bordered control here implied a
-                                             click action the card does not have. -->
-                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                CornerRadius="11" Padding="10,4"
-                                                Background="{ThemeResource PanelSolid}"
-                                                BorderBrush="{ThemeResource Border}" BorderThickness="1">
-                                            <TextBlock Text="{Binding StatusLine}" FontSize="12"
-                                                       Foreground="{ThemeResource Muted}"/>
-                                        </Border>
+                                        <StackPanel Orientation="Horizontal" Spacing="8"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <!-- Per-machine install counter (increments on
+                                                 every successful install / upgrade / import). -->
+                                            <TextBlock Text="{Binding InstallLine}"
+                                                       Visibility="{Binding InstallVisibility}"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource Muted}"
+                                                       VerticalAlignment="Center"/>
+                                            <!-- Status pill, not a Button: it is a read-only
+                                                 state label, so it gets no button chrome and
+                                                 no hover — a bordered control here implied a
+                                                 click action the card does not have. -->
+                                            <Border VerticalAlignment="Center"
+                                                    CornerRadius="11" Padding="10,4"
+                                                    Background="{ThemeResource PanelSolid}"
+                                                    BorderBrush="{ThemeResource Border}" BorderThickness="1">
+                                                <TextBlock Text="{Binding StatusLine}" FontSize="12"
+                                                           Foreground="{ThemeResource Muted}"/>
+                                            </Border>
+                                        </StackPanel>
                                     </Grid>
                                 </StackPanel>
                             </Grid>

@@ -31,7 +31,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 59791
+      "size": 49647
     },
     {
       "id": "com.newera.focus-mode",
@@ -60,7 +60,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 50578
+      "size": 44683
     },
     {
       "id": "com.newera.gamble-rules",
@@ -90,7 +90,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 58741
+      "size": 49409
     },
     {
       "id": "com.newera.live-overview",
@@ -119,7 +119,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 58017
+      "size": 46674
     },
     {
       "id": "com.newera.perfpulse",
@@ -152,7 +152,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 49589
+      "size": 48169
     },
     {
       "id": "com.newera.quick-nav",
@@ -181,7 +181,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 42848
+      "size": 44749
     },
     {
       "id": "com.newera.snow",
@@ -212,7 +212,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 42503
+      "size": 43125
     },
     {
       "id": "com.windf.autoclean",
@@ -243,7 +243,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 42496
+      "size": 46033
     },
     {
       "id": "com.windf.bridge-link",
@@ -307,7 +307,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 44285
+      "size": 47559
     },
     {
       "id": "com.windf.kids-mode",
@@ -336,7 +336,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 51252
+      "size": 43521
     },
     {
       "id": "com.windf.launchpad",
@@ -367,7 +367,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 48333
+      "size": 44827
     },
     {
       "id": "com.windf.midnight",
@@ -397,7 +397,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 41308
+      "size": 42505
     },
     {
       "id": "com.windf.phish-rules",
@@ -427,7 +427,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 60809
+      "size": 49938
     },
     {
       "id": "com.windf.sysinfo",
@@ -457,7 +457,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 46749
+      "size": 46792
     }
   ]
 }

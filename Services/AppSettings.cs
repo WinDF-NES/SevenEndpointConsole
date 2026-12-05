@@ -160,6 +160,18 @@ public static class AppSettings
     /// normal window is worse than the default.</summary>
     public static string? WindowRect { get; private set; }
 
+    /// <summary>The window was maximized when it last closed. Restored on
+    /// launch after the normal bounds are applied, so "restore down" still
+    /// lands on the user's last non-maximized size.</summary>
+    public static bool WindowMaximized { get; private set; }
+
+    public static void SetWindowMaximized(bool maximized)
+    {
+        if (WindowMaximized == maximized) return;
+        WindowMaximized = maximized;
+        Save();
+    }
+
     /// <summary>Navigation pane collapsed to icon-only mode. Remembered across
     /// launches: a user who tucked the pane away does not want it springing
     /// open again on every restart.</summary>
@@ -659,6 +671,7 @@ public static class AppSettings
             if (data.SingleInstance == false) SingleInstance = false;
             if (data.Diagnostics == false) Diagnostics = false;
             if (!string.IsNullOrEmpty(data.WindowRect)) WindowRect = data.WindowRect;
+            WindowMaximized = data.WindowMaximized ?? false;
             NavCollapsed = data.NavCollapsed == true;
             if (data.PermCamS.HasValue) PermCam = data.PermCamS.Value;
             if (data.PermMicS.HasValue) PermMic = data.PermMicS.Value;
@@ -1008,6 +1021,7 @@ public static class AppSettings
                 SingleInstance = SingleInstance,
                 Diagnostics = Diagnostics,
                 WindowRect = WindowRect,
+                WindowMaximized = WindowMaximized,
                 NavCollapsed = NavCollapsed,
                 PermCamS = PermCam,
                 PermMicS = PermMic,
@@ -1078,6 +1092,7 @@ public static class AppSettings
         public bool? SingleInstance { get; set; }
         public bool? Diagnostics { get; set; }
         public string? WindowRect { get; set; }
+        public bool? WindowMaximized { get; set; }
         public bool? NavCollapsed { get; set; }
         public bool? PermCamS { get; set; }
         public bool? PermMicS { get; set; }

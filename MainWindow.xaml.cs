@@ -974,16 +974,31 @@ public sealed partial class MainWindow : Window
                 var y = int.Parse(parts[1].Trim());
                 var w = int.Parse(parts[2].Trim());
                 var h = int.Parse(parts[3].Trim());
-                // Big enough, and its title bar still inside the work area with
-                // an 80px margin — the rough width of the caption buttons. That
-                // keeps the window grabbable even if most of it hangs off a
-                // monitor that no longer exists.
+                // Big enough, fully inside the work area, and its title bar
+                // still inside the work area with an 80px margin — the rough
+                // width of the caption buttons. That keeps the window grabbable
+                // even if most of it hangs off a monitor that no longer
+                // exists. The w/h fit check matters because a rect saved on a
+                // bigger monitor (docked laptop, changed resolution) is bigger
+                // than this screen: MoveAndResize would let the DWM clamp it
+                // into some arbitrary shell of the intended size, which reads
+                // as "the app forgot my size".
                 var onScreen = w >= minW && h >= minH &&
+                    w <= work.Width && h <= work.Height &&
                     x + w > work.X + 80 && x < work.X + work.Width - 80 &&
                     y + 40 > work.Y && y < work.Y + work.Height - 80;
                 if (onScreen)
                 {
                     AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(x, y, w, h));
+                    // Last closed maximized: maximize again on top of the
+                    // restored normal bounds, so un-maximizing returns to the
+                    // user's real last size instead of the default. Win32
+                    // SW_MAXIMIZE — OverlappedPresenter.State is get-only, and
+                    // presenter swaps recreate the hwnd (kills tray bindings).
+                    if (AppSettings.WindowMaximized)
+                    {
+                        ShowWindow(hwnd, 3);   // SW_MAXIMIZE
+                    }
                     SaveWindowRectOnClose();
                     return;
                 }
@@ -1014,14 +1029,20 @@ public sealed partial class MainWindow : Window
             {
                 try
                 {
-                    if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter p &&
-                        p.State == Microsoft.UI.Windowing.OverlappedPresenterState.Maximized)
+                    var maximized =
+                        AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter p &&
+                        p.State == Microsoft.UI.Windowing.OverlappedPresenterState.Maximized;
+                    // Remember the maximized state instead of the maximized
+                    // bounds: restoring a maximized-sized normal window reads
+                    // as the app forgetting it was maximized at all. The
+                    // normal bounds stay whatever they were last time.
+                    AppSettings.SetWindowMaximized(maximized);
+                    if (!maximized)
                     {
-                        return;
+                        var pos = AppWindow.Position;
+                        var size = AppWindow.Size;
+                        AppSettings.SetWindowRect($"{pos.X},{pos.Y},{size.Width},{size.Height}");
                     }
-                    var pos = AppWindow.Position;
-                    var size = AppWindow.Size;
-                    AppSettings.SetWindowRect($"{pos.X},{pos.Y},{size.Width},{size.Height}");
                 }
                 catch
                 {

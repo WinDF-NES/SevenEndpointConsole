@@ -21,7 +21,8 @@ public class Plugin : PluginBase
         // choose which notification categories fire.
         services.AddNotificationProvider<ScanProgressNotificationProvider, ScanNotificationSettingsControl>();
 
-        // Desktop component for the live security status card.
-        services.AddComponent<SecurityStatusComponent>();
+        // Desktop component for the live security status card. Second type
+        // parameter = its settings panel (choose which dashboard rows show).
+        services.AddComponent<SecurityStatusComponent, SecurityStatusSettingsControl>();
     }
 }

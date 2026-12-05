@@ -1,6 +1,3 @@
-using System.Net.Http;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Avalonia.Threading;
 using ClassIsland.Core.Abstractions.Services.NotificationProviders;
 using ClassIsland.Core.Attributes;
@@ -24,9 +21,6 @@ namespace SevenEndpoint.ClassIsland.Services;
     "本机控制台扫描进度、威胁拦截与测试提醒（需开启 Bridge，可在设置中选择提醒类别）")]
 public sealed class ScanProgressNotificationProvider : NotificationProviderBase<ScanNotificationSettings>
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(2) };
-    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
-
     private readonly DispatcherTimer _timer;
     private bool _wasActive;
     private bool _wasOffline;
@@ -48,11 +42,10 @@ public sealed class ScanProgressNotificationProvider : NotificationProviderBase<
 
     private async Task PollAsync()
     {
-        BridgeStatus? status;
+        BridgeClient.BridgeStatus? status;
         try
         {
-            var json = await Http.GetStringAsync($"http://127.0.0.1:{BridgePort}/api/status").ConfigureAwait(true);
-            status = JsonSerializer.Deserialize<BridgeStatus>(json, JsonOpts);
+            status = await BridgeClient.GetStatusAsync().ConfigureAwait(true);
         }
         catch
         {
@@ -67,7 +60,17 @@ public sealed class ScanProgressNotificationProvider : NotificationProviderBase<
             return;
         }
 
-        if (status is null) return;
+        if (status is null)
+        {
+            _wasActive = false;
+            _lastStep = -1;
+            if (Settings?.NotifyBridgeOffline == true && !_wasOffline)
+            {
+                _wasOffline = true;
+                Show("SevenEndpoint 未连接", "本机 Bridge 未响应 · 请确认控制台运行且已开启联动", TimeSpan.FromSeconds(4));
+            }
+            return;
+        }
         _wasOffline = false;
 
         // Explicit test notification pushed from the console's plugin page.
@@ -141,15 +144,6 @@ public sealed class ScanProgressNotificationProvider : NotificationProviderBase<
         }
     }
 
-    private static int BridgePort
-    {
-        get
-        {
-            var raw = Environment.GetEnvironmentVariable("SEVENENDPOINT_BRIDGE_PORT");
-            return int.TryParse(raw, out var p) && p is >= 1024 and <= 65535 ? p : 29527;
-        }
-    }
-
     private static string SourceName(string source) => source switch
     {
         "engine" => "本地引擎",
@@ -167,29 +161,4 @@ public sealed class ScanProgressNotificationProvider : NotificationProviderBase<
         "blocked" => "已拦截",
         _ => "完成",
     };
-
-    private sealed class BridgeStatus
-    {
-        [JsonPropertyName("scan")] public ScanStatus? Scan { get; set; }
-        [JsonPropertyName("testNotification")] public TestNotification? TestNotification { get; set; }
-    }
-
-    private sealed class TestNotification
-    {
-        [JsonPropertyName("id")] public long Id { get; set; }
-        [JsonPropertyName("title")] public string Title { get; set; } = "";
-        [JsonPropertyName("body")] public string Body { get; set; } = "";
-    }
-
-    private sealed class ScanStatus
-    {
-        [JsonPropertyName("active")] public bool Active { get; set; }
-        [JsonPropertyName("source")] public string Source { get; set; } = "";
-        [JsonPropertyName("percent")] public int Percent { get; set; }
-        [JsonPropertyName("checked")] public int Checked { get; set; }
-        [JsonPropertyName("total")] public int Total { get; set; }
-        [JsonPropertyName("threats")] public int Threats { get; set; }
-        [JsonPropertyName("phase")] public string Phase { get; set; } = "";
-        [JsonPropertyName("verdict")] public string Verdict { get; set; } = "";
-    }
 }

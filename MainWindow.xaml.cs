@@ -357,6 +357,10 @@ public sealed partial class MainWindow : Window
         _timer.Tick += (s, e) => App.Guard("poll.tick", PollAsync);
         _timer.Start();
 
+        // Central-control policy engine: enforces cloud policies and executes
+        // remote commands even while this shell sits in the tray.
+        App.GuardSync("fleet.policy.start", () => Services.FleetPolicy.Start(DispatcherQueue));
+
         App.Guard("poll.startup", PollAsync);
 
         // Quiet hours start on the clock, not on an action: without a standing
@@ -1846,6 +1850,14 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // Central policy: the cloud can disable individual client features.
+        // A blocked tag never reaches the frame; the shell stays where it is.
+        if (Services.FleetPolicy.IsFeatureDisabled(tag))
+        {
+            ShowFeatureBlocked(tag);
+            return;
+        }
+
         var page = tag switch
         {
             "dash" => typeof(DashboardPage),
@@ -1896,6 +1908,63 @@ public sealed partial class MainWindow : Window
         {
             Effect = Microsoft.UI.Xaml.Media.Animation.SlideNavigationTransitionEffect.FromRight,
         });
+    }
+
+    /// <summary>Cloud-disabled feature: keep the current page and tell the user
+    /// why. Fire-and-forget so navigation itself never blocks on a dialog.</summary>
+    private async void ShowFeatureBlocked(string tag)
+    {
+        try
+        {
+            var name = TagDisplayName(tag);
+            var dialog = new Microsoft.UI.Xaml.Controls.ContentDialog
+            {
+                Title = "功能已被限制",
+                Content = new Microsoft.UI.Xaml.Controls.TextBlock
+                {
+                    Text = "「" + name + "」已被集控策略禁用，如需使用请联系管理员。",
+                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                },
+                CloseButtonText = "知道了",
+                XamlRoot = ContentFrame?.XamlRoot,
+            };
+            await dialog.ShowAsync();
+        }
+        catch { }
+    }
+
+    private static string TagDisplayName(string tag) => tag switch
+    {
+        "dash" => "概览仪表盘", "notis" => "通知中心", "events" => "事件记录",
+        "inter" => "拦截记录", "quar" => "隔离区", "chains" => "攻击链",
+        "logs" => "日志", "scan" => "病毒扫描", "cloud" => "云端扫描",
+        "perm" => "权限管理", "cleanup" => "垃圾清理", "boost" => "性能优化",
+        "store" => "插件商店", "plugins" => "插件管理", "set" => "设置",
+        "about" => "关于", "fleet" => "集控中心", _ => tag,
+    };
+
+    /// <summary>Entry point for a cloud "scan" command. Brings the shell forward
+    /// and navigates to the scan page with the operator's reason.</summary>
+    public void RequestFleetScan(string reason)
+    {
+        try
+        {
+            RevealWithPolicy();
+            NavigateTo("scan");
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                var dialog = new Microsoft.UI.Xaml.Controls.ContentDialog
+                {
+                    Title = "远程扫描指令",
+                    Content = new Microsoft.UI.Xaml.Controls.TextBlock
+                    { Text = reason, TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap },
+                    CloseButtonText = "开始扫描",
+                    XamlRoot = ContentFrame?.XamlRoot,
+                };
+                _ = dialog.ShowAsync();
+            }
+        }
+        catch { }
     }
 
     private void OnFrameNavigated(object sender, NavigationEventArgs e)

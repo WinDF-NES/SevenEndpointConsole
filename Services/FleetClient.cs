@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace SevenEndpoint.Console.Services;
@@ -12,6 +12,7 @@ namespace SevenEndpoint.Console.Services;
 public static class FleetClient
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
+    private static int _diagHits;
 
     private sealed class Reply
     {
@@ -28,6 +29,28 @@ public static class FleetClient
         public JoinRequestRow[]? requests { get; set; }
         public MemberRow[]? members { get; set; }
         public CommandRow[]? commands { get; set; }
+        public PolicyRow? policy { get; set; }
+    }
+    public sealed class PolicyRow
+    {
+        public bool enabled { get; set; }
+        public string[]? disabledFeatures { get; set; }
+        public string[]? blockedApps { get; set; }
+        public bool allowScan { get; set; }
+        public bool allowCommands { get; set; }
+        public bool silentMode { get; set; }
+        public string note { get; set; } = "";
+        public string updatedAt { get; set; } = "";
+    }
+    /// <summary>A structured command delivered from the cloud.</summary>
+    public sealed class CommandRow
+    {
+        public string id { get; set; } = "";
+        public string type { get; set; } = "message";
+        public string text { get; set; } = "";
+        public string createdAt { get; set; } = "";
+        public string from { get; set; } = "";
+        public Dictionary<string, object>? payload { get; set; }
     }
     public sealed class JoinRequestRow
     {
@@ -46,23 +69,36 @@ public static class FleetClient
         public string lastSeen { get; set; } = "";
         public string status { get; set; } = "";
     }
-    public sealed class CommandRow
-    {
-        public string id { get; set; } = "";
-        public string text { get; set; } = "";
-        public string createdAt { get; set; } = "";
-    }
-
     private static async Task<Reply> Send(string method, string path, object? body = null)
     {
-        FleetCloud.EnsureStarted();
-        using var req = new HttpRequestMessage(new HttpMethod(method), FleetCloud.BaseUrl + path);
-        if (body is not null)
-            req.Content = JsonContent.Create(body);
-        using var res = await Http.SendAsync(req);
-        var text = await res.Content.ReadAsStringAsync();
-        try { return JsonSerializer.Deserialize<Reply>(text) ?? new(); }
-        catch (Exception) { return new Reply { ok = false, error = "云端响应无效" }; }
+        // The cloud is now a standalone deployable service. The client never
+        // starts an embedded server — it always talks to the configured URL.
+        var url = FleetCloud.BaseUrl + path;
+        try
+        {
+            using var req = new HttpRequestMessage(new HttpMethod(method), url);
+            if (body is not null)
+            {
+                // Serialize explicitly: JsonContent.Create relies on runtime
+                // reflection over anonymous types, which the single-file /
+                // self-contained publish can trim away — silently emitting an
+                // empty {} body. StringContent from JsonSerializer.Serialize is
+                // deterministic and always carries the real payload.
+                var json = JsonSerializer.Serialize(body);
+                req.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            }
+            using var res = await Http.SendAsync(req);
+            var text = await res.Content.ReadAsStringAsync();
+            if (path.Contains("heartbeat") && _diagHits++ < 3)
+                App.DevLog("fleet.client.hb: url=" + url + " status=" + (int)res.StatusCode + " resp=" + text);
+            try { return JsonSerializer.Deserialize<Reply>(text) ?? new(); }
+            catch (Exception) { return new Reply { ok = false, error = "云端响应无效" }; }
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("fleet.client.fail: " + method + " " + url + " -> " + ex.GetType().Name + ": " + ex.Message);
+            return new Reply { ok = false, error = ex.Message };
+        }
     }
 
     /// <summary>Client side of the join handshake. Returns the request id;
@@ -91,12 +127,27 @@ public static class FleetClient
         return r.ok;
     }
 
-    public static async Task<(bool ok, string[] commands)> PollCommands()
+    public static async Task<(bool ok, CommandRow[] commands)> PollCommands()
     {
         var path = "/api/commands?code=" + Uri.EscapeDataString(AppSettings.FleetTeamCode)
                    + "&token=" + Uri.EscapeDataString(AppSettings.FleetToken);
         var r = await Send("GET", path);
-        return (r.ok, r.commands?.Select(c => c.text).ToArray() ?? Array.Empty<string>());
+        return (r.ok, r.commands ?? Array.Empty<CommandRow>());
+    }
+
+    /// <summary>Report the outcome of an executed command back to the cloud so
+    /// the operator sees a delivery receipt in the history table.</summary>
+    public static async Task<bool> ReportCommandResult(string id, string result, string status = "done")
+        => (await Send("POST", "/api/commands/result",
+            new { code = AppSettings.FleetTeamCode, token = AppSettings.FleetToken,
+                  id, result, status })).ok;
+
+    /// <summary>Pull the current fleet policy for this team. The server returns
+    /// the full policy object (feature toggles, app blacklist, global switches).</summary>
+    public static async Task<(bool ok, PolicyRow? policy)> GetPolicy()
+    {
+        var r = await Send("GET", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/policy");
+        return (r.ok, r.policy);
     }
 
     public static async Task Leave()
@@ -129,7 +180,6 @@ public static class FleetClient
 
     public static async Task<TeamRow[]> Teams()
     {
-        FleetCloud.EnsureStarted();
         try
         {
             var text = await Http.GetStringAsync(FleetCloud.BaseUrl + "/api/teams");

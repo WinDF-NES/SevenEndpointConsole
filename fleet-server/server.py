@@ -1,0 +1,534 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+SevenEndpoint 集控云端服务端 (Fleet Cloud)
+=============================================
+零依赖，仅用 Python 标准库。单文件即可运行。
+
+启动:
+    python server.py                 # 监听 0.0.0.0:29531
+    python server.py --port 8080     # 自定义端口
+    python server.py --host 127.0.0.1
+
+功能:
+  * 团队 / 集控码管理
+  * 客户端加入握手 (申请 -> 验证码 -> 批准)
+  * 成员心跳、在线状态
+  * 策略下发 (禁用功能 / 禁用软件 / 全局开关)
+  * 结构化远程命令 (消息 / 锁屏 / 扫描 / 打开网址 / 重启 / 关机 / 执行命令 / 刷新策略)
+  * 命令回执与审计日志
+  * 托管网页管理端 (web/ 目录)
+  * CORS，便于把网页单独部署到其它静态服务器
+
+数据持久化到同目录 fleet_data.json。
+"""
+
+import argparse
+import json
+import os
+import secrets
+import string
+import sys
+import threading
+import time
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs, unquote
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WEB_DIR = os.path.join(BASE_DIR, "web")
+DATA_FILE = os.path.join(BASE_DIR, "fleet_data.json")
+LOCK = threading.RLock()
+
+# ---------------------------------------------------------------------------
+# 持久化
+# ---------------------------------------------------------------------------
+DEFAULT_DATA = {
+    "teams": [],       # [{code,name,createdAt,requests:[],members:[]}]
+    "commands": [],    # [{...}]
+    "policies": {},    # code -> policy dict
+    "logs": [],        # [{...}]
+    "settings": {"serverName": "SevenEndpoint 集控云端", "maxLogs": 2000},
+}
+
+
+def now():
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def hm():
+    return datetime.now().strftime("%H:%M:%S")
+
+
+def load_data():
+    if not os.path.exists(DATA_FILE):
+        json.dump(DEFAULT_DATA, open(DATA_FILE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        return json.loads(json.dumps(DEFAULT_DATA))
+    try:
+        d = json.load(open(DATA_FILE, "r", encoding="utf-8"))
+    except Exception:
+        d = json.loads(json.dumps(DEFAULT_DATA))
+    for k, v in DEFAULT_DATA.items():
+        d.setdefault(k, v)
+    d["settings"] = {**DEFAULT_DATA["settings"], **(d.get("settings") or {})}
+    return d
+
+
+DATA = load_data()
+
+
+def save():
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(DATA, f, ensure_ascii=False, indent=2)
+
+
+def log(level, action, detail="", team="", device=""):
+    with LOCK:
+        DATA["logs"].insert(0, {
+            "time": now(), "level": level, "action": action,
+            "detail": detail, "team": team, "device": device,
+        })
+        max_logs = int(DATA["settings"].get("maxLogs", 2000))
+        if len(DATA["logs"]) > max_logs:
+            del DATA["logs"][max_logs:]
+        save()
+
+
+def new_code():
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "".join(secrets.choice(alphabet) for _ in range(6))
+
+
+def new_digits(n=6):
+    return "".join(str(secrets.randbelow(10)) for _ in range(n))
+
+
+def new_id():
+    return secrets.token_hex(16)
+
+
+def default_policy():
+    return {
+        "enabled": True,
+        "disabledFeatures": [],   # 导航/功能 tag 列表
+        "blockedApps": [],        # 进程名列表 (不含 .exe)
+        "allowScan": True,
+        "allowCommands": True,
+        "silentMode": False,
+        "note": "",
+        "updatedAt": "",
+    }
+
+
+# ---------------------------------------------------------------------------
+# HTTP 处理
+# ---------------------------------------------------------------------------
+class Handler(BaseHTTPRequestHandler):
+    server_version = "SevenEndpointFleet/1.0"
+
+    def log_message(self, fmt, *args):
+        # 精简控制台输出
+        sys.stderr.write("  %s - %s\n" % (self.address_string(), fmt % args))
+
+    # ---- helpers ----
+    def _send(self, status, body: bytes, content_type="application/json; charset=utf-8", extra=None):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type,Authorization")
+        if extra:
+            for k, v in extra.items():
+                self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def ok(self, obj, status=200):
+        self._send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+
+    def err(self, msg, status=400):
+        self.ok({"ok": False, "error": msg}, status)
+
+    def read_body(self):
+        # HttpClient/JsonContent may send chunked transfer encoding (no
+        # Content-Length). BaseHTTPRequestHandler does not decode it for us,
+        # so handle it explicitly — otherwise the body silently reads as {}.
+        te = (self.headers.get("Transfer-Encoding") or "").lower()
+        if "chunked" in te:
+            buf = bytearray()
+            while True:
+                line = self.rfile.readline().strip()
+                if not line:
+                    continue
+                try:
+                    size = int(line.split(b";")[0], 16)
+                except ValueError:
+                    break
+                if size == 0:
+                    self.rfile.readline()  # trailing CRLF / trailers
+                    break
+                buf.extend(self.rfile.read(size))
+                self.rfile.read(2)  # CRLF after chunk
+            raw = bytes(buf)
+        else:
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                length = 0
+            if length <= 0:
+                return {}
+            raw = self.rfile.read(length)
+        if not raw:
+            return {}
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except Exception:
+            return {}
+
+    def do_OPTIONS(self):
+        self._send(204, b"")
+
+    def do_GET(self):
+        self._dispatch("GET")
+
+    def do_POST(self):
+        self._dispatch("POST")
+
+    def do_PUT(self):
+        self._dispatch("PUT")
+
+    def do_DELETE(self):
+        self._dispatch("DELETE")
+
+    def do_HEAD(self):
+        self._dispatch("GET")
+
+    # ---- dispatch ----
+    def _dispatch(self, method):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        query = parse_qs(parsed.query)
+        body = self.read_body() if method in ("POST", "PUT", "DELETE") else {}
+
+        try:
+            # 静态网页
+            if method == "GET" and (path in ("/", "/index.html")):
+                return self.serve_file(os.path.join(WEB_DIR, "index.html"), "text/html; charset=utf-8")
+            if method == "GET" and path.startswith("/web/"):
+                rel = path[len("/web/"):]
+                safe = os.path.normpath(rel).replace("..", "")
+                return self.serve_file(os.path.join(WEB_DIR, safe), guess_type(safe))
+
+            # API
+            if path == "/api/health":
+                return self.ok({"ok": True, "mode": "cloud", "server": DATA["settings"].get("serverName"),
+                                "teams": len(DATA["teams"]), "time": now(), "version": "1.0.0"})
+
+            if path == "/api/teams" and method == "GET":
+                with LOCK:
+                    return self.ok([{
+                        "code": t["code"], "name": t["name"], "createdAt": t["createdAt"],
+                        "members": len(t["members"]),
+                        "pending": len([r for r in t["requests"] if r["status"] == "pending"]),
+                        "online": len([m for m in t["members"] if m.get("statusText") == "在线"]),
+                    } for t in DATA["teams"]])
+
+            if path == "/api/teams" and method == "POST":
+                name = str(body.get("name", "")).strip()
+                if not name:
+                    return self.err("团队名称不能为空")
+                with LOCK:
+                    code = new_code()
+                    while any(t["code"] == code for t in DATA["teams"]):
+                        code = new_code()
+                    team = {"code": code, "name": name, "createdAt": now(), "requests": [], "members": []}
+                    DATA["teams"].append(team)
+                    DATA["policies"][code] = default_policy()
+                    save()
+                log("info", "创建团队", "%s (%s)" % (name, code), team=code)
+                return self.ok({"ok": True, "code": code, "name": name})
+
+            if path == "/api/settings" and method == "GET":
+                return self.ok({"ok": True, **DATA["settings"]})
+            if path == "/api/settings" and method == "PUT":
+                with LOCK:
+                    for k in ("serverName", "maxLogs"):
+                        if k in body:
+                            DATA["settings"][k] = body[k]
+                    save()
+                return self.ok({"ok": True})
+
+            if path == "/api/activity" and method == "GET":
+                limit = int(query.get("limit", ["200"])[0])
+                return self.ok({"ok": True, "logs": DATA["logs"][:limit]})
+
+            if path == "/api/clearlogs" and method == "POST":
+                with LOCK:
+                    DATA["logs"] = []
+                    save()
+                return self.ok({"ok": True})
+
+            # ---- /api/teams/{code}/... ----
+            if path.startswith("/api/teams/"):
+                rest = path[len("/api/teams/"):]
+                slash = rest.find("/")
+                code = (rest if slash < 0 else rest[:slash]).upper()
+                action = "" if slash < 0 else rest[slash + 1:]
+                return self.team_route(method, code, action, body, query)
+
+            # ---- 客户端拉取命令 ----
+            if path == "/api/commands" and method == "GET":
+                code = (query.get("code", [""])[0] or "").upper()
+                token = query.get("token", [""])[0] or ""
+                with LOCK:
+                    team = next((t for t in DATA["teams"] if t["code"] == code), None)
+                    member = next((m for m in team["members"] if m.get("token") == token and token), None) if team else None
+                    if not member:
+                        return self.ok({"ok": False, "commands": []})
+                    dev = member["deviceId"]
+                    pending = [c for c in DATA["commands"]
+                               if c["teamCode"] == code and c.get("status") == "pending"
+                               and (c.get("deviceId", "") in ("", "all", dev))
+                               and dev not in c.get("deliveredTo", [])]
+                    for c in pending:
+                        c.setdefault("deliveredTo", []).append(dev)
+                        c["status"] = "delivered"
+                    result = [{k: c.get(k) for k in
+                               ("id", "type", "text", "payload", "createdAt", "from")} for c in pending]
+                    if pending:
+                        save()
+                    return self.ok({"ok": True, "commands": result})
+
+            # ---- 客户端上报命令结果 ----
+            if path == "/api/commands/result" and method == "POST":
+                code = str(body.get("code", "")).upper()
+                token = str(body.get("token", ""))
+                cid = str(body.get("id", ""))
+                result = str(body.get("result", ""))[:500]
+                status = str(body.get("status", "done"))
+                with LOCK:
+                    team = next((t for t in DATA["teams"] if t["code"] == code), None)
+                    member = next((m for m in team["members"] if m.get("token") == token and token), None) if team else None
+                    cmd = next((c for c in DATA["commands"] if c["id"] == cid), None)
+                    if not team or not member or not cmd:
+                        return self.ok({"ok": False})
+                    cmd["result"] = result
+                    cmd["status"] = status
+                    cmd["doneAt"] = hm()
+                    save()
+                log("info", "命令回执", "%s -> %s" % (cmd.get("text", ""), result[:40]),
+                    team=code, device=member.get("deviceName", ""))
+                return self.ok({"ok": True})
+
+            return self.err("未知接口: " + path, 404)
+        except Exception as e:
+            return self.err("服务端错误: %s" % e, 500)
+
+    # ---- 团队路由 ----
+    def team_route(self, method, code, action, body, query):
+        with LOCK:
+            team = next((t for t in DATA["teams"] if t["code"] == code), None)
+            if not team:
+                return self.err("团队不存在或集控码无效", 404)
+
+            # 详情
+            if method == "GET" and action == "":
+                policy = DATA["policies"].get(code, default_policy())
+                cmds = [c for c in DATA["commands"] if c["teamCode"] == code][:200]
+                return self.ok({
+                    "ok": True, "code": team["code"], "name": team["name"], "createdAt": team["createdAt"],
+                    "requests": [{"id": r["id"], "deviceId": r["deviceId"], "deviceName": r["deviceName"],
+                                  "verificationCode": r["verificationCode"], "createdAt": r["createdAt"],
+                                  "status": r["status"]} for r in team["requests"]],
+                    "members": [{"deviceId": m["deviceId"], "deviceName": m["deviceName"],
+                                 "joinedAt": m["joinedAt"], "lastSeen": m["lastSeen"],
+                                 "status": m.get("statusText", "在线"), "ip": m.get("ip", "")}
+                                for m in team["members"]],
+                    "commands": cmds,
+                    "policy": policy,
+                })
+
+            # 删除团队
+            if method == "DELETE" and action == "":
+                DATA["teams"].remove(team)
+                DATA["policies"].pop(code, None)
+                DATA["commands"] = [c for c in DATA["commands"] if c["teamCode"] != code]
+                save()
+                log("warn", "删除团队", "%s (%s)" % (team["name"], code), team=code)
+                return self.ok({"ok": True})
+
+            # 申请加入
+            if method == "POST" and action == "join":
+                device_id = str(body.get("deviceId", "")).strip()
+                device_name = str(body.get("deviceName", "")).strip()
+                if not device_id or not device_name:
+                    return self.err("设备信息不完整")
+                if any(m["deviceId"] == device_id for m in team["members"]):
+                    return self.ok({"ok": True, "alreadyJoined": True})
+                team["requests"] = [r for r in team["requests"]
+                                    if not (r["deviceId"] == device_id and r["status"] == "pending")]
+                req = {"id": new_id(), "deviceId": device_id, "deviceName": device_name,
+                       "verificationCode": new_digits(6), "createdAt": hm(), "status": "pending",
+                       "ip": self.client_address[0]}
+                team["requests"].append(req)
+                save()
+                log("info", "加入申请", "%s" % device_name, team=code, device=device_name)
+                return self.ok({"ok": True, "requestId": req["id"], "team": team["name"]})
+
+            # 验证加入
+            if method == "POST" and action == "verify":
+                rid = str(body.get("requestId", ""))
+                vin = str(body.get("code", "")).strip()
+                req = next((r for r in team["requests"] if r["id"] == rid), None)
+                if not req:
+                    return self.err("加入请求不存在，请重新发送")
+                if req["status"] != "pending":
+                    return self.err("该请求已处理")
+                if req["verificationCode"] != vin:
+                    return self.err("验证码不正确")
+                token = new_id()
+                req["status"] = "approved"
+                team["members"].append({
+                    "deviceId": req["deviceId"], "deviceName": req["deviceName"],
+                    "token": token, "joinedAt": now(), "lastSeen": hm(),
+                    "statusText": "在线", "ip": req.get("ip", ""),
+                })
+                save()
+                log("info", "成员加入", req["deviceName"], team=code, device=req["deviceName"])
+                return self.ok({"ok": True, "token": token, "deviceId": req["deviceId"], "team": team["name"]})
+
+            # 拒绝 / 移除 / 离开
+            if method == "POST" and action == "reject":
+                rid = str(body.get("requestId", ""))
+                req = next((r for r in team["requests"] if r["id"] == rid), None)
+                if req:
+                    req["status"] = "rejected"
+                    save()
+                    log("warn", "拒绝加入", req["deviceName"], team=code)
+                return self.ok({"ok": True})
+            if method == "POST" and action == "remove":
+                did = str(body.get("deviceId", ""))
+                m = next((m for m in team["members"] if m["deviceId"] == did), None)
+                team["members"] = [m for m in team["members"] if m["deviceId"] != did]
+                save()
+                if m:
+                    log("warn", "移除成员", m["deviceName"], team=code, device=m["deviceName"])
+                return self.ok({"ok": True})
+            if method == "POST" and action == "leave":
+                token = str(body.get("token", ""))
+                m = next((m for m in team["members"] if m.get("token") == token and token), None)
+                team["members"] = [m for m in team["members"] if not (m.get("token") == token and token)]
+                save()
+                if m:
+                    log("info", "成员离开", m["deviceName"], team=code, device=m["deviceName"])
+                return self.ok({"ok": True})
+
+            # 心跳
+            if method == "POST" and action == "heartbeat":
+                token = str(body.get("token", ""))
+                status = str(body.get("status", "")) or "在线"
+                m = next((m for m in team["members"] if m.get("token") == token and token), None)
+                if not m:
+                    return self.ok({"ok": False, "error": "成员凭证已失效"})
+                m["lastSeen"] = hm()
+                m["statusText"] = status
+                # 上报被禁用的功能/软件状态（若有）
+                if "disabledApplied" in body:
+                    m["disabledApplied"] = body["disabledApplied"]
+                save()
+                return self.ok({"ok": True})
+
+            # ---- 策略 ----
+            if method == "GET" and action == "policy":
+                return self.ok({"ok": True, "policy": DATA["policies"].get(code, default_policy())})
+            if method == "PUT" and action == "policy" or (method == "POST" and action == "policy"):
+                pol = default_policy()
+                pol.update(DATA["policies"].get(code, {}))
+                for k in ("enabled", "disabledFeatures", "blockedApps", "allowScan",
+                          "allowCommands", "silentMode", "note"):
+                    if k in body:
+                        pol[k] = body[k]
+                pol["updatedAt"] = now()
+                DATA["policies"][code] = pol
+                save()
+                log("info", "更新策略",
+                    "禁用功能=%d 禁用软件=%d" % (len(pol.get("disabledFeatures", [])), len(pol.get("blockedApps", []))),
+                    team=code)
+                return self.ok({"ok": True, "policy": pol})
+
+            # ---- 下发命令 ----
+            if method == "POST" and action == "commands":
+                ctype = str(body.get("type", "message"))
+                text = str(body.get("text", "")).strip()
+                target = str(body.get("deviceId", "") or "all")
+                payload = body.get("payload", {}) or {}
+                if not text and ctype in ("message", "exec", "openurl"):
+                    return self.err("命令内容不能为空")
+                cmd = {
+                    "id": new_id(), "teamCode": code, "type": ctype, "text": text,
+                    "deviceId": target, "payload": payload, "createdAt": hm(),
+                    "from": "web-console", "status": "pending", "deliveredTo": [],
+                    "result": "", "doneAt": "",
+                }
+                DATA["commands"].insert(0, cmd)
+                if len(DATA["commands"]) > 2000:
+                    del DATA["commands"][2000:]
+                save()
+                log("info", "下发命令", "%s [%s] -> %s" % (text or ctype, ctype, target), team=code)
+                return self.ok({"ok": True, "id": cmd["id"]})
+
+            # 删除命令记录
+            if method == "DELETE" and action.startswith("commands/"):
+                cid = action[len("commands/"):]
+                DATA["commands"] = [c for c in DATA["commands"] if not (c["teamCode"] == code and c["id"] == cid)]
+                save()
+                return self.ok({"ok": True})
+
+            return self.err("未知操作", 404)
+
+    def serve_file(self, path, ctype):
+        if not os.path.isfile(path):
+            return self.err("文件不存在: " + os.path.basename(path), 404)
+        try:
+            data = open(path, "rb").read()
+            self._send(200, data, ctype)
+        except Exception as e:
+            self.err(str(e), 500)
+
+
+def guess_type(name):
+    ext = os.path.splitext(name)[1].lower()
+    return {
+        ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+        ".js": "application/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
+        ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
+    }.get(ext, "application/octet-stream")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="SevenEndpoint 集控云端服务端")
+    ap.add_argument("--host", default="0.0.0.0", help="监听地址 (默认 0.0.0.0)")
+    ap.add_argument("--port", type=int, default=29531, help="端口 (默认 29531)")
+    args = ap.parse_args()
+
+    srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    print("=" * 56)
+    print("  SevenEndpoint 集控云端服务端 v1.0")
+    print("=" * 56)
+    print("  管理端:   http://127.0.0.1:%d/" % args.port)
+    print("  健康检查: http://127.0.0.1:%d/api/health" % args.port)
+    print("  数据文件: %s" % DATA_FILE)
+    print("  按 Ctrl+C 停止")
+    print("=" * 56)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\n服务端已停止")
+        srv.shutdown()
+
+
+if __name__ == "__main__":
+    main()

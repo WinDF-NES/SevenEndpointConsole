@@ -1,0 +1,370 @@
+/* SevenEndpoint 集控管理平台 — 前端逻辑 */
+(function () {
+  "use strict";
+
+  var API = localStorage.getItem("se_api") || "";
+  var TEAM = "";                       // 当前团队 code
+  var TEAMS = [];                      // 团队列表
+  var DETAIL = null;                   // 当前团队详情
+  var FEATURES = [
+    { tag: "dash", name: "概览仪表盘" }, { tag: "notis", name: "通知中心" },
+    { tag: "events", name: "事件记录" }, { tag: "inter", name: "拦截记录" },
+    { tag: "quar", name: "隔离区" }, { tag: "chains", name: "攻击链" },
+    { tag: "logs", name: "日志" }, { tag: "fleet", name: "集控中心" },
+    { tag: "scan", name: "病毒扫描" }, { tag: "cloud", name: "云端扫描" },
+    { tag: "perm", name: "权限管理" }, { tag: "cleanup", name: "垃圾清理" },
+    { tag: "boost", name: "性能优化" }, { tag: "store", name: "插件商店" },
+    { tag: "plugins", name: "插件管理" }, { tag: "set", name: "设置" },
+    { tag: "about", name: "关于" }
+  ];
+  var TYPE_NAME = { message: "消息通知", scan: "立即扫描", lock: "锁定屏幕", openurl: "打开网址",
+    refreshpolicy: "刷新策略", restart: "重启客户端", shutdown: "关闭计算机", exec: "执行命令" };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function apiBase() { return API || location.origin; }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(t._t); t._t = setTimeout(function () { t.hidden = true; }, 2200); }
+
+  async function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    try {
+      var r = await fetch(apiBase() + path, opts);
+      return await r.json();
+    } catch (e) {
+      setConn(false);
+      return { ok: false, error: "无法连接云端：" + e.message };
+    }
+  }
+  function post(path, body) { return api(path, { method: "POST", body: JSON.stringify(body || {}) }); }
+
+  function setConn(on) {
+    $("connDot").className = "dot " + (on ? "on" : "off");
+    $("connText").textContent = on ? "云端已连接" : "连接失败";
+  }
+
+  // ---------- 导航 ----------
+  function go(page) {
+    document.querySelectorAll(".nav-item").forEach(function (n) {
+      n.classList.toggle("active", n.dataset.page === page);
+    });
+    document.querySelectorAll(".page").forEach(function (p) {
+      p.hidden = p.dataset.page !== page;
+    });
+    var names = { dashboard: "概览", teams: "团队管理", devices: "设备管理", requests: "加入审批",
+      features: "功能限制", apps: "软件管控", policy: "全局策略", command: "远程命令",
+      history: "命令历史", logs: "日志审计", settings: "系统设置" };
+    $("crumbPage").textContent = names[page] || page;
+    $("content").scrollTop = 0;
+    loadPage(page);
+  }
+  document.addEventListener("click", function (e) {
+    var nav = e.target.closest(".nav-item"); if (nav) { go(nav.dataset.page); return; }
+    var g = e.target.closest("[data-goto]"); if (g) { go(g.dataset.goto); }
+  });
+
+  // ---------- 数据加载 ----------
+  async function refreshAll() {
+    var h = await api("/api/health");
+    setConn(!!h.ok);
+    await loadTeams();
+    if (TEAM) await loadDetail(TEAM);
+    loadPage(currentPage());
+  }
+  function currentPage() {
+    var a = document.querySelector(".nav-item.active"); return a ? a.dataset.page : "dashboard";
+  }
+  async function loadTeams() {
+    var d = await api("/api/teams");
+    TEAMS = Array.isArray(d) ? d : [];
+    var sel = $("teamSelect");
+    var old = TEAM;
+    sel.innerHTML = '<option value="">未选择团队</option>' + TEAMS.map(function (t) {
+      return '<option value="' + esc(t.code) + '">' + esc(t.name) + " · " + esc(t.code) + "</option>";
+    }).join("");
+    if (old && TEAMS.some(function (t) { return t.code === old; })) TEAM = old;
+    else TEAM = TEAMS.length ? TEAMS[0].code : "";
+    sel.value = TEAM;
+    // 待审徽标
+    var pending = TEAMS.reduce(function (s, t) { return s + (t.pending || 0); }, 0);
+    $("navReqBadge").hidden = pending === 0; $("navReqBadge").textContent = pending;
+    // 概览统计
+    $("stTeams").textContent = TEAMS.length;
+    $("stDevices").textContent = TEAMS.reduce(function (s, t) { return s + (t.members || 0); }, 0);
+    $("stOnline").textContent = TEAMS.reduce(function (s, t) { return s + (t.online || 0); }, 0);
+    $("stPending").textContent = pending;
+    renderTeamTable();
+    fillTargetSelect();
+  }
+  async function loadDetail(code) {
+    var d = await api("/api/teams/" + encodeURIComponent(code));
+    DETAIL = d.ok ? d : null;
+    return DETAIL;
+  }
+
+  function loadPage(page) {
+    if (page === "teams") renderTeamTable();
+    else if (page === "devices") renderDevices();
+    else if (page === "requests") renderRequests();
+    else if (page === "features") renderFeatures();
+    else if (page === "apps") renderApps();
+    else if (page === "policy") renderPolicy();
+    else if (page === "command") { renderTargets(); renderCmdRecent(); }
+    else if (page === "history") renderHistory();
+    else if (page === "logs") renderLogs();
+    else if (page === "dashboard") renderDashActivity();
+    else if (page === "settings") { $("apiBase").value = API; syncServerName(); }
+  }
+
+  // ---------- 渲染 ----------
+  function renderTeamTable() {
+    var tb = $("teamTable").querySelector("tbody");
+    $("teamCount").textContent = TEAMS.length + " 个团队";
+    if (!TEAMS.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">还没有团队，先创建一个</td></tr>'; return; }
+    tb.innerHTML = TEAMS.map(function (t) {
+      return "<tr><td><b>" + esc(t.name) + "</b></td><td class='code'>" + esc(t.code) + "</td>" +
+        "<td>" + t.members + "</td><td>" + t.online + "</td><td>" + t.pending + "</td>" +
+        "<td>" + esc(t.createdAt) + "</td><td>" +
+        "<button class='btn small' data-act='select' data-code='" + esc(t.code) + "'>管理</button> " +
+        "<button class='btn small danger' data-act='delteam' data-code='" + esc(t.code) + "'>删除</button></td></tr>";
+    }).join("");
+  }
+  $("teamTable").addEventListener("click", async function (e) {
+    var b = e.target.closest("button[data-act]"); if (!b) return;
+    if (b.dataset.act === "select") { TEAM = b.dataset.code; $("teamSelect").value = TEAM;
+      await loadDetail(TEAM); toast("已切换到团队 " + TEAM); go("devices"); }
+    else if (b.dataset.act === "delteam") {
+      if (!confirm("确认删除团队 " + b.dataset.code + "？该团队的设备与命令记录将一并清除。")) return;
+      var d = await api("/api/teams/" + b.dataset.code, { method: "DELETE" });
+      if (d.ok) { if (TEAM === b.dataset.code) TEAM = ""; toast("已删除"); await refreshAll(); }
+      else toast(d.error || "删除失败");
+    }
+  });
+
+  function renderDevices() {
+    var tb = $("devTable").querySelector("tbody");
+    if (!TEAM || !DETAIL) { $("devCount").textContent = "0 台设备";
+      tb.innerHTML = '<tr><td colspan="6" class="empty">请选择团队</td></tr>'; return; }
+    var ms = DETAIL.members || [];
+    $("devCount").textContent = ms.length + " 台设备";
+    if (!ms.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">还没有设备加入</td></tr>'; return; }
+    tb.innerHTML = ms.map(function (m) {
+      var on = m.status === "在线";
+      return "<tr><td><b>" + esc(m.deviceName) + "</b></td>" +
+        "<td><span class='status-pill " + (on ? "on" : "") + "'><i class='d'></i>" + esc(m.status) + "</span></td>" +
+        "<td>" + esc(m.ip || "—") + "</td><td>" + esc(m.joinedAt) + "</td><td>" + esc(m.lastSeen) + "</td>" +
+        "<td><button class='btn small danger' data-dev='" + esc(m.deviceId) + "'>移除</button></td></tr>";
+    }).join("");
+  }
+  $("devTable").addEventListener("click", async function (e) {
+    var b = e.target.closest("button[data-dev]"); if (!b) return;
+    if (!confirm("确认移除该设备？移除后需重新申请加入。")) return;
+    var d = await post("/api/teams/" + TEAM + "/remove", { deviceId: b.dataset.dev });
+    if (d.ok) { toast("已移除"); await loadDetail(TEAM); renderDevices(); }
+  });
+
+  function renderRequests() {
+    var tb = $("reqTable").querySelector("tbody");
+    var reqs = DETAIL && (DETAIL.requests || []).filter(function (r) { return r.status === "pending"; }) || [];
+    $("reqCount").textContent = reqs.length + " 条";
+    if (!TEAM) { tb.innerHTML = '<tr><td colspan="5" class="empty">请选择团队</td></tr>'; return; }
+    if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无待处理申请</td></tr>'; return; }
+    tb.innerHTML = reqs.map(function (r) {
+      return "<tr><td><b>" + esc(r.deviceName) + "</b></td><td class='verify-code'>" + esc(r.verificationCode) + "</td>" +
+        "<td>" + esc(r.ip || "—") + "</td><td>" + esc(r.createdAt) + "</td>" +
+        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>拒绝</button></td></tr>";
+    }).join("");
+  }
+  $("reqTable").addEventListener("click", async function (e) {
+    var b = e.target.closest("button[data-rej]"); if (!b) return;
+    await post("/api/teams/" + TEAM + "/reject", { requestId: b.dataset.rej });
+    toast("已拒绝"); await loadDetail(TEAM); renderRequests();
+  });
+
+  function renderFeatures() {
+    var grid = $("featureGrid");
+    var pol = DETAIL && DETAIL.policy ? DETAIL.policy : { disabledFeatures: [] };
+    var dis = pol.disabledFeatures || [];
+    $("policyLockBar").hidden = !!TEAM;
+    grid.innerHTML = FEATURES.map(function (f) {
+      var off = dis.indexOf(f.tag) >= 0;
+      return "<div class='feature-item " + (off ? "disabled" : "") + "'>" +
+        "<div><div class='f-name'>" + esc(f.name) + "</div><div class='f-tag'>" + esc(f.tag) + "</div></div>" +
+        "<input type='checkbox' class='switch' data-feat='" + f.tag + "' " + (off ? "" : "checked") + "></div>";
+    }).join("");
+  }
+  $("featureGrid").addEventListener("change", saveFeatures);
+  async function saveFeatures() {
+    if (!TEAM) return;
+    var dis = [];
+    $("featureGrid").querySelectorAll("input[data-feat]").forEach(function (i) { if (!i.checked) dis.push(i.dataset.feat); });
+    var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({ disabledFeatures: dis }) });
+    if (d.ok) { DETAIL.policy = d.policy; toast("功能限制已下发 (" + dis.length + " 项禁用)"); renderFeatures(); }
+    else toast(d.error || "保存失败");
+  }
+
+  function renderApps() {
+    var box = $("appList");
+    var pol = DETAIL && DETAIL.policy ? DETAIL.policy : { blockedApps: [] };
+    var apps = pol.blockedApps || [];
+    $("appCount").textContent = apps.length + " 项";
+    if (!apps.length) { box.innerHTML = '<span class="empty" style="padding:4px">暂无禁用软件</span>'; return; }
+    box.innerHTML = apps.map(function (a) {
+      return "<span class='chip'>" + esc(a) + "<span class='x' data-app='" + esc(a) + "'>×</span></span>";
+    }).join("");
+  }
+  $("appList").addEventListener("click", async function (e) {
+    var x = e.target.closest(".x"); if (!x || !TEAM) return;
+    var pol = DETAIL.policy; var apps = (pol.blockedApps || []).filter(function (a) { return a !== x.dataset.app; });
+    var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({ blockedApps: apps }) });
+    if (d.ok) { DETAIL.policy = d.policy; renderApps(); toast("已移除"); }
+  });
+
+  function renderPolicy() {
+    var pol = DETAIL && DETAIL.policy ? DETAIL.policy : defaultPolicy();
+    $("polEnabled").checked = pol.enabled !== false;
+    $("polScan").checked = pol.allowScan !== false;
+    $("polCommands").checked = pol.allowCommands !== false;
+    $("polSilent").checked = !!pol.silentMode;
+    $("polNote").value = pol.note || "";
+  }
+  function defaultPolicy() { return { enabled: true, allowScan: true, allowCommands: true, silentMode: false }; }
+
+  function fillTargetSelect() {
+    // 在命令页填充设备目标
+    renderTargets();
+  }
+  function renderTargets() {
+    var sel = $("cmdTarget");
+    var ms = DETAIL && DETAIL.members || [];
+    sel.innerHTML = '<option value="all">全部设备</option>' + ms.map(function (m) {
+      return '<option value="' + esc(m.deviceId) + '">' + esc(m.deviceName) + "</option>";
+    }).join("");
+  }
+
+  function renderCmdRecent() {
+    var box = $("cmdRecent");
+    var cmds = DETAIL && DETAIL.commands || [];
+    if (!cmds.length) { box.innerHTML = '<div class="empty">暂无命令</div>'; return; }
+    box.innerHTML = cmds.slice(0, 8).map(function (c) {
+      return "<div class='activity-item'><div class='a-time'>" + esc(c.createdAt) + "</div>" +
+        "<div class='a-body'><div class='a-action'>" + esc(TYPE_NAME[c.type] || c.type) +
+        "<span class='badge-inline'>" + esc(c.status) + "</span></div>" +
+        "<div class='a-detail'>" + esc(c.text || "") + "</div></div></div>";
+    }).join("");
+  }
+
+  function renderHistory() {
+    var tb = $("histTable").querySelector("tbody");
+    var cmds = DETAIL && DETAIL.commands || [];
+    $("histCount").textContent = cmds.length + " 条";
+    if (!cmds.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">暂无命令记录</td></tr>'; return; }
+    tb.innerHTML = cmds.map(function (c) {
+      var st = c.status === "pending" ? "pending" : (c.status === "done" ? "on" : "");
+      return "<tr><td>" + esc(c.createdAt) + "</td><td>" + esc(TYPE_NAME[c.type] || c.type) + "</td>" +
+        "<td>" + esc(c.text || "—") + "</td><td>" + esc(c.deviceId === "all" ? "全部" : (c.deviceId || "全部")) + "</td>" +
+        "<td><span class='status-pill " + st + "'><i class='d'></i>" + esc(c.status) + "</span></td>" +
+        "<td>" + esc(c.result || "—") + "</td></tr>";
+    }).join("");
+  }
+
+  function renderDashActivity() {
+    api("/api/activity?limit=8").then(function (d) {
+      var box = $("dashActivity"); var logs = d.logs || [];
+      if (!logs.length) { box.innerHTML = '<div class="empty">暂无活动</div>'; return; }
+      box.innerHTML = logs.map(function (l) {
+        return "<div class='activity-item'><div class='a-time'>" + esc((l.time || "").slice(11)) + "</div>" +
+          "<div class='a-body'><div class='a-action'>" + esc(l.action) +
+          "<span class='level-tag " + esc(l.level) + "'>" + esc(l.level) + "</span></div>" +
+          "<div class='a-detail'>" + esc(l.detail) + (l.device ? " · " + esc(l.device) : "") + "</div></div></div>";
+      }).join("");
+    });
+  }
+
+  function renderLogs() {
+    api("/api/activity?limit=200").then(function (d) {
+      var tb = $("logTable").querySelector("tbody"); var logs = d.logs || [];
+      if (!logs.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">暂无日志</td></tr>'; return; }
+      tb.innerHTML = logs.map(function (l) {
+        return "<tr><td>" + esc(l.time) + "</td>" +
+          "<td><span class='level-tag " + esc(l.level) + "'>" + esc(l.level) + "</span></td>" +
+          "<td>" + esc(l.action) + "</td><td>" + esc(l.detail) + "</td>" +
+          "<td>" + esc(l.team || "—") + "</td><td>" + esc(l.device || "—") + "</td></tr>";
+      }).join("");
+    });
+  }
+
+  function syncServerName() {
+    api("/api/settings").then(function (d) { if (d.ok) $("srvName").value = d.serverName || ""; });
+  }
+
+  // ---------- 事件绑定 ----------
+  $("btnRefresh").onclick = function () { refreshAll(); toast("已刷新"); };
+  $("teamSelect").onchange = async function (e) { TEAM = e.target.value;
+    if (TEAM) await loadDetail(TEAM); else DETAIL = null; loadPage(currentPage()); };
+
+  $("btnCreateTeam").onclick = async function () {
+    var name = $("newTeamName").value.trim(); if (!name) { toast("请输入团队名称"); return; }
+    var d = await post("/api/teams", { name: name });
+    var box = $("createResult"); box.hidden = false;
+    if (d.ok) { box.innerHTML = "团队创建成功，集控码：<span class='code'>" + esc(d.code) + "</span> — 发给客户端输入";
+      $("newTeamName").value = ""; await loadTeams(); TEAM = d.code; $("teamSelect").value = TEAM; await loadDetail(TEAM); }
+    else box.textContent = d.error || "创建失败";
+  };
+
+  $("btnAddApp").onclick = async function () {
+    var a = $("newApp").value.trim().toLowerCase().replace(/\.exe$/i, "");
+    if (!a) { toast("请输入进程名"); return; }
+    if (!TEAM) { toast("请先选择团队"); return; }
+    if (!DETAIL) await loadDetail(TEAM);
+    var apps = (DETAIL.policy && DETAIL.policy.blockedApps || []).slice();
+    if (apps.indexOf(a) >= 0) { toast("已在列表中"); return; }
+    apps.push(a);
+    var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({ blockedApps: apps }) });
+    if (d.ok) { DETAIL.policy = d.policy; $("newApp").value = ""; renderApps(); toast("已添加 " + a); }
+  };
+
+  $("btnSavePolicy").onclick = async function () {
+    if (!TEAM) { toast("请先选择团队"); return; }
+    var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({
+      enabled: $("polEnabled").checked, allowScan: $("polScan").checked,
+      allowCommands: $("polCommands").checked, silentMode: $("polSilent").checked,
+      note: $("polNote").value.trim() }) });
+    if (d.ok) { DETAIL.policy = d.policy; $("policySaved").hidden = false;
+      setTimeout(function () { $("policySaved").hidden = true; }, 2000); toast("策略已保存"); }
+  };
+
+  $("btnSendCmd").onclick = async function () {
+    if (!TEAM) { toast("请先选择团队"); return; }
+    var type = $("cmdType").value, target = $("cmdTarget").value, text = $("cmdText").value.trim();
+    var d = await post("/api/teams/" + TEAM + "/commands", { type: type, deviceId: target, text: text, payload: {} });
+    var box = $("cmdResult"); box.hidden = false;
+    if (d.ok) { box.textContent = "✓ 命令已下发 (" + (TYPE_NAME[type] || type) + ")";
+      $("cmdText").value = ""; toast("已下发"); await loadDetail(TEAM); renderCmdRecent(); }
+    else box.textContent = d.error || "下发失败";
+  };
+  document.querySelectorAll(".preset").forEach(function (p) {
+    p.onclick = function () { $("cmdType").value = p.dataset.type; $("cmdText").value = p.dataset.text; };
+  });
+
+  $("btnClearLogs").onclick = async function () {
+    if (!confirm("确认清空所有日志？")) return;
+    await post("/api/clearlogs", {}); toast("已清空"); renderLogs();
+  };
+
+  $("btnSaveApi").onclick = function () {
+    API = $("apiBase").value.trim().replace(/\/+$/, "");
+    localStorage.setItem("se_api", API); toast("已保存，重新连接…"); refreshAll();
+  };
+  $("btnSaveSrv").onclick = async function () {
+    var d = await api("/api/settings", { method: "PUT", body: JSON.stringify({ serverName: $("srvName").value.trim() }) });
+    toast(d.ok ? "已保存" : "保存失败");
+  };
+
+  // ---------- 启动 ----------
+  $("apiBase").value = API;
+  refreshAll();
+  setInterval(function () { refreshAll(); }, 10000);   // 10 秒自动刷新
+})();

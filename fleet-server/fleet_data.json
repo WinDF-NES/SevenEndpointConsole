@@ -1,0 +1,259 @@
+{
+  "teams": [
+    {
+      "code": "D95H4F",
+      "name": "测试机房A区",
+      "createdAt": "2026-12-05 19:34:07",
+      "requests": [
+        {
+          "id": "a19b6a03892cd5214ca3c62b53ae776c",
+          "deviceId": "DEV-TEST-001",
+          "deviceName": "测试电脑-01",
+          "verificationCode": "201001",
+          "createdAt": "19:34:07",
+          "status": "approved",
+          "ip": "127.0.0.1"
+        },
+        {
+          "id": "9310c09134d3f2ccf413b22aba35c9d4",
+          "deviceId": "4866f50919b8475a869db0d96c8b0738",
+          "deviceName": "DESKTOP-3IMVA6B",
+          "verificationCode": "293301",
+          "createdAt": "19:39:19",
+          "status": "approved",
+          "ip": "127.0.0.1"
+        }
+      ],
+      "members": [
+        {
+          "deviceId": "DEV-TEST-001",
+          "deviceName": "测试电脑-01",
+          "token": "f3b39b5415b945de50459fc75b42978c",
+          "joinedAt": "2026-12-05 19:34:07",
+          "lastSeen": "19:34:08",
+          "statusText": "在线",
+          "ip": "127.0.0.1"
+        },
+        {
+          "deviceId": "4866f50919b8475a869db0d96c8b0738",
+          "deviceName": "DESKTOP-3IMVA6B",
+          "token": "57290ed8ca2167ed83a7fc1e827924f2",
+          "joinedAt": "2026-12-05 19:39:19",
+          "lastSeen": "20:03:11",
+          "statusText": "DESKTOP-3IMVA6B",
+          "ip": "127.0.0.1"
+        }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "id": "3cc1b4ecb7ccd20c8979144d31d31cdd",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "【最终验证】心跳修复后的端到端命令",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "20:02:39",
+      "from": "web-console",
+      "status": "done",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "已显示消息",
+      "doneAt": "20:02:41"
+    },
+    {
+      "id": "1d0cff101b3620a05ea663a89f5876e5",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "【干净测试】这条命令应该被客户端执行并回执",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "19:43:55",
+      "from": "web-console",
+      "status": "delivered",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "",
+      "doneAt": ""
+    },
+    {
+      "id": "ad853624f71519ceeb0ec4c82bc1a8a3",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "【第二次联调】ALL 目标命令测试",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "19:41:36",
+      "from": "web-console",
+      "status": "delivered",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "",
+      "doneAt": ""
+    },
+    {
+      "id": "adee2425d18e401cfc7dd5212d8f7464",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "【联调测试】集控命令已送达，此消息由云端下发。",
+      "deviceId": "4866f50919b8475a869db0d96c8b0738",
+      "payload": {},
+      "createdAt": "19:39:19",
+      "from": "web-console",
+      "status": "delivered",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "",
+      "doneAt": ""
+    },
+    {
+      "id": "370eaf15d6b9b784b44acd139c680a39",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "安全提醒：请立即扫描",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "19:34:08",
+      "from": "web-console",
+      "status": "done",
+      "deliveredTo": [
+        "DEV-TEST-001"
+      ],
+      "result": "已显示消息",
+      "doneAt": "19:34:08"
+    }
+  ],
+  "policies": {
+    "D95H4F": {
+      "enabled": true,
+      "disabledFeatures": [
+        "store",
+        "boost"
+      ],
+      "blockedApps": [
+        "qq",
+        "steam"
+      ],
+      "allowScan": true,
+      "allowCommands": true,
+      "silentMode": false,
+      "note": "",
+      "updatedAt": "2026-12-05 19:34:07"
+    }
+  },
+  "logs": [
+    {
+      "time": "2026-12-05 20:02:41",
+      "level": "info",
+      "action": "命令回执",
+      "detail": "【最终验证】心跳修复后的端到端命令 -> 已显示消息",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 20:02:39",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "【最终验证】心跳修复后的端到端命令 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 19:43:55",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "【干净测试】这条命令应该被客户端执行并回执 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 19:41:36",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "【第二次联调】ALL 目标命令测试 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 19:39:19",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "【联调测试】集控命令已送达，此消息由云端下发。 [message] -> 4866f50919b8475a869db0d96c8b0738",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 19:39:19",
+      "level": "info",
+      "action": "成员加入",
+      "detail": "DESKTOP-3IMVA6B",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 19:39:19",
+      "level": "info",
+      "action": "加入申请",
+      "detail": "DESKTOP-3IMVA6B",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 19:34:08",
+      "level": "info",
+      "action": "命令回执",
+      "detail": "安全提醒：请立即扫描 -> 已显示消息",
+      "team": "D95H4F",
+      "device": "测试电脑-01"
+    },
+    {
+      "time": "2026-12-05 19:34:08",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "安全提醒：请立即扫描 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 19:34:07",
+      "level": "info",
+      "action": "更新策略",
+      "detail": "禁用功能=2 禁用软件=2",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 19:34:07",
+      "level": "info",
+      "action": "成员加入",
+      "detail": "测试电脑-01",
+      "team": "D95H4F",
+      "device": "测试电脑-01"
+    },
+    {
+      "time": "2026-12-05 19:34:07",
+      "level": "info",
+      "action": "加入申请",
+      "detail": "测试电脑-01",
+      "team": "D95H4F",
+      "device": "测试电脑-01"
+    },
+    {
+      "time": "2026-12-05 19:34:07",
+      "level": "info",
+      "action": "创建团队",
+      "detail": "测试机房A区 (D95H4F)",
+      "team": "D95H4F",
+      "device": ""
+    }
+  ],
+  "settings": {
+    "serverName": "SevenEndpoint 集控云端",
+    "maxLogs": 2000
+  }
+}

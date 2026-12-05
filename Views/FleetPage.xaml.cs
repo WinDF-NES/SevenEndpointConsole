@@ -18,6 +18,18 @@ public sealed partial class FleetPage : Page
     private bool _busy;
     private string _selectedCode = "";
     private string _lastHeartbeat = "";
+    private static FleetPage? _instance;
+
+    /// <summary>Forwarded from the global policy engine so a "scan" command can
+    /// navigate to the scan page even when this page is not currently shown.</summary>
+    public static void RequestScan(string reason)
+    {
+        try { App.MainWindow?.DispatcherQueue.TryEnqueue(() =>
+        {
+            if (App.MainWindow is MainWindow mw) mw.RequestFleetScan(reason);
+        }); }
+        catch { }
+    }
 
     private sealed class RequestRow
     {
@@ -45,7 +57,9 @@ public sealed partial class FleetPage : Page
     public FleetPage()
     {
         InitializeComponent();
-        FleetCloud.EnsureStarted();
+        _instance = this;
+        FleetPolicy.CommandExecuted += OnPolicyCommandExecuted;
+        Unloaded += (_, _) => { FleetPolicy.CommandExecuted -= OnPolicyCommandExecuted; };
         ApplyStrings();
 
         var id = AppSettings.EnsureFleetDeviceId();
@@ -53,6 +67,7 @@ public sealed partial class FleetPage : Page
         if (string.IsNullOrWhiteSpace(AppSettings.FleetDeviceName))
             AppSettings.SetFleetDeviceName(Environment.MachineName);
         DeviceNameBox.Text = AppSettings.FleetDeviceName;
+        ServerUrlBox.Text = AppSettings.FleetServerUrl;
 
         _timer = DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(6);
@@ -123,6 +138,28 @@ public sealed partial class FleetPage : Page
         VerifyBox.IsEnabled = sent || joined;
         VerifyButton.IsEnabled = (sent || joined) && !_busy;
         JoinButton.IsEnabled = !joined && !_busy;
+    }
+
+    private async void OnSaveServer(object sender, RoutedEventArgs e)
+    {
+        var url = ServerUrlBox.Text.Trim();
+        if (url.Length == 0) { ServerUrlBox.Text = AppSettings.FleetServerUrl; return; }
+        if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+            !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            ServerStatus.Text = "地址需以 http:// 或 https:// 开头";
+            return;
+        }
+        AppSettings.SetFleetServerUrl(url);
+        ServerStatus.Text = "连接测试…";
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            var text = await http.GetStringAsync(AppSettings.FleetServerUrl + "/api/health");
+            ServerStatus.Text = text.Contains("\"ok\":true") || text.Contains("\"ok\": true")
+                ? "✓ 已连接" : "无法连接云端";
+        }
+        catch (Exception) { ServerStatus.Text = "无法连接云端，请检查地址与服务"; }
     }
 
     private async void OnSaveDevice(object sender, RoutedEventArgs e)
@@ -330,26 +367,30 @@ public sealed partial class FleetPage : Page
     }
 
     // ----------------------------------------------------------- background
+    /// <summary>Called by the global policy engine when a remote command runs.
+    /// Mirrors it into the client-side command log for operator visibility.</summary>
+    private void OnPolicyCommandExecuted(string time, string description)
+    {
+        try
+        {
+            var existing = CommandList.ItemsSource as List<CommandRow> ?? new List<CommandRow>();
+            existing.Insert(0, new CommandRow { Time = time, Text = description });
+            if (existing.Count > 100) existing.RemoveRange(100, existing.Count - 100);
+            CommandList.ItemsSource = existing;
+        }
+        catch { }
+    }
+
     private async Task Tick()
     {
         if (_busy) return;
         var joined = !string.IsNullOrEmpty(AppSettings.FleetToken);
         if (joined)
         {
-            try
-            {
-                await FleetClient.Heartbeat(AppSettings.FleetDeviceName);
-                _lastHeartbeat = DateTime.Now.ToString("HH:mm:ss");
-                var (ok, commands) = await FleetClient.PollCommands();
-                if (ok && commands.Length > 0)
-                {
-                    var existing = CommandList.ItemsSource as List<CommandRow> ?? new List<CommandRow>();
-                    foreach (var c in commands)
-                        existing.Insert(0, new CommandRow { Time = DateTime.Now.ToString("HH:mm"), Text = c });
-                    CommandList.ItemsSource = existing;
-                }
-            }
-            catch (Exception) { }
+            // Heartbeat, policy enforcement and command polling are owned by the
+            // global FleetPolicy engine (runs even when this page is hidden).
+            // Here we only refresh the local "last seen" label.
+            _lastHeartbeat = DateTime.Now.ToString("HH:mm:ss");
         }
         if (Tabs.SelectedIndex == 1 && !string.IsNullOrEmpty(_selectedCode))
         {

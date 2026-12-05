@@ -16,7 +16,14 @@ namespace SevenEndpoint.Console.Services;
 public static class FleetCloud
 {
     public const int Port = 29531;
-    public static string BaseUrl => "http://127.0.0.1:" + Port;
+    /// <summary>The cloud endpoint the client talks to. Defaults to the on-prem
+    /// server on this machine; can be pointed at a remote deployment.</summary>
+    public static string BaseUrl => AppSettings.FleetServerUrl;
+    /// <summary>True when the configured endpoint is the local loopback server,
+    /// in which case the embedded fallback server may be started.</summary>
+    public static bool IsLocal =>
+        AppSettings.FleetServerUrl.Contains("127.0.0.1") ||
+        AppSettings.FleetServerUrl.Contains("localhost");
 
     private static readonly object Gate = new();
     private static TcpListener? _listener;

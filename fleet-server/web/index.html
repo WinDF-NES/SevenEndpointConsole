@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>集控管理平台 · SevenEndpoint</title>
+<link rel="stylesheet" href="web/styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- ===== 左侧导航 ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">S</div>
+      <div class="brand-text">
+        <div class="brand-title">集控管理平台</div>
+        <div class="brand-sub">SevenEndpoint Console</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-group">
+        <div class="nav-group-title">工作台</div>
+        <a class="nav-item active" data-page="dashboard"><span class="ni ico-dash"></span>概览</a>
+        <a class="nav-item" data-page="teams"><span class="ni ico-team"></span>团队管理</a>
+        <a class="nav-item" data-page="devices"><span class="ni ico-device"></span>设备管理</a>
+        <a class="nav-item" data-page="requests"><span class="ni ico-approve"></span>加入审批<span class="badge" id="navReqBadge" hidden>0</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">策略与管控</div>
+        <a class="nav-item" data-page="features"><span class="ni ico-shield"></span>功能限制</a>
+        <a class="nav-item" data-page="apps"><span class="ni ico-ban"></span>软件管控</a>
+        <a class="nav-item" data-page="policy"><span class="ni ico-setting"></span>全局策略</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">运维</div>
+        <a class="nav-item" data-page="command"><span class="ni ico-term"></span>远程命令</a>
+        <a class="nav-item" data-page="history"><span class="ni ico-history"></span>命令历史</a>
+        <a class="nav-item" data-page="logs"><span class="ni ico-log"></span>日志审计</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">系统</div>
+        <a class="nav-item" data-page="settings"><span class="ni ico-gear"></span>系统设置</a>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="dot" id="connDot"></span><span id="connText">连接中…</span>
+    </div>
+  </aside>
+
+  <!-- ===== 主区域 ===== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><span>集控平台</span><span class="sep">/</span><span id="crumbPage">概览</span></div>
+      <div class="topbar-right">
+        <div class="team-switch">
+          <label>当前团队</label>
+          <select id="teamSelect"><option value="">未选择团队</option></select>
+        </div>
+        <button class="btn ghost" id="btnRefresh" title="刷新">↻ 刷新</button>
+        <div class="admin">
+          <div class="avatar">管</div>
+          <div class="admin-name">管理员</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <!-- 概览 -->
+      <section class="page" data-page="dashboard">
+        <div class="page-head"><h1>概览</h1><p id="dashGreeting">团队与设备运行状态一览</p></div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-ico blue ico-team"></div><div><div class="stat-label">团队总数</div><div class="stat-value" id="stTeams">0</div></div></div>
+          <div class="stat-card"><div class="stat-ico green ico-device"></div><div><div class="stat-label">设备总数</div><div class="stat-value" id="stDevices">0</div></div></div>
+          <div class="stat-card"><div class="stat-ico cyan ico-online"></div><div><div class="stat-label">在线设备</div><div class="stat-value" id="stOnline">0</div></div></div>
+          <div class="stat-card"><div class="stat-ico orange ico-approve"></div><div><div class="stat-label">待审申请</div><div class="stat-value" id="stPending">0</div></div></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>最近活动</h2><button class="btn link" data-goto="logs">查看全部 ›</button></div>
+            <div id="dashActivity" class="activity-list"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>快速操作</h2></div>
+            <div class="quick-grid">
+              <button class="quick" data-goto="teams"><span class="qi ico-team"></span>创建团队</button>
+              <button class="quick" data-goto="command"><span class="qi ico-term"></span>下发命令</button>
+              <button class="quick" data-goto="features"><span class="qi ico-shield"></span>功能限制</button>
+              <button class="quick" data-goto="apps"><span class="qi ico-ban"></span>软件管控</button>
+            </div>
+            <div class="tip-box">
+              <b>部署提示</b>
+              <p>本网页为纯静态文件，可部署到任意静态服务器。请在「系统设置」中把 API 地址指向集控云端服务端，即可远程管理。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 团队管理 -->
+      <section class="page" data-page="teams" hidden>
+        <div class="page-head"><h1>团队管理</h1><p>创建集控群，获取集控码分发给客户端</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>创建团队</h2></div>
+          <div class="form-row">
+            <input id="newTeamName" class="input" placeholder="例如：机房 A 区 / 办公网段" maxlength="48">
+            <button class="btn primary" id="btnCreateTeam">创建团队</button>
+          </div>
+          <div id="createResult" class="create-result" hidden></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>团队列表</h2><span class="count" id="teamCount">0 个团队</span></div>
+          <div class="table-wrap"><table class="table" id="teamTable">
+            <thead><tr><th>团队名称</th><th>集控码</th><th>成员</th><th>在线</th><th>待审</th><th>创建时间</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- 设备管理 -->
+      <section class="page" data-page="devices" hidden>
+        <div class="page-head"><h1>设备管理</h1><p>查看已加入团队的设备与在线状态</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>成员列表</h2><span class="count" id="devCount">0 台设备</span></div>
+          <div class="table-wrap"><table class="table" id="devTable">
+            <thead><tr><th>设备名称</th><th>状态</th><th>IP</th><th>加入时间</th><th>最后心跳</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- 加入审批 -->
+      <section class="page" data-page="requests" hidden>
+        <div class="page-head"><h1>加入审批</h1><p>读取验证码并告知客户端用户，完成加入</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>待处理申请</h2><span class="count" id="reqCount">0 条</span></div>
+          <div class="table-wrap"><table class="table" id="reqTable">
+            <thead><tr><th>设备名称</th><th>验证码</th><th>IP</th><th>申请时间</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <div class="hint">验证码用于客户端第二步验证：在客户端输入团队集控码发起申请后，把此处的验证码告诉用户，用户在客户端输入即可加入。</div>
+        </div>
+      </section>
+
+      <!-- 功能限制 -->
+      <section class="page" data-page="features" hidden>
+        <div class="page-head"><h1>功能限制</h1><p>禁用客户端指定功能，被禁用的入口将在客户端隐藏或不可访问</p></div>
+        <div class="lockbar" id="policyLockBar" hidden>当前团队未选中，策略配置不可用</div>
+        <div class="panel">
+          <div class="panel-head"><h2>功能开关</h2><span class="count">关闭 = 客户端禁用</span></div>
+          <div class="feature-grid" id="featureGrid"></div>
+        </div>
+      </section>
+
+      <!-- 软件管控 -->
+      <section class="page" data-page="apps" hidden>
+        <div class="page-head"><h1>软件管控</h1><p>禁止客户端运行指定程序（按进程名匹配）</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>添加禁用软件</h2></div>
+          <div class="form-row">
+            <input id="newApp" class="input" placeholder="进程名，例如：qq / WeChat / game（不含 .exe）">
+            <button class="btn primary" id="btnAddApp">添加</button>
+          </div>
+          <div class="hint">填写进程名（不含 .exe）。客户端会定时检测并终止这些进程。支持常见程序：qq、wechat、douyin、steam、lol 等。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>禁用软件列表</h2><span class="count" id="appCount">0 项</span></div>
+          <div id="appList" class="chip-list"></div>
+        </div>
+      </section>
+
+      <!-- 全局策略 -->
+      <section class="page" data-page="policy" hidden>
+        <div class="page-head"><h1>全局策略</h1><p>团队级总开关与策略说明</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>策略开关</h2></div>
+          <div class="switch-list">
+            <label class="sw-row"><div><div class="sw-title">启用集控策略</div><div class="sw-desc">关闭后客户端不再应用任何策略</div></div><input type="checkbox" id="polEnabled" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">允许客户端主动扫描</div><div class="sw-desc">关闭后客户端扫描功能不可用</div></div><input type="checkbox" id="polScan" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">允许接收远程命令</div><div class="sw-desc">关闭后客户端忽略云端下发的命令</div></div><input type="checkbox" id="polCommands" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">静默模式</div><div class="sw-desc">命令执行时不弹出提示</div></div><input type="checkbox" id="polSilent" class="switch"></label>
+          </div>
+          <div class="form-row" style="margin-top:16px"><input id="polNote" class="input" placeholder="策略备注（可选）"><button class="btn primary" id="btnSavePolicy">保存策略</button></div>
+          <div id="policySaved" class="saved-hint" hidden>✓ 已保存并下发</div>
+        </div>
+      </section>
+
+      <!-- 远程命令 -->
+      <section class="page" data-page="command" hidden>
+        <div class="page-head"><h1>远程命令</h1><p>向指定设备或全团队下发命令</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>命令下发</h2></div>
+          <div class="form-row">
+            <select id="cmdType" class="input" style="max-width:200px">
+              <option value="message">消息通知</option>
+              <option value="scan">立即扫描</option>
+              <option value="lock">锁定屏幕</option>
+              <option value="openurl">打开网址</option>
+              <option value="refreshpolicy">刷新策略</option>
+              <option value="restart">重启客户端</option>
+              <option value="shutdown">关闭计算机</option>
+              <option value="exec">执行命令</option>
+            </select>
+            <select id="cmdTarget" class="input" style="max-width:220px"><option value="all">全部设备</option></select>
+            <input id="cmdText" class="input" placeholder="命令内容（消息文字 / 网址 / 命令）" style="flex:1">
+            <button class="btn primary" id="btnSendCmd">下发</button>
+          </div>
+          <div id="cmdResult" class="saved-hint" hidden></div>
+          <div class="cmd-presets">
+            <span>快捷：</span>
+            <button class="preset" data-type="message" data-text="请注意：企业安全策略已更新，请尽快完成终端扫描。">安全提醒</button>
+            <button class="preset" data-type="scan" data-text="立即全盘扫描">立即扫描</button>
+            <button class="preset" data-type="lock" data-text="管理员远程锁定">锁屏</button>
+            <button class="preset" data-type="refreshpolicy" data-text="刷新策略">刷新策略</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>最近命令</h2></div>
+          <div id="cmdRecent" class="activity-list"></div>
+        </div>
+      </section>
+
+      <!-- 命令历史 -->
+      <section class="page" data-page="history" hidden>
+        <div class="page-head"><h1>命令历史</h1><p>所有下发命令的状态与回执</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>命令记录</h2><span class="count" id="histCount">0 条</span></div>
+          <div class="table-wrap"><table class="table" id="histTable">
+            <thead><tr><th>时间</th><th>类型</th><th>内容</th><th>目标</th><th>状态</th><th>回执</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- 日志审计 -->
+      <section class="page" data-page="logs" hidden>
+        <div class="page-head"><h1>日志审计</h1><p>云端操作与客户端事件记录</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>操作日志</h2><button class="btn ghost small" id="btnClearLogs">清空日志</button></div>
+          <div class="table-wrap"><table class="table" id="logTable">
+            <thead><tr><th>时间</th><th>级别</th><th>操作</th><th>详情</th><th>团队</th><th>设备</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- 系统设置 -->
+      <section class="page" data-page="settings" hidden>
+        <div class="page-head"><h1>系统设置</h1><p>服务端连接与显示配置</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>API 连接</h2></div>
+          <div class="form-row">
+            <label class="flabel">API 地址</label>
+            <input id="apiBase" class="input" placeholder="http://127.0.0.1:29531" style="flex:1">
+            <button class="btn primary" id="btnSaveApi">保存并连接</button>
+          </div>
+          <div class="hint">网页可独立部署。把此地址改为集控云端服务端的地址（含端口）即可远程管理。留空则使用当前站点同源地址。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>服务端配置</h2></div>
+          <div class="form-row"><label class="flabel">服务名称</label><input id="srvName" class="input" style="flex:1"><button class="btn primary" id="btnSaveSrv">保存</button></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>关于</h2></div>
+          <div class="about">
+            <p><b>SevenEndpoint 集控云端</b> v1.0</p>
+            <p>零依赖 Python 服务端 + 纯静态网页管理端 + WinUI 3 客户端策略执行引擎。</p>
+            <p>数据保存在服务端 <code>fleet_data.json</code>，支持团队、成员、策略、命令与审计日志。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="web/app.js"></script>
+</body>
+</html>

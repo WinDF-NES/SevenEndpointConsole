@@ -246,6 +246,25 @@ public static class AppSettings
     public static string FleetRequestId { get; private set; } = "";
     public static string FleetStatus { get; private set; } = "";
 
+    /// <summary>Central cloud base URL. Defaults to the on-prem server on this
+    /// machine; users can point it at a remote deployment in Settings.</summary>
+    public const string DefaultFleetServerUrl = "http://127.0.0.1:29531";
+    public static string FleetServerUrl { get; private set; } = DefaultFleetServerUrl;
+    public static void SetFleetServerUrl(string url)
+    {
+        url = string.IsNullOrWhiteSpace(url) ? DefaultFleetServerUrl : url.Trim().TrimEnd('/');
+        if (FleetServerUrl == url) return;
+        FleetServerUrl = url; Save();
+    }
+    /// <summary>Last policy snapshot received from the cloud (JSON), applied at
+    /// startup so restrictions survive a restart even before the first poll.</summary>
+    public static string FleetPolicyJson { get; private set; } = "";
+    public static void SetFleetPolicyJson(string json)
+    {
+        if (FleetPolicyJson == json) return;
+        FleetPolicyJson = json; Save();
+    }
+
     public static string EnsureFleetDeviceId()
     {
         if (!string.IsNullOrEmpty(FleetDeviceId)) return FleetDeviceId;
@@ -775,6 +794,8 @@ public static class AppSettings
             FleetToken = data.FleetToken ?? "";
             FleetRequestId = data.FleetRequestId ?? "";
             FleetStatus = data.FleetStatus ?? "";
+            if (!string.IsNullOrWhiteSpace(data.FleetServerUrl)) FleetServerUrl = data.FleetServerUrl.TrimEnd('/');
+            FleetPolicyJson = data.FleetPolicyJson ?? "";
             if (data.Stars is not null)
                 foreach (var s in data.Stars) _stars.Add(s);
             if (data.InstallCounts is not null)
@@ -1138,6 +1159,8 @@ public static class AppSettings
                 FleetToken = FleetToken,
                 FleetRequestId = FleetRequestId,
                 FleetStatus = FleetStatus,
+                FleetServerUrl = FleetServerUrl,
+                FleetPolicyJson = FleetPolicyJson,
                 Stars = _stars.ToList(),
                 InstallCounts = new Dictionary<string, int>(_installs),
                 StoreSort = _storeSort,
@@ -1220,6 +1243,8 @@ public static class AppSettings
         public string? FleetToken { get; set; }
         public string? FleetRequestId { get; set; }
         public string? FleetStatus { get; set; }
+        public string? FleetServerUrl { get; set; }
+        public string? FleetPolicyJson { get; set; }
         public List<string>? Stars { get; set; }
         public Dictionary<string, int>? InstallCounts { get; set; }
         public int? StoreSort { get; set; }

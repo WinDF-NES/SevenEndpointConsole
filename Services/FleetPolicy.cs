@@ -1,0 +1,321 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace SevenEndpoint.Console.Services;
+
+/// <summary>
+/// Fleet policy engine. Runs a background poll against the configured cloud,
+/// applies central policies (disabled features, application blacklist) and
+/// executes structured remote commands. Everything degrades gracefully: no
+/// team / no cloud / transient errors never throw into the UI thread.
+/// </summary>
+public static class FleetPolicy
+{
+    private static DispatcherQueueTimer? _timer;
+    private static readonly HashSet<string> DisabledFeatures = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> BlockedApps = new(StringComparer.OrdinalIgnoreCase);
+    private static string _policyStamp = "";
+    private static bool _running;
+    private static int _appSweepTick;
+    private static int _diagCount;
+
+    /// <summary>Raised when a command is executed, so the Fleet page can log it.</summary>
+    public static event Action<string, string>? CommandExecuted; // (time, description)
+    /// <summary>Raised when the applied policy changes.</summary>
+    public static event Action? PolicyChanged;
+
+    public static bool IsFeatureDisabled(string tag)
+        => DisabledFeatures.Contains(tag.Trim().ToLowerInvariant());
+    public static bool IsAppBlocked(string processName)
+        => BlockedApps.Contains(processName);
+    public static IReadOnlyCollection<string> Disabled => DisabledFeatures;
+    public static IReadOnlyCollection<string> Blacklist => BlockedApps;
+
+    public static void Start(DispatcherQueue queue)
+    {
+        if (_running) return;
+        _running = true;
+        App.DevLog("fleet.policy.start: engine starting");
+        RestoreFromCache();
+        _timer = queue.CreateTimer();
+        _timer.Interval = TimeSpan.FromSeconds(5);
+        _timer.IsRepeating = true;
+        _timer.Tick += (_, _) => App.Guard("fleet.policy.tick", Tick);
+        _timer.Start();
+    }
+
+    public static void Stop()
+    {
+        _running = false;
+        try { _timer?.Stop(); } catch { }
+        _timer = null;
+    }
+
+    private static void RestoreFromCache()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(AppSettings.FleetPolicyJson)) return;
+            var p = JsonSerializer.Deserialize<FleetClient.PolicyRow>(AppSettings.FleetPolicyJson);
+            if (p is not null) Apply(p, report: false);
+        }
+        catch { }
+    }
+
+    private static async Task Tick()
+    {
+        if (string.IsNullOrEmpty(AppSettings.FleetToken) || string.IsNullOrEmpty(AppSettings.FleetTeamCode))
+        {
+            App.DevLog("fleet.policy.tick: not joined (token/code empty)");
+            return; // not joined — nothing to enforce
+        }
+        if (_diagCount++ < 2 || _diagCount % 12 == 0)
+            App.DevLog("fleet.policy.tick: joined code=" + AppSettings.FleetTeamCode + " tokenLen=" + AppSettings.FleetToken.Length + " url=" + AppSettings.FleetServerUrl);
+
+        // heartbeat + policy are independent; one failing must not skip the other
+        try
+        {
+            var hbOk = await FleetClient.Heartbeat(AppSettings.FleetDeviceName);
+            if (_diagCount <= 2) App.DevLog("fleet.policy.hb: ok=" + hbOk);
+        }
+        catch (Exception ex) { App.DevLog("fleet.policy.hb EX: " + ex.Message); }
+
+        try
+        {
+            var (ok, policy) = await FleetClient.GetPolicy();
+            if (ok && policy is not null)
+            {
+                var stamp = JsonSerializer.Serialize(policy);
+                if (stamp != _policyStamp)
+                {
+                    _policyStamp = stamp;
+                    AppSettings.SetFleetPolicyJson(stamp);
+                    Apply(policy, report: true);
+                }
+            }
+        }
+        catch { }
+
+        // sweep blocked processes every ~30s (6 ticks)
+        if (++_appSweepTick >= 6)
+        {
+            _appSweepTick = 0;
+            if (BlockedApps.Count > 0) _ = Task.Run(SweepBlockedApps);
+        }
+
+        if (BlockedApps.Count == 0 && DisabledFeatures.Count == 0) return;
+
+        try
+        {
+            var (ok, commands) = await FleetClient.PollCommands();
+            if (!ok) return;
+            foreach (var cmd in commands)
+                ExecuteCommand(cmd);
+        }
+        catch { }
+    }
+
+    private static void Apply(FleetClient.PolicyRow policy, bool report)
+    {
+        DisabledFeatures.Clear();
+        foreach (var f in policy.disabledFeatures ?? Array.Empty<string>())
+            if (!string.IsNullOrWhiteSpace(f)) DisabledFeatures.Add(f.Trim().ToLowerInvariant());
+
+        BlockedApps.Clear();
+        foreach (var a in policy.blockedApps ?? Array.Empty<string>())
+        {
+            var name = a.Trim().ToLowerInvariant().Replace(".exe", "");
+            if (name.Length > 0) BlockedApps.Add(name);
+        }
+
+        if (BlockedApps.Count > 0) _ = Task.Run(SweepBlockedApps);
+
+        if (report) PolicyChanged?.Invoke();
+    }
+
+    private static void SweepBlockedApps()
+    {
+        var killed = new List<string>();
+        foreach (var name in BlockedApps.ToArray())
+        {
+            try
+            {
+                foreach (var p in Process.GetProcessesByName(name))
+                {
+                    try { p.Kill(true); killed.Add(name); } catch { }
+                    finally { p.Dispose(); }
+                }
+            }
+            catch { }
+        }
+        if (killed.Count > 0 && !string.IsNullOrEmpty(AppSettings.FleetTeamCode))
+        {
+            var detail = "已终止禁用软件进程: " + string.Join(", ", killed.Distinct());
+            _ = FleetClient.Heartbeat(AppSettings.FleetDeviceName + " · " + detail);
+        }
+    }
+
+    /// <summary>Execute a structured command on the UI thread. Polling happens
+    /// on the UI dispatcher, so this is safe to call directly.</summary>
+    private static void ExecuteCommand(FleetClient.CommandRow cmd)
+    {
+        var type = (cmd.type ?? "message").ToLowerInvariant();
+        var text = cmd.text ?? "";
+        string receipt;
+        App.DevLog("fleet.policy.exec: type=" + type + " text=" + text);
+
+        // Global switch: cloud can block all remote commands.
+        // (Policy object itself carries allowCommands; cached check below.)
+        if (!CommandsAllowed())
+        {
+            _ = FleetClient.ReportCommandResult(cmd.id, "客户端已禁用远程命令", "blocked");
+            return;
+        }
+
+        try
+        {
+            switch (type)
+            {
+                case "message":
+                    ShowMessage(text);
+                    receipt = "已显示消息";
+                    break;
+                case "scan":
+                    Views.FleetPage.RequestScan(text);
+                    receipt = "已触发扫描";
+                    break;
+                case "lock":
+                    LockWorkStation();
+                    receipt = "已锁定屏幕";
+                    break;
+                case "openurl":
+                    var url = TryGetUrl(cmd) ?? text;
+                    if (!string.IsNullOrWhiteSpace(url))
+                    {
+                        _ = Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+                        receipt = "已打开 " + url;
+                    }
+                    else receipt = "网址为空";
+                    break;
+                case "refreshpolicy":
+                    _policyStamp = ""; // force re-apply on next tick
+                    receipt = "已请求刷新策略";
+                    break;
+                case "restart":
+                    receipt = "客户端即将重启";
+                    QueueRestart();
+                    break;
+                case "shutdown":
+                    receipt = "计算机即将关闭";
+                    QueueShutdown();
+                    break;
+                case "exec":
+                    var exe = TryGetPayload(cmd, "cmd") ?? text;
+                    receipt = RunProcess(exe);
+                    break;
+                default:
+                    receipt = "未知命令类型: " + type;
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            receipt = "执行失败: " + ex.Message;
+        }
+
+        var stamp = DateTime.Now.ToString("HH:mm:ss");
+        CommandExecuted?.Invoke(stamp, (type) + " · " + receipt);
+        if (AppSettings.FleetPolicyJson.Length > 0 &&
+            JsonSerializer.Deserialize<FleetClient.PolicyRow>(AppSettings.FleetPolicyJson)?.silentMode == true)
+        {
+            // silent: do not surface in UI, still report
+        }
+        _ = FleetClient.ReportCommandResult(cmd.id, receipt, "done");
+    }
+
+    private static bool CommandsAllowed()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(AppSettings.FleetPolicyJson)) return true;
+            var p = JsonSerializer.Deserialize<FleetClient.PolicyRow>(AppSettings.FleetPolicyJson);
+            return p?.allowCommands ?? true;
+        }
+        catch { return true; }
+    }
+
+    private static string? TryGetUrl(FleetClient.CommandRow cmd)
+    {
+        var v = TryGetPayload(cmd, "url");
+        if (!string.IsNullOrWhiteSpace(v)) return v;
+        var t = cmd.text ?? "";
+        if (t.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            t.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return t;
+        return null;
+    }
+
+    private static string? TryGetPayload(FleetClient.CommandRow cmd, string key)
+    {
+        try
+        {
+            if (cmd.payload is null) return null;
+            if (cmd.payload.TryGetValue(key, out var v) && v is not null) return v.ToString();
+        }
+        catch { }
+        return null;
+    }
+
+    private static string RunProcess(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line)) return "命令为空";
+        try
+        {
+            var psi = new ProcessStartInfo("cmd.exe", "/c " + line)
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true,
+            };
+            using var p = Process.Start(psi);
+            if (p is null) return "启动失败";
+            var outp = p.StandardOutput.ReadToEnd();
+            var errp = p.StandardError.ReadToEnd();
+            p.WaitForExit(8000);
+            var msg = (outp + " " + errp).Trim();
+            return "已执行" + (msg.Length > 0 ? ": " + msg[..Math.Min(120, msg.Length)] : "");
+        }
+        catch (Exception ex) { return "执行失败: " + ex.Message; }
+    }
+
+    private static void ShowMessage(string text)
+    {
+        var root = App.MainWindow?.Content as FrameworkElement;
+        var dialog = new ContentDialog
+        {
+            Title = "集控消息",
+            Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
+            CloseButtonText = "知道了",
+        };
+        if (root is not null) dialog.XamlRoot = root.XamlRoot;
+        _ = dialog.ShowAsync();
+    }
+
+    private static void QueueRestart()
+        => Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(async () =>
+        {
+            await Task.Delay(1200);
+            App.Restart();
+        });
+
+    private static void QueueShutdown()
+        => Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(async () =>
+        {
+            await Task.Delay(1500);
+            try { Process.Start(new ProcessStartInfo("shutdown", "/s /t 0") { CreateNoWindow = true }); } catch { }
+        });
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool LockWorkStation();
+}

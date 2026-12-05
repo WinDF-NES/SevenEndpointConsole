@@ -29,6 +29,15 @@
                     </StackPanel>
                     <TextBlock x:Name="DescText" FontSize="12" Foreground="{ThemeResource Muted}"
                                TextWrapping="Wrap" Margin="0,10,0,0" MaxWidth="760" HorizontalAlignment="Left"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+                        <TextBlock x:Name="ServerUrlLabel" Text="云端地址" FontSize="12"
+                                   Foreground="{ThemeResource Muted}" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ServerUrlBox" Width="280" FontFamily="Consolas" FontSize="12"
+                                 PlaceholderText="http://127.0.0.1:29531" VerticalAlignment="Center"/>
+                        <Button x:Name="SaveServerButton" Click="OnSaveServer" Content="保存" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ServerStatus" FontSize="12" Foreground="{ThemeResource Muted}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
                 </StackPanel>
                 <Button Grid.Column="1" x:Name="OpenBrowserButton" Click="OnOpenBrowser"
                         VerticalAlignment="Center"/>

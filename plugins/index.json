@@ -16,7 +16,8 @@
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "规则包",
@@ -29,9 +30,10 @@
         "plugin.json",
         "body/rules/ads-extra.txt",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 57875
+      "size": 146775
     },
     {
       "id": "com.newera.focus-mode",
@@ -45,7 +47,8 @@
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "专注",
@@ -58,9 +61,10 @@
         "plugin.json",
         "body/modification.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 53673
+      "size": 146257
     },
     {
       "id": "com.newera.gamble-rules",
@@ -75,7 +79,8 @@
       "icon": "icon.png",
       "navIcon": "🎰",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "规则包",
@@ -88,9 +93,10 @@
         "plugin.json",
         "body/rules/gamble-extra.txt",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 60040
+      "size": 147564
     },
     {
       "id": "com.newera.live-overview",
@@ -104,7 +110,8 @@
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "实时数据",
@@ -117,9 +124,10 @@
         "plugin.json",
         "body/page.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 59041
+      "size": 164406
     },
     {
       "id": "com.newera.perfpulse",
@@ -134,7 +142,8 @@
       "icon": "icon.png",
       "navIcon": "",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "性能监控",
@@ -150,9 +159,10 @@
         "body/widget-gauge.xaml",
         "body/widgets.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 60913
+      "size": 142206
     },
     {
       "id": "com.newera.quick-nav",
@@ -166,7 +176,8 @@
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "导航",
@@ -179,9 +190,10 @@
         "plugin.json",
         "body/page.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 52994
+      "size": 136027
     },
     {
       "id": "com.newera.snow",
@@ -196,7 +208,8 @@
       "icon": "icon.png",
       "navIcon": "❄",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "主题",
@@ -210,9 +223,10 @@
         "plugin.json",
         "body/modification.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 52066
+      "size": 144296
     },
     {
       "id": "com.windf.autoclean",
@@ -227,7 +241,8 @@
       "icon": "icon.png",
       "navIcon": "",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "自动清理",
@@ -241,9 +256,10 @@
         "body/page.json",
         "body/widgets.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 60086
+      "size": 147313
     },
     {
       "id": "com.windf.bridge-link",
@@ -258,7 +274,8 @@
       "icon": "icon.png",
       "navIcon": "",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "ClassIsland",
@@ -273,9 +290,10 @@
         "body/page.json",
         "body/widgets.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 57895
+      "size": 115271
     },
     {
       "id": "com.windf.cleaner",
@@ -290,7 +308,8 @@
       "icon": "icon.png",
       "navIcon": "",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "垃圾清理",
@@ -305,9 +324,10 @@
         "body/widget-clean.xaml",
         "body/widgets.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 59174
+      "size": 148204
     },
     {
       "id": "com.windf.kids-mode",
@@ -321,7 +341,8 @@
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "家长管控",
@@ -334,9 +355,10 @@
         "plugin.json",
         "body/modification.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 56122
+      "size": 140553
     },
     {
       "id": "com.windf.launchpad",
@@ -351,7 +373,8 @@
       "icon": "icon.png",
       "navIcon": "",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "启动台",
@@ -365,9 +388,10 @@
         "body/page.json",
         "body/widgets.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 53494
+      "size": 136500
     },
     {
       "id": "com.windf.midnight",
@@ -381,7 +405,8 @@
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "主题",
@@ -395,9 +420,10 @@
         "plugin.json",
         "body/modification.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 51000
+      "size": 148840
     },
     {
       "id": "com.windf.phish-rules",
@@ -411,7 +437,8 @@
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "规则包",
@@ -425,9 +452,10 @@
         "plugin.json",
         "body/rules/scam-extra.txt",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 62279
+      "size": 152265
     },
     {
       "id": "com.windf.sysinfo",
@@ -441,7 +469,8 @@
       "homepageLabel": "GitHub",
       "icon": "icon.png",
       "screenshots": [
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
       "tags": [
         "环境信息",
@@ -455,9 +484,10 @@
         "plugin.json",
         "body/page.json",
         "icon.png",
-        "screenshots/1.png"
+        "screenshots/1.png",
+        "screenshots/2.png"
       ],
-      "size": 58497
+      "size": 136705
     }
   ]
 }

@@ -9,9 +9,10 @@
   "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "homepageLabel": "GitHub",
   "icon": "icon.png",
-  "navIcon": "\uE71D",
+  "navIcon": "",
   "screenshots": [
-    "screenshots/1.png"
+    "screenshots/1.png",
+    "screenshots/2.png"
   ],
   "tags": [
     "启动台",

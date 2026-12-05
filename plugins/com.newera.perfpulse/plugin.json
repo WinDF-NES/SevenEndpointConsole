@@ -9,9 +9,10 @@
   "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "homepageLabel": "GitHub",
   "icon": "icon.png",
-  "navIcon": "\uE9D2",
+  "navIcon": "",
   "screenshots": [
-    "screenshots/1.png"
+    "screenshots/1.png",
+    "screenshots/2.png"
   ],
   "tags": [
     "性能监控",

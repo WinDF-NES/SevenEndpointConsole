@@ -10,7 +10,8 @@
   "homepageLabel": "GitHub",
   "icon": "icon.png",
   "screenshots": [
-    "screenshots/1.png"
+    "screenshots/1.png",
+    "screenshots/2.png"
   ],
   "tags": [
     "实时数据",

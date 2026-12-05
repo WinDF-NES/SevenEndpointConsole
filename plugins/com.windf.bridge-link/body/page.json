@@ -4,38 +4,109 @@
   "sections": [
     {
       "title": "Bridge 状态",
-      "icon": "\uE8EA",
+      "icon": "",
       "rows": [
-        { "label": "Bridge 开关", "bind": "flag:bridge", "hint": "只绑 127.0.0.1，永不监听外网" },
-        { "label": "端口", "bind": "bridge-port", "hint": "默认 29527" },
-        { "label": "状态地址", "bind": "bridge-url", "hint": "浏览器打开即见状态 JSON" }
+        {
+          "label": "Bridge 开关",
+          "bind": "flag:bridge",
+          "hint": "只绑 127.0.0.1，永不监听外网"
+        },
+        {
+          "label": "端口",
+          "bind": "bridge-port",
+          "hint": "默认 29527"
+        },
+        {
+          "label": "状态地址",
+          "bind": "bridge-url",
+          "hint": "浏览器打开即见状态 JSON"
+        }
       ]
     },
     {
       "title": "快捷操作",
-      "icon": "\uE70F",
+      "icon": "",
       "rows": [
-        { "label": "开启 Bridge", "type": "link", "action": "set:flag:bridge=true", "hint": "开启后即可被 ClassIsland 读取" },
-        { "label": "关闭 Bridge", "type": "link", "action": "set:flag:bridge=false", "hint": "立即停掉监听" },
-        { "label": "端口 → 29527", "type": "link", "action": "set:bridgePort=29527", "hint": "默认端口" },
-        { "label": "端口 → 30000", "type": "link", "action": "set:bridgePort=30000", "hint": "避开占用时使用" },
-        { "label": "端口 → 40000", "type": "link", "action": "set:bridgePort=40000", "hint": "多实例场景" },
-        { "label": "复制状态地址", "type": "link", "action": "copy:bridge-url", "hint": "粘进任意 HTTP 客户端" }
+        {
+          "label": "开启 Bridge",
+          "type": "link",
+          "action": "set:flag:bridge=true",
+          "hint": "开启后即可被 ClassIsland 读取"
+        },
+        {
+          "label": "关闭 Bridge",
+          "type": "link",
+          "action": "set:flag:bridge=false",
+          "hint": "立即停掉监听"
+        },
+        {
+          "label": "端口 → 29527",
+          "type": "link",
+          "action": "set:bridgePort=29527",
+          "hint": "默认端口"
+        },
+        {
+          "label": "端口 → 30000",
+          "type": "link",
+          "action": "set:bridgePort=30000",
+          "hint": "避开占用时使用"
+        },
+        {
+          "label": "端口 → 40000",
+          "type": "link",
+          "action": "set:bridgePort=40000",
+          "hint": "多实例场景"
+        },
+        {
+          "label": "复制状态地址",
+          "type": "link",
+          "action": "copy:bridge-url",
+          "hint": "粘进任意 HTTP 客户端"
+        }
       ]
     },
     {
       "title": "联动玩法",
-      "icon": "\uE8A7",
+      "icon": "",
       "rows": [
-        { "label": "接入指南 ↗", "type": "link", "url": "https://github.com/WinDF-NES/SevenEndpointConsole/blob/main/plugins/DEV.md", "hint": "DEV.md 第 10 节：ClassIsland 接入示例" },
-        { "label": "打开云扫描", "type": "link", "action": "open:cloud", "hint": "验证动作管线" }
+        {
+          "label": "接入指南 ↗",
+          "type": "link",
+          "url": "https://github.com/WinDF-NES/SevenEndpointConsole/blob/main/plugins/DEV.md",
+          "hint": "DEV.md 第 10 节：ClassIsland 接入示例"
+        },
+        {
+          "label": "打开云扫描",
+          "type": "link",
+          "action": "open:cloud",
+          "hint": "验证动作管线"
+        }
+      ]
+    },
+    {
+      "title": "联动调试",
+      "icon": "",
+      "rows": [
+        {
+          "label": "",
+          "type": "test-notify",
+          "hint": "向 ClassIsland 端插件推送一条测试提醒，验证「本机 Bridge → 轮询 → 防护通知」链路。需已安装端插件并开启 Bridge。"
+        }
       ]
     }
   ],
   "actions": [
-    { "label": "开启 Bridge", "kind": "set:flag:bridge=true" },
-    { "label": "复制状态地址", "kind": "copy:bridge-url" },
-    { "label": "推送测试通知", "kind": "notify:Bridge 联动|状态接口已就绪，ClassIsland 可开始读取" },
-    { "label": "刷新数据", "kind": "refresh" }
+    {
+      "label": "开启 Bridge",
+      "kind": "set:flag:bridge=true"
+    },
+    {
+      "label": "复制状态地址",
+      "kind": "copy:bridge-url"
+    },
+    {
+      "label": "刷新数据",
+      "kind": "refresh"
+    }
   ]
 }

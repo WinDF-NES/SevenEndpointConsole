@@ -96,6 +96,16 @@ public sealed partial class PluginPage : Page
 
             foreach (var row in section.Rows)
             {
+                // "test-notify" widget: two free-text boxes + a send button that
+                // queues a test notification on the Bridge snapshot. Used by the
+                // ClassIsland bridge plugin's feature page to verify the whole
+                // "Bridge → client poll → reminder" link end to end.
+                if (string.Equals(row.Type, "test-notify", StringComparison.OrdinalIgnoreCase))
+                {
+                    stack.Children.Add(BuildTestNotifyWidget(row.Hint));
+                    continue;
+                }
+
                 if (string.Equals(row.Type, "link", StringComparison.OrdinalIgnoreCase))
                 {
                     // Link rows come in two flavours: an absolute http(s) URL
@@ -187,6 +197,58 @@ public sealed partial class PluginPage : Page
     }
 
     // ============ data surface (bind keys) ============
+
+    /// <summary>Builds the bridge "test notification" widget: title / body
+    /// inputs plus a send button that pushes onto the Bridge snapshot. The
+    /// ClassIsland client plugin polls /api/status and pops it within 1–2s.
+    /// Declarative pages never execute plugin code — this widget is part of
+    /// the shell, gated behind an explicit row type the plugin opts into.</summary>
+    private UIElement BuildTestNotifyWidget(string hint)
+    {
+        var root = new StackPanel { Spacing = 10 };
+
+        var fields = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var title = new TextBox { Width = 200, PlaceholderText = "标题（默认 SevenEndpoint 测试通知）" };
+        var body = new TextBox { Width = 300, PlaceholderText = "正文（可选）" };
+        var send = new Button
+        {
+            Content = "发送测试通知",
+            Style = (Style)Application.Current.Resources["AccentButtonStyle"],
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var status = new TextBlock
+        {
+            FontSize = 12, Foreground = MutedBrush(), TextWrapping = TextWrapping.Wrap,
+        };
+        fields.Children.Add(title);
+        fields.Children.Add(body);
+        fields.Children.Add(send);
+        root.Children.Add(fields);
+        root.Children.Add(status);
+
+        send.Click += (_, _) =>
+        {
+            if (!Services.PluginBridge.Enabled)
+            {
+                status.Text = "Bridge 未开启：先在上方「Bridge 状态」里打开开关。";
+                return;
+            }
+            var t = string.IsNullOrWhiteSpace(title.Text) ? "SevenEndpoint 测试通知" : title.Text.Trim();
+            var b = (body.Text ?? "").Trim();
+            var pushed = Services.PluginBridge.PushTestNotification(t, b);
+            status.Text = $"已推送 #{pushed.Id}（端口 {Services.PluginBridge.Port}）· ClassIsland 端插件将在 1–2 秒内弹出提醒";
+        };
+        if (!string.IsNullOrWhiteSpace(hint))
+        {
+            root.Children.Add(new TextBlock
+            {
+                Text = hint, FontSize = 12, Foreground = MutedBrush(),
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
+        return root;
+    }
+
 
     /// <summary>Resolves a plugin page value. Bind keys pull live console data;
     /// any other string passes through untouched. Unknown bind keys degrade to

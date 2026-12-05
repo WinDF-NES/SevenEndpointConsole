@@ -270,33 +270,6 @@
                                            Foreground="{ThemeResource Muted}"/>
                             </StackPanel>
                         </Grid>
-
-                        <!-- 联动调试区：仅 ClassIsland 联动插件显示，用于发测试
-                             通知验证端到端链路（Bridge → ClassIsland 提醒）。 -->
-                        <Border x:Name="ClassIslandDebugPanel" Grid.Row="1" Margin="0,14,0,0"
-                                Padding="14" CornerRadius="10"
-                                Background="{ThemeResource AccentSoft}"
-                                BorderBrush="{ThemeResource Border}" BorderThickness="1"
-                                Visibility="Collapsed">
-                            <StackPanel Spacing="10">
-                                <TextBlock Text="联动调试 · 发送测试通知"
-                                           Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                           Foreground="{ThemeResource Text}"/>
-                                <TextBlock Text="向 ClassIsland 端插件推送一条测试提醒，验证「本机 Bridge → 轮询 → 防护通知」链路。需已安装端插件并开启 Bridge。"
-                                           Style="{ThemeResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource Muted}" TextWrapping="Wrap"/>
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <TextBox x:Name="BridgeTestTitle" Width="200" PlaceholderText="标题（默认 SevenEndpoint 测试通知）"/>
-                                    <TextBox x:Name="BridgeTestBody" Width="300" PlaceholderText="正文（可选）"/>
-                                    <Button x:Name="BridgeTestButton" Click="OnSendBridgeTest"
-                                            Content="发送测试通知" Style="{ThemeResource AccentButtonStyle}"
-                                            VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <TextBlock x:Name="BridgeTestStatus"
-                                           Style="{ThemeResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource Muted}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </Border>
                     </Grid>
 
                     <Grid Grid.Row="2" Margin="0,16,0,0">

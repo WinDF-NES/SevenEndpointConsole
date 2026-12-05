@@ -39,15 +39,31 @@
           "deviceName": "DESKTOP-3IMVA6B",
           "token": "57290ed8ca2167ed83a7fc1e827924f2",
           "joinedAt": "2026-12-05 19:39:19",
-          "lastSeen": "21:37:41",
+          "lastSeen": "21:54:12",
           "statusText": "DESKTOP-3IMVA6B",
           "ip": "127.0.0.1",
-          "lastSeenTs": 1796477861.0028012
+          "lastSeenTs": 1796478852.686763
         }
       ]
     }
   ],
   "commands": [
+    {
+      "id": "5509574a00988d235b08bbe05cf0fde9",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "【弹窗主题验证】浅色模式下应为浅色弹窗",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "21:53:56",
+      "from": "web-console",
+      "status": "done",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "已显示消息",
+      "doneAt": "21:53:57"
+    },
     {
       "id": "24b9201a5b9a313e4314400fb865dead",
       "teamCode": "D95H4F",
@@ -246,6 +262,46 @@
     }
   },
   "logs": [
+    {
+      "time": "2026-12-05 21:53:57",
+      "level": "info",
+      "action": "命令回执",
+      "detail": "【弹窗主题验证】浅色模式下应为浅色弹窗 -> 已显示消息",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 21:53:56",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "【弹窗主题验证】浅色模式下应为浅色弹窗 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 21:53:56",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:53:16",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 21:53:11",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "_t",
+      "team": "",
+      "device": "127.0.0.1"
+    },
     {
       "time": "2026-12-05 21:36:31",
       "level": "info",
@@ -673,6 +729,11 @@
     "e8f94a012cc802a50801bff59e68dcb84341d475de3d919d": {
       "user": "admin",
       "createdAt": "2026-12-05 21:35:37",
+      "ip": "127.0.0.1"
+    },
+    "304bbf10f08bc339514aa54b474f31772eafaeee2ce0cbbc": {
+      "user": "_t",
+      "createdAt": "2026-12-05 21:53:56",
       "ip": "127.0.0.1"
     }
   }

@@ -300,6 +300,9 @@ public static class FleetPolicy
             CloseButtonText = "知道了",
         };
         if (root is not null) dialog.XamlRoot = root.XamlRoot;
+        // 弹窗挂在 XamlRoot 弹出层、不继承 RootGrid 主题，必须显式套用应用主题，
+        // 否则浅色模式下会显示为系统默认（深色）。
+        ShellTheme.ApplyTo(dialog);
         // WinUI 同一 XamlRoot 只允许一个打开的 ContentDialog；连续下发消息时
         // 先关掉上一条，否则 ShowAsync 抛 "Only a single ContentDialog..."。
         try

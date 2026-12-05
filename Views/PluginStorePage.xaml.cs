@@ -442,9 +442,17 @@ public sealed partial class PluginStorePage : Page
         DetailIcon.Source = card.Icon;
         // The ClassIsland bridge plugin ships a real .cipx client plugin in
         // its repository folder — surface a direct download on its detail page.
-        DownloadClassIslandLink.Visibility =
-            string.Equals(e.Id, "com.windf.bridge-link", StringComparison.OrdinalIgnoreCase)
-                ? Visibility.Visible : Visibility.Collapsed;
+        var isBridgeLink = string.Equals(e.Id, "com.windf.bridge-link", StringComparison.OrdinalIgnoreCase);
+        DownloadClassIslandLink.Visibility = isBridgeLink ? Visibility.Visible : Visibility.Collapsed;
+        // Same plugin gets the end-to-end debug strip: push a test
+        // notification onto the Bridge snapshot for the ClassIsland client.
+        ClassIslandDebugPanel.Visibility = isBridgeLink ? Visibility.Visible : Visibility.Collapsed;
+        if (isBridgeLink)
+        {
+            BridgeTestStatus.Text = PluginBridge.Enabled
+                ? $"Bridge 已开启 · 端口 {PluginBridge.Port}"
+                : "Bridge 未开启 —— 请先安装本插件并开启 Bridge";
+        }
         HomeLink.Content = string.IsNullOrEmpty(e.HomepageLabel)
             ? T("Plug_OpenHomepage")
             : e.HomepageLabel + "  ↗";
@@ -639,6 +647,25 @@ public sealed partial class PluginStorePage : Page
             }
         }
         catch (Exception) { }
+    }
+
+    /// <summary>
+    /// Debug strip on the bridge-link detail page: queues a test notification
+    /// on the Bridge snapshot. The ClassIsland client plugin polls /api/status
+    /// and pops it — a full end-to-end check of the integration link.
+    /// </summary>
+    private void OnSendBridgeTest(object sender, RoutedEventArgs e)
+    {
+        if (!PluginBridge.Enabled)
+        {
+            BridgeTestStatus.Text = "Bridge 未开启：请先安装「ClassIsland 联动助手」插件并开启 Bridge。";
+            return;
+        }
+        var title = string.IsNullOrWhiteSpace(BridgeTestTitle.Text)
+            ? "SevenEndpoint 测试通知" : BridgeTestTitle.Text.Trim();
+        var body = (BridgeTestBody.Text ?? "").Trim();
+        var pushed = PluginBridge.PushTestNotification(title, body);
+        BridgeTestStatus.Text = $"已推送 #{pushed.Id}（端口 {PluginBridge.Port}）· ClassIsland 端插件将在 1–2 秒内弹出提醒";
     }
 
     private async void OnInstall(object sender, RoutedEventArgs e)

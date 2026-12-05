@@ -1,11 +1,11 @@
 {
   "id": "com.windf.bridge-link",
   "name": "ClassIsland 联动助手",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "feature",
   "category": "tool",
   "author": "Classisland代理",
-  "description": "一键开启本机 Bridge：端口三档可切，状态地址复制即用。ClassIsland 用户可在详情页下载端插件，实现扫描实时进度通知 + 桌面安全状态小组件。",
+  "description": "本机 Bridge 开关与端口管理（只绑 127.0.0.1，默认端口 29527）。ClassIsland 用户可在详情页下载端插件 .cipx：桌面显示安全状态组件，提醒提供方支持自选类别（扫描进度 / 扫描结果 / 发现威胁 / Bridge 离线），并可在本页调试发送测试通知。需 ClassIsland 2.1.x。",
   "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "homepageLabel": "GitHub",
   "icon": "icon.png",

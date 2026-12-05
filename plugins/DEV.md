@@ -350,10 +350,12 @@ await new HttpClient().PostAsJsonAsync("http://127.0.0.1:29527/api/command",
     new { cmd = "open:cloud" });
 ```
 
-**现成的 ClassIsland 端插件**：`plugins/com.windf.bridge-link/classisland/` 是一个完整的 ClassIsland 2.x 插件源码（net10 + Avalonia + ClassIsland.PluginSdk 2.1.2）。它已经实现：
+**现成的 ClassIsland 端插件**：`plugins/com.windf.bridge-link/classisland/` 是一个完整的 ClassIsland 2.x 插件源码（**net8.0 + Avalonia + ClassIsland.PluginSdk 2.1.0.1**，与本机 ClassIsland 2.1.0.1 完全匹配；用更高版本 SDK 编译会因 `ClassIsland.Core` 程序集版本不一致而加载失败）。它已经实现：
 
-- **扫描进度通知**：轮询 `/api/status`，任一扫描运行时弹通知显示百分比 / 已检查数 / 威胁数（每 5% 节流，结束弹结果），对应 `ScanProgressNotificationProvider`。
-- **安全状态桌面小组件**：在 ClassIsland 主界面显示防护状态 / 引擎 / 拦截统计 / 实时扫描百分比，对应 `SecurityStatusComponent`。
+- **防护通知提醒提供方**：轮询 `/api/status`，按用户自选类别弹提醒 —— 扫描进度（间隔 5/10/25/50% 可调）、扫描结果（安全 / 发现威胁 / 取消）、发现威胁即时告警、Bridge 离线（默认关）。对应 `ScanProgressNotificationProvider`（`NotificationProviderBase<ScanNotificationSettings>` + 代码构建的设置面板 `ScanNotificationSettingsControl`，经 `AddNotificationProvider<T, TControl>` 注册）。
+- **安全状态桌面小组件**：在 ClassIsland 主界面显示防护状态 / 引擎 / 拦截统计 / 实时扫描百分比，对应 `SecurityStatusComponent`（`AddComponent` 注册）。
+- **测试通知**：控制台任意入口执行 `test-notify:<标题>|<正文>`（插件详情页调试区、Bridge `/api/command`、小组件按钮均可），会写入 `/api/status` 的 `testNotification` 字段（自增 id），端插件看到新 id 即弹提醒。
+- **README.md 随 cipx 分发**：ClassIsland 插件详情页的「概览」直接渲染它，缺这个文件详情页会报「无法加载文档」。
 
 商店里 `com.windf.bridge-link` 详情页的「下载 ClassIsland 端插件」按钮会把 `sevenendpoint-classisland.cipx` 下载到「下载」文件夹；在 ClassIsland「设置 → 插件 → 从文件安装」选择它即可。端口非默认 29527 时，给 ClassIsland 进程设环境变量 `SEVENENDPOINT_BRIDGE_PORT=<端口>`。
 

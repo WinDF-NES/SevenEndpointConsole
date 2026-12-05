@@ -226,44 +226,77 @@
                     </Grid>
 
                     <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="300"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid Grid.Column="0" Margin="0,0,16,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <FlipView x:Name="ShotFlip" Height="280" Background="{ThemeResource AccentSoft}">
-                                <FlipView.ItemTemplate>
-                                    <DataTemplate>
-                                        <Image Source="{Binding}" Stretch="Uniform" Margin="8"/>
-                                    </DataTemplate>
-                                </FlipView.ItemTemplate>
-                            </FlipView>
-                            <PipsPager x:Name="ShotPager" Grid.Row="1"
-                                       HorizontalAlignment="Center" Margin="0,8,0,0"
-                                       Visibility="Collapsed"/>
-                            <TextBlock x:Name="NoShotsText" Grid.RowSpan="2"
-                                       Text="{Binding Strings.Plug_NoScreenshots}"
-                                       Style="{ThemeResource EmptyText}" Visibility="Collapsed"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="300"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0" Margin="0,0,16,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <FlipView x:Name="ShotFlip" Height="280" Background="{ThemeResource AccentSoft}">
+                                    <FlipView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Image Source="{Binding}" Stretch="Uniform" Margin="8"/>
+                                        </DataTemplate>
+                                    </FlipView.ItemTemplate>
+                                </FlipView>
+                                <PipsPager x:Name="ShotPager" Grid.Row="1"
+                                           HorizontalAlignment="Center" Margin="0,8,0,0"
+                                           Visibility="Collapsed"/>
+                                <TextBlock x:Name="NoShotsText" Grid.RowSpan="2"
+                                           Text="{Binding Strings.Plug_NoScreenshots}"
+                                           Style="{ThemeResource EmptyText}" Visibility="Collapsed"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <StackPanel Grid.Column="1" Spacing="12">
+                                <TextBlock Text="{Binding Strings.Plug_Screenshots}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Muted}"/>
+                                <TextBlock Text="{Binding Strings.Plug_About}"
+                                           Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                           Foreground="{ThemeResource Text}"/>
+                                <TextBlock x:Name="DetailDesc" Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Muted}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="DetailTags" Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Accent}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="DetailSize" Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Muted}"/>
+                            </StackPanel>
                         </Grid>
-                        <StackPanel Grid.Column="1" Spacing="12">
-                            <TextBlock Text="{Binding Strings.Plug_Screenshots}"
-                                       Style="{ThemeResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource Muted}"/>
-                            <TextBlock Text="{Binding Strings.Plug_About}"
-                                       Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                       Foreground="{ThemeResource Text}"/>
-                            <TextBlock x:Name="DetailDesc" Style="{ThemeResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource Muted}" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="DetailTags" Style="{ThemeResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource Accent}" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="DetailSize" Style="{ThemeResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource Muted}"/>
-                        </StackPanel>
+
+                        <!-- 联动调试区：仅 ClassIsland 联动插件显示，用于发测试
+                             通知验证端到端链路（Bridge → ClassIsland 提醒）。 -->
+                        <Border x:Name="ClassIslandDebugPanel" Grid.Row="1" Margin="0,14,0,0"
+                                Padding="14" CornerRadius="10"
+                                Background="{ThemeResource AccentSoft}"
+                                BorderBrush="{ThemeResource Border}" BorderThickness="1"
+                                Visibility="Collapsed">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="联动调试 · 发送测试通知"
+                                           Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                           Foreground="{ThemeResource Text}"/>
+                                <TextBlock Text="向 ClassIsland 端插件推送一条测试提醒，验证「本机 Bridge → 轮询 → 防护通知」链路。需已安装端插件并开启 Bridge。"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Muted}" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBox x:Name="BridgeTestTitle" Width="200" PlaceholderText="标题（默认 SevenEndpoint 测试通知）"/>
+                                    <TextBox x:Name="BridgeTestBody" Width="300" PlaceholderText="正文（可选）"/>
+                                    <Button x:Name="BridgeTestButton" Click="OnSendBridgeTest"
+                                            Content="发送测试通知" Style="{ThemeResource AccentButtonStyle}"
+                                            VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock x:Name="BridgeTestStatus"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Muted}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
                     </Grid>
 
                     <Grid Grid.Row="2" Margin="0,16,0,0">

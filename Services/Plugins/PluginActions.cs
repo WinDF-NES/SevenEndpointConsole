@@ -198,6 +198,24 @@ public static class PluginActions
             return true;
         }
 
+        // "test-notify:<title>|<body>" — debug path for the ClassIsland link:
+        // queues a payload on the Bridge snapshot (ClassIsland's provider
+        // polls /api/status and pops it as a notification), and echoes a
+        // local console notification so the sender sees immediate feedback.
+        if (body.StartsWith("test-notify:", StringComparison.OrdinalIgnoreCase))
+        {
+            var text = body["test-notify:".Length..].Trim();
+            var bar = text.IndexOf('|');
+            var title = bar > 0 ? text[..bar].Trim() : text;
+            var msg = bar > 0 ? text[(bar + 1)..].Trim() : "";
+            var pushed = PluginBridge.PushTestNotification(title, msg);
+            PluginNotifier.Push(title.Length == 0 ? "测试通知" : title,
+                string.IsNullOrEmpty(msg) ? "已推送到 Bridge（等待 ClassIsland 轮询）" : msg,
+                pluginId ?? "plugin");
+            Say($"已推送测试通知 #{pushed.Id} —— 若 ClassIsland 已装端插件并开启 Bridge，将弹出提醒");
+            return true;
+        }
+
         // "clean-now" — run the junk-cleanup pass synchronously in the
         // background and report the freed size. This is the same engine the
         // Cleanup page drives (default-selected categories only); it is the

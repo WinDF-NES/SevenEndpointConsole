@@ -19,7 +19,8 @@ namespace SevenEndpoint.ClassIsland.Controls;
 [ComponentInfo(
     "2F1A9C83-5D47-4E2B-A6C8-9B0E1D7F4A62",
     "SevenEndpoint 安全状态",
-    "桌面显示本机控制台的防护状态与拦截统计（需开启 Bridge）")]
+    "\uE7F4",
+    "显示本机 SevenEndpoint 控制台的防护状态、引擎与拦截统计（需控制台运行并开启 Bridge）")]
 public sealed class SecurityStatusComponent : ComponentBase
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(2) };

@@ -30,6 +30,21 @@ public sealed class BridgeStatus
     /// <summary>Live scan progress (engine / download guard / USB). ClassIsland
     /// polls this to show a real-time notification while any scan runs.</summary>
     [JsonPropertyName("scan")] public ScanStatusSnapshot Scan { get; set; } = new();
+
+    /// <summary>Console-pushed test notification (debug button on the plugin
+    /// detail page). ClassIsland's provider shows it once when the id changes.</summary>
+    [JsonPropertyName("testNotification")] public TestNotificationSnapshot? TestNotification { get; set; }
+}
+
+/// <summary>One debug/test notification queued for the ClassIsland client.
+/// Monotonic <see cref="Id"/> lets the client dedupe — it only announces an
+/// id it has not shown before.</summary>
+public sealed class TestNotificationSnapshot
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("title")] public string Title { get; set; } = "";
+    [JsonPropertyName("body")] public string Body { get; set; } = "";
+    [JsonPropertyName("kind")] public string Kind { get; set; } = "test";
 }
 
 /// <summary>Serializable snapshot for GET /api/plugins.</summary>
@@ -62,6 +77,27 @@ public static class PluginBridge
     private static readonly object Gate = new();
     private static HttpListener? _listener;
     private static bool _started;
+
+    private static long _testId;
+    private static TestNotificationSnapshot? _testNotification;
+
+    /// <summary>Queues a test notification that the ClassIsland client plugin
+    /// picks up on its next /api/status poll. Used by the plugin detail page's
+    /// debug section to verify the whole link end-to-end.</summary>
+    public static TestNotificationSnapshot PushTestNotification(string title, string body, string kind = "test")
+    {
+        lock (Gate)
+        {
+            _testNotification = new TestNotificationSnapshot
+            {
+                Id = Interlocked.Increment(ref _testId),
+                Title = string.IsNullOrWhiteSpace(title) ? "SevenEndpoint 测试通知" : title,
+                Body = body ?? "",
+                Kind = string.IsNullOrWhiteSpace(kind) ? "test" : kind,
+            };
+            return _testNotification;
+        }
+    }
 
     /// <summary>Effective port. A plugin or the user sets it with the
     /// plugin-override key <c>bridgePort</c>; default 29527.</summary>
@@ -170,7 +206,8 @@ public static class PluginBridge
                             "open:<tag>", "open-plugin:<id>", "open-url:<url>", "set-theme:<mode>",
                             "set-backdrop:<kind>", "set-accent:<#hex>", "set-language:<id>",
                             "set:<key>=<value>", "copy:<bind>", "run:<exe args>", "notify:<title>|<body>",
-                            "clean-now", "boost-now", "export-csv[:<plugin-id>]", "homepage",
+                            "test-notify:<title>|<body>", "clean-now", "boost-now",
+                            "export-csv[:<plugin-id>]", "homepage",
                         },
                     });
                     return;
@@ -267,6 +304,7 @@ public static class PluginBridge
                 LastFreed = AutoCleanService.LastFreed,
             },
             Scan = ScanStatusHub.Snapshot(),
+            TestNotification = _testNotification,
         };
     }
 

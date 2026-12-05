@@ -5,40 +5,44 @@ using Avalonia.Threading;
 using ClassIsland.Core.Abstractions.Services.NotificationProviders;
 using ClassIsland.Core.Attributes;
 using ClassIsland.Core.Models.Notification;
-using Microsoft.Extensions.Hosting;
+using SevenEndpoint.ClassIsland.Models;
 
 namespace SevenEndpoint.ClassIsland.Services;
 
 /// <summary>
-/// Polls the SevenEndpoint localhost Bridge and raises a live notification
-/// whenever a scan is running: the notification text carries the percentage,
-/// checked/total counts and threat count, and a completion note lands when the
-/// scan ends. Everything is best-effort — if the console is closed or the
-/// Bridge is off, the provider simply stays quiet.
+/// Polls the SevenEndpoint localhost Bridge and raises ClassIsland
+/// notifications for: live scan progress, final verdict, threats found,
+/// console-side test notifications, and (optionally) Bridge offline.
+/// Every category is gated by <see cref="ScanNotificationSettings"/> so users
+/// choose exactly which reminders they want. Everything is best-effort — a
+/// closed console or disabled Bridge simply keeps the provider quiet.
 /// </summary>
 [NotificationProviderInfo(
     "D7B4C1E2-9A53-4F6B-8C21-7E5D0A9B3F44",
-    "SevenEndpoint 扫描进度",
-    "本机 SevenEndpoint 控制台扫描时显示实时进度（需开启 Bridge）")]
-public sealed class ScanProgressNotificationProvider : NotificationProviderBase
+    "SevenEndpoint 防护通知",
+    "\uE9D9",
+    "本机控制台扫描进度、威胁拦截与测试提醒（需开启 Bridge，可在设置中选择提醒类别）")]
+public sealed class ScanProgressNotificationProvider : NotificationProviderBase<ScanNotificationSettings>
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(2) };
+    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
     private readonly DispatcherTimer _timer;
     private bool _wasActive;
-    private int _lastPercent = -1;
+    private bool _wasOffline;
+    private int _lastStep = -1;
+    private string _lastPhase = "";
     private string _lastSource = "";
+    private long _lastTestId;
+
     public ScanProgressNotificationProvider()
         : base(autoRegister: true)
     {
-        _timer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(1500),
-        };
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
         _timer.Tick += async (_, _) => await PollAsync();
-        // NotificationProviderBase already implements IHostedService with
-        // sealed StartAsync/StopAsync; starting the poll here avoids hiding
-        // those and keeps the base registration lifecycle intact.
+        // NotificationProviderBase implements IHostedService with non-virtual
+        // StartAsync/StopAsync; starting the poll in the constructor keeps the
+        // base registration lifecycle intact.
         _timer.Start();
     }
 
@@ -52,60 +56,88 @@ public sealed class ScanProgressNotificationProvider : NotificationProviderBase
         }
         catch
         {
-            // Console closed / Bridge off / port changed: go quiet.
+            // Console closed / Bridge off / port changed.
             _wasActive = false;
-            _lastPercent = -1;
+            _lastStep = -1;
+            if (Settings?.NotifyBridgeOffline == true && !_wasOffline)
+            {
+                _wasOffline = true;
+                Show("SevenEndpoint 未连接", "本机 Bridge 未响应 · 请确认控制台运行且已开启联动", TimeSpan.FromSeconds(4));
+            }
             return;
         }
 
-        var scan = status?.Scan;
+        if (status is null) return;
+        _wasOffline = false;
+
+        // Explicit test notification pushed from the console's plugin page.
+        var test = status.TestNotification;
+        if (test is not null && test.Id > 0 && test.Id != _lastTestId)
+        {
+            _lastTestId = test.Id;
+            Show($"测试通知 · {test.Title}", string.IsNullOrEmpty(test.Body) ? "来自 SevenEndpoint 插件页的调试消息" : test.Body,
+                TimeSpan.FromSeconds(6));
+        }
+
+        var scan = status.Scan;
         if (scan is null) return;
 
         if (scan.Active)
         {
             _wasActive = true;
             _lastSource = string.IsNullOrEmpty(scan.Source) ? _lastSource : scan.Source;
-            // Throttle: only re-announce every 5% or on a source/phase change,
-            // otherwise the 1.5s poll would flood the notification queue.
-            var bucket = scan.Percent / 5;
-            if (bucket == _lastPercent && string.IsNullOrEmpty(scan.Phase) is false && _lastPhase == scan.Phase)
-                return;
-            _lastPercent = bucket;
-            _lastPhase = scan.Phase;
 
-            var detail = scan.Total > 0
-                ? $"{scan.Percent}%  ·  {scan.Checked}/{scan.Total} 项  ·  威胁 {scan.Threats}"
-                : $"{scan.Percent}%  ·  威胁 {scan.Threats}";
-            var title = $"SevenEndpoint 扫描中 · {SourceName(_lastSource)} · {detail}";
-            ShowText(title, TimeSpan.FromSeconds(3));
+            // Threats found: one immediate alert, not repeated every tick.
+            if (Settings?.NotifyThreat == true && scan.Threats > 0 && _lastThreats == 0)
+                Show("SevenEndpoint 发现威胁", $"已发现 {scan.Threats} 项威胁 · 来源：{SourceName(_lastSource)}", TimeSpan.FromSeconds(5));
+            _lastThreats = scan.Threats;
+
+            if (Settings?.NotifyProgress == true)
+            {
+                var step = Math.Max(1, Settings.ProgressStepPercent);
+                var bucket = scan.Percent / step;
+                var phaseChanged = !string.Equals(_lastPhase, scan.Phase ?? "", StringComparison.Ordinal);
+                if (bucket != _lastStep || phaseChanged)
+                {
+                    _lastStep = bucket;
+                    _lastPhase = scan.Phase ?? "";
+                    var detail = scan.Total > 0
+                        ? $"{scan.Percent}% · {scan.Checked}/{scan.Total} 项 · 威胁 {scan.Threats}"
+                        : $"{scan.Percent}% · 威胁 {scan.Threats}";
+                    Show($"扫描中 · {SourceName(_lastSource)}", detail, TimeSpan.FromSeconds(3));
+                }
+            }
             return;
         }
 
-        if (_wasActive)
+        if (!_wasActive) return;
+        _wasActive = false;
+        _lastStep = -1;
+        _lastPhase = "";
+        _lastThreats = 0;
+
+        if (Settings?.NotifyResult == true)
         {
-            _wasActive = false;
-            _lastPercent = -1;
-            _lastPhase = "";
             var verdict = string.IsNullOrEmpty(scan.Verdict) ? "完成" : VerdictName(scan.Verdict);
-            ShowText($"SevenEndpoint 扫描{verdict} · 威胁 {scan.Threats}", TimeSpan.FromSeconds(5));
+            Show($"扫描{verdict}", $"来源：{SourceName(_lastSource)} · 威胁 {scan.Threats}", TimeSpan.FromSeconds(5));
         }
     }
 
-    private string _lastPhase = "";
+    private int _lastThreats;
 
-    private void ShowText(string text, TimeSpan duration)
+    private void Show(string title, string body, TimeSpan duration)
     {
         try
         {
             ShowNotification(new NotificationRequest
             {
-                MaskContent = NotificationContent.CreateSimpleTextContent(text, c => c.Duration = duration),
-                OverlayContent = NotificationContent.CreateSimpleTextContent(text, c => c.Duration = duration),
+                MaskContent = NotificationContent.CreateSimpleTextContent(title, c => c.Duration = duration),
+                OverlayContent = NotificationContent.CreateSimpleTextContent(body, c => c.Duration = duration),
             });
         }
         catch
         {
-            // A bad notification must never take down the polling loop.
+            // A malformed notification must never take down the polling loop.
         }
     }
 
@@ -113,8 +145,6 @@ public sealed class ScanProgressNotificationProvider : NotificationProviderBase
     {
         get
         {
-            // Matches the console default (29527). Users who changed the port
-            // can set SEVENENDPOINT_BRIDGE_PORT in the ClassIsland process.
             var raw = Environment.GetEnvironmentVariable("SEVENENDPOINT_BRIDGE_PORT");
             return int.TryParse(raw, out var p) && p is >= 1024 and <= 65535 ? p : 29527;
         }
@@ -138,14 +168,17 @@ public sealed class ScanProgressNotificationProvider : NotificationProviderBase
         _ => "完成",
     };
 
-    private static readonly JsonSerializerOptions JsonOpts = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
-
     private sealed class BridgeStatus
     {
         [JsonPropertyName("scan")] public ScanStatus? Scan { get; set; }
+        [JsonPropertyName("testNotification")] public TestNotification? TestNotification { get; set; }
+    }
+
+    private sealed class TestNotification
+    {
+        [JsonPropertyName("id")] public long Id { get; set; }
+        [JsonPropertyName("title")] public string Title { get; set; } = "";
+        [JsonPropertyName("body")] public string Body { get; set; } = "";
     }
 
     private sealed class ScanStatus

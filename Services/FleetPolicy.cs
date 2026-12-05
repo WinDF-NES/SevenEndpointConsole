@@ -180,8 +180,7 @@ public static class FleetPolicy
             switch (type)
             {
                 case "message":
-                    ShowMessage(text);
-                    receipt = "已显示消息";
+                    receipt = ShowMessage(text);
                     break;
                 case "scan":
                     Views.FleetPage.RequestScan(text);
@@ -289,7 +288,9 @@ public static class FleetPolicy
         catch (Exception ex) { return "执行失败: " + ex.Message; }
     }
 
-    private static void ShowMessage(string text)
+    private static ContentDialog? _activeDialog;
+
+    private static string ShowMessage(string text)
     {
         var root = App.MainWindow?.Content as FrameworkElement;
         var dialog = new ContentDialog
@@ -299,7 +300,25 @@ public static class FleetPolicy
             CloseButtonText = "知道了",
         };
         if (root is not null) dialog.XamlRoot = root.XamlRoot;
-        _ = dialog.ShowAsync();
+        // WinUI 同一 XamlRoot 只允许一个打开的 ContentDialog；连续下发消息时
+        // 先关掉上一条，否则 ShowAsync 抛 "Only a single ContentDialog..."。
+        try
+        {
+            if (_activeDialog is not null && _activeDialog.XamlRoot == dialog.XamlRoot)
+                _activeDialog.Hide();
+        }
+        catch { }
+        _activeDialog = dialog;
+        dialog.Closed += (_, _) => { if (_activeDialog == dialog) _activeDialog = null; };
+        try
+        {
+            _ = dialog.ShowAsync();
+            return "已显示消息";
+        }
+        catch (Exception ex)
+        {
+            return "消息显示失败: " + ex.Message;
+        }
     }
 
     private static void QueueRestart()

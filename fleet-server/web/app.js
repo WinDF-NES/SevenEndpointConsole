@@ -49,6 +49,7 @@
 
   // ---------- 登录 / 会话 ----------
   function showLogin(msg) {
+    clearInterval(window._seTimer); window._seTimer = null;   // 会话失效后停掉自动刷新，避免反复打断输入
     $("app").hidden = true;
     $("loginPage").style.display = "flex";
     var err = $("loginErr");
@@ -288,9 +289,13 @@
 
   function renderFeatures() {
     var grid = $("featureGrid");
+    $("policyLockBar").hidden = !!TEAM;
+    if (!TEAM) {
+      grid.innerHTML = '<div class="empty" style="padding:8px">请先在右上角选择团队，再配置功能限制</div>';
+      return;
+    }
     var pol = DETAIL && DETAIL.policy ? DETAIL.policy : { disabledFeatures: [] };
     var dis = pol.disabledFeatures || [];
-    $("policyLockBar").hidden = !!TEAM;
     grid.innerHTML = FEATURES.map(function (f) {
       var off = dis.indexOf(f.tag) >= 0;
       return "<div class='feature-item " + (off ? "disabled" : "") + "'>" +

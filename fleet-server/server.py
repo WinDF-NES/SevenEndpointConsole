@@ -240,7 +240,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type,Authorization")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Auth-Token")
         if extra:
             for k, v in extra.items():
                 self.send_header(k, v)
@@ -263,8 +263,8 @@ class Handler(BaseHTTPRequestHandler):
             buf = bytearray()
             while True:
                 line = self.rfile.readline().strip()
-                if not line:
-                    continue
+                if not line:   # EOF / 客户端断开，避免死循环
+                    break
                 try:
                     size = int(line.split(b";")[0], 16)
                 except ValueError:
@@ -445,8 +445,10 @@ class Handler(BaseHTTPRequestHandler):
                     if not member:
                         return self.ok({"ok": False, "commands": []})
                     dev = member["deviceId"]
+                    # 注意：一条"全部设备"命令要送达团队里每一台设备。
+                    # 状态 delivered 表示开始投递，所有目标设备拉取完毕才由回执置 done。
                     pending = [c for c in DATA["commands"]
-                               if c["teamCode"] == code and c.get("status") == "pending"
+                               if c["teamCode"] == code and c.get("status") in ("pending", "delivered")
                                and (c.get("deviceId", "") in ("", "all", dev))
                                and dev not in c.get("deliveredTo", [])]
                     for c in pending:
@@ -472,7 +474,18 @@ class Handler(BaseHTTPRequestHandler):
                     if not team or not member or not cmd:
                         return self.ok({"ok": False})
                     cmd["result"] = result
-                    cmd["status"] = status
+                    if status == "done":
+                        # 只有全部"活跃"目标设备都已投递，命令才算完成；
+                        # 长时间失联的设备不阻塞完成判定，等其上线拉取后再判。
+                        cutoff = time.time() - 600
+                        if cmd.get("deviceId", "") in ("", "all"):
+                            targets = [m["deviceId"] for m in team["members"]
+                                       if m.get("lastSeenTs", 0) >= cutoff]
+                        else:
+                            targets = [cmd["deviceId"]]
+                        cmd["status"] = "done" if all(d in cmd.get("deliveredTo", []) for d in targets) else "delivered"
+                    else:
+                        cmd["status"] = status
                     cmd["doneAt"] = hm()
                     save()
                 log("info", "命令回执", "%s -> %s" % (cmd.get("text", ""), result[:40]),
@@ -590,6 +603,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not m:
                     return self.ok({"ok": False, "error": "成员凭证已失效"})
                 m["lastSeen"] = hm()
+                m["lastSeenTs"] = time.time()
                 m["statusText"] = status
                 # 上报被禁用的功能/软件状态（若有）
                 if "disabledApplied" in body:

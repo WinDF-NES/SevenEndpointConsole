@@ -39,14 +39,63 @@
           "deviceName": "DESKTOP-3IMVA6B",
           "token": "57290ed8ca2167ed83a7fc1e827924f2",
           "joinedAt": "2026-12-05 19:39:19",
-          "lastSeen": "20:12:53",
+          "lastSeen": "20:46:11",
           "statusText": "DESKTOP-3IMVA6B",
-          "ip": "127.0.0.1"
+          "ip": "127.0.0.1",
+          "lastSeenTs": 1796474771.324246
         }
       ]
     }
   ],
   "commands": [
+    {
+      "id": "cf41739e53073052273c730ad00993e5",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "【状态机验证】活跃设备判定",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "20:45:48",
+      "from": "web-console",
+      "status": "done",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "已显示消息",
+      "doneAt": "20:45:51"
+    },
+    {
+      "id": "98d84fc7ae060be7defc6df4b7f62c41",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "【弹窗修复验证】消息命令",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "20:44:33",
+      "from": "web-console",
+      "status": "delivered",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "已显示消息",
+      "doneAt": "20:44:36"
+    },
+    {
+      "id": "781efa58b6d306ac8c42fba535717079",
+      "teamCode": "D95H4F",
+      "type": "lock",
+      "text": "管理员远程锁定",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "20:24:00",
+      "from": "web-console",
+      "status": "done",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "已锁定屏幕",
+      "doneAt": "20:24:05"
+    },
     {
       "id": "ae32f77445331078404a202d893c3aaa",
       "teamCode": "D95H4F",
@@ -148,8 +197,10 @@
     "D95H4F": {
       "enabled": true,
       "disabledFeatures": [
-        "store",
-        "boost"
+        "dash",
+        "events",
+        "boost",
+        "store"
       ],
       "blockedApps": [
         "qq",
@@ -159,10 +210,146 @@
       "allowCommands": true,
       "silentMode": false,
       "note": "",
-      "updatedAt": "2026-12-05 19:34:07"
+      "updatedAt": "2026-12-05 20:22:36"
     }
   },
   "logs": [
+    {
+      "time": "2026-12-05 20:46:01",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "_fleettest",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 20:45:51",
+      "level": "info",
+      "action": "命令回执",
+      "detail": "【状态机验证】活跃设备判定 -> 已显示消息",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 20:45:48",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "【状态机验证】活跃设备判定 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 20:45:48",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_fleettest",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 20:44:47",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "_fleettest",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 20:44:36",
+      "level": "info",
+      "action": "命令回执",
+      "detail": "【弹窗修复验证】消息命令 -> 已显示消息",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 20:44:33",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "【弹窗修复验证】消息命令 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 20:44:33",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "_fleettest",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 20:41:27",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 20:40:35",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 20:40:28",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 20:24:05",
+      "level": "info",
+      "action": "命令回执",
+      "detail": "管理员远程锁定 -> 已锁定屏幕",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 20:24:00",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "管理员远程锁定 [lock] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 20:22:36",
+      "level": "info",
+      "action": "更新策略",
+      "detail": "禁用功能=4 禁用软件=2",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 20:22:27",
+      "level": "info",
+      "action": "更新策略",
+      "detail": "禁用功能=3 禁用软件=2",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 20:21:52",
+      "level": "info",
+      "action": "修改密码",
+      "detail": "admin",
+      "team": "",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 20:21:36",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
     {
       "time": "2026-12-05 20:11:47",
       "level": "info",
@@ -306,11 +493,27 @@
   },
   "accounts": {
     "admin": {
-      "salt": "acae92c5b7823ab2",
-      "hash": "cfb0365c108f1f2836428af8855241c146fe5bae3e15eae96407168a27aa5cc9",
+      "salt": "db2b1150f3b8b490",
+      "hash": "12b1d7e2a1c06a3327787738733d2a84f0e98fcf8c1d91c8e17ab97c9420ff3c",
       "createdAt": "2026-12-05 20:11:19",
       "role": "admin"
     }
   },
-  "sessions": {}
+  "sessions": {
+    "9597dd94a2f8883f309c4bf81e00acc0621fcd878ad0871e": {
+      "user": "admin",
+      "createdAt": "2026-12-05 20:21:36",
+      "ip": "127.0.0.1"
+    },
+    "357e260b5df33d9618401c6f455c079d287d9ed770febdce": {
+      "user": "_fleettest",
+      "createdAt": "2026-12-05 20:44:33",
+      "ip": "127.0.0.1"
+    },
+    "2766f25937edc7a22685068078bb9c194af41fc484e98927": {
+      "user": "_fleettest",
+      "createdAt": "2026-12-05 20:45:48",
+      "ip": "127.0.0.1"
+    }
+  }
 }

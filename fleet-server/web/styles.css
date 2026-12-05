@@ -9,6 +9,8 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--text);background:var(--bg)}
+/* hidden 属性优先级最高：防止组件自身的 display 规则覆盖显隐控制 */
+[hidden]{display:none!important}
 .app{display:flex;height:100vh;overflow:hidden}
 
 /* ---------- sidebar ---------- */
@@ -56,7 +58,7 @@ body{margin:0;font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-seri
 .team-switch{display:flex;align-items:center;gap:8px}
 .team-switch label{font-size:12px;color:var(--muted)}
 .team-switch select{height:32px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 8px;font-size:13px;color:var(--text);min-width:170px;outline:none}
-.admin{display:flex;align-items:center;gap:8px;padding-left:14px;border-left:1px solid var(--line)}
+.admin{position:relative;display:flex;align-items:center;gap:8px;padding-left:14px;border-left:1px solid var(--line)}
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--brand-l);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
 .admin-name{font-size:13px}
 
@@ -236,7 +238,7 @@ code{background:#f2f5fa;padding:1px 6px;border-radius:4px;font:12px Consolas,mon
 .admin{position:relative;cursor:pointer}
 .admin .caret{font-size:10px;color:var(--muted)}
 .avatar.big{width:38px;height:38px;font-size:16px}
-.admin-menu{position:absolute;right:0;top:44px;width:190px;background:#fff;border:1px solid var(--line);border-radius:10px;
+.admin-menu{position:absolute;right:0;top:44px;z-index:60;width:190px;background:#fff;border:1px solid var(--line);border-radius:10px;
   box-shadow:0 10px 34px rgba(20,40,80,.16);padding:8px;z-index:60}
 .admin-menu-head{display:flex;align-items:center;gap:10px;padding:8px 10px 12px;border-bottom:1px solid var(--line2)}
 .menu-user{font-size:13px;font-weight:600}

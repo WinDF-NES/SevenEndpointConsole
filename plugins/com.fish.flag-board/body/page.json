@@ -1,0 +1,69 @@
+{
+  "title": "开关面板",
+  "subtitle": "功能开关速拨",
+  "sections": [
+    {
+      "title": "当前状态",
+      "icon": "",
+      "rows": [
+        {
+          "label": "本机 Bridge",
+          "bind": "flag:bridge",
+          "hint": "联动 / 通知依赖"
+        },
+        {
+          "label": "静默启动",
+          "bind": "flag:quiet_start",
+          "hint": "启动不弹主窗"
+        },
+        {
+          "label": "隐私上传保护",
+          "bind": "flag:privacy_enabled",
+          "hint": "云端查杀隐私模式"
+        }
+      ]
+    },
+    {
+      "title": "本机 Bridge",
+      "icon": "",
+      "rows": [
+        {
+          "label": "开启",
+          "type": "link",
+          "action": "set:flag:bridge=true",
+          "hint": "打开联动总线"
+        },
+        {
+          "label": "关闭",
+          "type": "link",
+          "action": "set:flag:bridge=false",
+          "hint": "停用联动"
+        }
+      ]
+    },
+    {
+      "title": "静默启动",
+      "icon": "",
+      "rows": [
+        {
+          "label": "开启",
+          "type": "link",
+          "action": "set:flag:quiet_start=true",
+          "hint": "下次启动生效"
+        },
+        {
+          "label": "关闭",
+          "type": "link",
+          "action": "set:flag:quiet_start=false",
+          "hint": "下次启动生效"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开设置",
+      "kind": "open:set"
+    }
+  ]
+}

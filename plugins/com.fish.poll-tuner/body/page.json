@@ -1,0 +1,47 @@
+{
+  "title": "轮询调频",
+  "subtitle": "数据刷新节奏",
+  "sections": [
+    {
+      "title": "当前间隔",
+      "icon": "",
+      "rows": [
+        {
+          "label": "轮询间隔",
+          "bind": "poll",
+          "hint": "当前生效值"
+        }
+      ]
+    },
+    {
+      "title": "三档切换",
+      "icon": "",
+      "rows": [
+        {
+          "label": "Fast · 1000ms",
+          "type": "link",
+          "action": "set:pollrate=Fast",
+          "hint": "最跟手，流量最大"
+        },
+        {
+          "label": "Normal · 1500ms",
+          "type": "link",
+          "action": "set:pollrate=Normal",
+          "hint": "默认档"
+        },
+        {
+          "label": "Eco · 3000ms",
+          "type": "link",
+          "action": "set:pollrate=Eco",
+          "hint": "省电流量的笔记本档"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "刷新数据",
+      "kind": "refresh"
+    }
+  ]
+}

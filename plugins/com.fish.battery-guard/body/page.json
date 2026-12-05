@@ -1,0 +1,46 @@
+{
+  "title": "电池健康台",
+  "subtitle": "系统电源实时数据",
+  "sections": [
+    {
+      "title": "电池状态",
+      "icon": "",
+      "rows": [
+        {
+          "label": "电量",
+          "bind": "battery",
+          "hint": "系统电源 API"
+        },
+        {
+          "label": "电源状态",
+          "bind": "battery-status",
+          "hint": "接电 / 电池供电 / 充电中"
+        }
+      ]
+    },
+    {
+      "title": "相关入口",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开设置",
+          "type": "link",
+          "action": "open:set",
+          "hint": "系统电源相关设置"
+        },
+        {
+          "label": "刷新数据",
+          "type": "link",
+          "action": "refresh",
+          "hint": "立即重新采样"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开仪表板",
+      "kind": "open:dash"
+    }
+  ]
+}

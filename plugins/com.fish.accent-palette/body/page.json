@@ -1,0 +1,83 @@
+{
+  "title": "强调色板",
+  "subtitle": "一键强调色",
+  "sections": [
+    {
+      "title": "当前强调色",
+      "icon": "",
+      "rows": [
+        {
+          "label": "当前 HEX",
+          "bind": "accent",
+          "hint": "复制到剪贴板可存档"
+        },
+        {
+          "label": "复制当前色",
+          "type": "link",
+          "action": "copy:accent",
+          "hint": "#RRGGBB"
+        }
+      ]
+    },
+    {
+      "title": "精选色卡",
+      "icon": "",
+      "rows": [
+        {
+          "label": "海雾蓝",
+          "type": "link",
+          "action": "set-accent:#0EA5E9",
+          "hint": "#0EA5E9"
+        },
+        {
+          "label": "青松绿",
+          "type": "link",
+          "action": "set-accent:#22C55E",
+          "hint": "#22C55E"
+        },
+        {
+          "label": "琥珀橙",
+          "type": "link",
+          "action": "set-accent:#F59E0B",
+          "hint": "#F59E0B"
+        },
+        {
+          "label": "落日红",
+          "type": "link",
+          "action": "set-accent:#EF4444",
+          "hint": "#EF4444"
+        },
+        {
+          "label": "鸢尾紫",
+          "type": "link",
+          "action": "set-accent:#8B5CF6",
+          "hint": "#8B5CF6"
+        },
+        {
+          "label": "樱粉",
+          "type": "link",
+          "action": "set-accent:#EC4899",
+          "hint": "#EC4899"
+        },
+        {
+          "label": "湖水青",
+          "type": "link",
+          "action": "set-accent:#14B8A6",
+          "hint": "#14B8A6"
+        },
+        {
+          "label": "靛蓝",
+          "type": "link",
+          "action": "set-accent:#6366F1",
+          "hint": "#6366F1"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开设置",
+      "kind": "open:set"
+    }
+  ]
+}

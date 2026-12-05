@@ -1,0 +1,51 @@
+{
+  "title": "防护评分卡",
+  "subtitle": "防护覆盖速读",
+  "sections": [
+    {
+      "title": "防护",
+      "icon": "",
+      "rows": [
+        {
+          "label": "防护评分",
+          "bind": "protection",
+          "hint": "实时防护覆盖情况"
+        },
+        {
+          "label": "总体防护",
+          "bind": "protection-status",
+          "hint": "当前防护判定"
+        },
+        {
+          "label": "文件实时防护",
+          "bind": "file-protect-status",
+          "hint": "开 / 关"
+        }
+      ]
+    },
+    {
+      "title": "入口",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开仪表板",
+          "type": "link",
+          "action": "open:dash",
+          "hint": "完整覆盖视图"
+        },
+        {
+          "label": "刷新数据",
+          "type": "link",
+          "action": "refresh",
+          "hint": "立即重读"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开仪表板",
+      "kind": "open:dash"
+    }
+  ]
+}

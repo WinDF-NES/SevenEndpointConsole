@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.process-scope",
+  "name": "进程瞭望",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "report",
+  "author": "一只大肥鱼",
+  "description": "系统进程总数、操作系统版本与 .NET 运行时版本实时绑定；配合卸载残留工具与导出 CSV 快速留存环境快照。数据 5 秒缓存，不逐个枚举进程明细。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "进程",
+    "系统版本",
+    "快照"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

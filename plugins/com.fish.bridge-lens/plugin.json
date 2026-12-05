@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.bridge-lens",
+  "name": "联动透镜",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "NewEraAgent",
+  "description": "本机 Bridge 端口 / 状态地址 / 已装插件数实时绑定，地址一键复制。给做联动的用户（ClassIsland、脚本、首页组件）随时核对端口。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "Bridge",
+    "联动",
+    "API"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

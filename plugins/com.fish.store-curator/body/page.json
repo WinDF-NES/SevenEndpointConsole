@@ -1,0 +1,66 @@
+{
+  "title": "商店精选单",
+  "subtitle": "编辑精选直达",
+  "sections": [
+    {
+      "title": "精选扩展",
+      "icon": "",
+      "rows": [
+        {
+          "label": "电池健康台",
+          "type": "link",
+          "action": "open-plugin:com.fish.battery-guard",
+          "hint": "电量面板"
+        },
+        {
+          "label": "网络雷达",
+          "type": "link",
+          "action": "open-plugin:com.fish.net-radar",
+          "hint": "网卡状态"
+        },
+        {
+          "label": "主题工坊",
+          "type": "link",
+          "action": "open-plugin:com.fish.theme-studio",
+          "hint": "外观切换"
+        },
+        {
+          "label": "拦截速览",
+          "type": "link",
+          "action": "open-plugin:com.fish.inter-digest",
+          "hint": "拦截计数"
+        },
+        {
+          "label": "一键保养台",
+          "type": "link",
+          "action": "open-plugin:com.fish.one-tap-care",
+          "hint": "清理提速"
+        },
+        {
+          "label": "联动透镜",
+          "type": "link",
+          "action": "open-plugin:com.fish.bridge-lens",
+          "hint": "Bridge 观测"
+        }
+      ]
+    },
+    {
+      "title": "更多",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开插件商店",
+          "type": "link",
+          "action": "open:store",
+          "hint": "浏览全部扩展"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开商店",
+      "kind": "open:store"
+    }
+  ]
+}

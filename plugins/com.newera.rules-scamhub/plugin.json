@@ -1,0 +1,22 @@
+{
+  "id": "com.newera.rules-scamhub",
+  "name": "诈骗话术站点包",
+  "version": "1.0.0",
+  "type": "resource",
+  "category": "security",
+  "author": "NewEraAgent",
+  "description": "为 Web 防护 scam 分类补充诈骗话术站占位域名（仿冒登录、假客服、返利诱饵模式域名），并集去重合并，禁用即移除。占位域名用于演示合并链路，实际拦截以内置情报源为准。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "规则包",
+    "反诈骗",
+    "并集合并"
+  ],
+  "minVersion": "1.3.0"
+}

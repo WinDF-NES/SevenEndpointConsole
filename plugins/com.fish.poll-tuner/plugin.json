@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.poll-tuner",
+  "name": "轮询调频",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "一只大肥鱼",
+  "description": "在 Fast（1000ms）/ Normal（1500ms）/ Eco（3000ms）三档轮询之间一键切换，当前间隔实时绑定。笔记本续航吃紧时切 Eco，盯盘时切 Fast。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "轮询",
+    "性能",
+    "续航"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

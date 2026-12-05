@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.quar-quick",
+  "name": "隔离区速览",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "security",
+  "author": "NewEraAgent",
+  "description": "隔离区条目数量实时绑定 + 直达隔离区页面做复核 / 还原 / 删除。数字为 0 时安心，不为 0 时一键过去处理。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "隔离区",
+    "复核",
+    "安全"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

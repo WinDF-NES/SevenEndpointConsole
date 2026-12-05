@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.battery-guard",
+  "name": "电池健康台",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "一只大肥鱼",
+  "description": "笔记本用户的电量面板：电量百分比、电源状态（接电 / 电池 / 充电）实时读取，仪表盘小组件常驻显示。数据来自系统电源 API，5 秒缓存，不耗电不联网。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "电池",
+    "笔记本",
+    "实时"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.inter-digest",
+  "name": "拦截速览",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "security",
+  "author": "NewEraAgent",
+  "description": "累计拦截数、放行数与拦截明细入口一页速览，仪表盘常驻小组件。只读呈现，不替代完整拦截记录页。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "拦截",
+    "速览",
+    "安全"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

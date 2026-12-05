@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.one-tap-care",
+  "name": "一键保养台",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "一只大肥鱼",
+  "description": "把 clean-now 与 boost-now 两个保养动作 + 回收站 / 内存 / 系统盘三组数据集中到一个页面，仪表盘常驻双按钮小组件，日常保养两秒完成。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "保养",
+    "清理",
+    "提速"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

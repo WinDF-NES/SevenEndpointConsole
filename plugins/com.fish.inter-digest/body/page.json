@@ -1,0 +1,51 @@
+{
+  "title": "拦截速览",
+  "subtitle": "拦截数据速读",
+  "sections": [
+    {
+      "title": "实时计数",
+      "icon": "",
+      "rows": [
+        {
+          "label": "累计拦截",
+          "bind": "interceptions",
+          "hint": "本会话拦截明细数"
+        },
+        {
+          "label": "已拦截",
+          "bind": "blocked",
+          "hint": "文件防护拦截计数"
+        },
+        {
+          "label": "已放行",
+          "bind": "released",
+          "hint": "复核后放行计数"
+        }
+      ]
+    },
+    {
+      "title": "入口",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开拦截记录",
+          "type": "link",
+          "action": "open:inter",
+          "hint": "全部实时拦截明细"
+        },
+        {
+          "label": "刷新数据",
+          "type": "link",
+          "action": "refresh",
+          "hint": "立即重读"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开拦截记录",
+      "kind": "open:inter"
+    }
+  ]
+}

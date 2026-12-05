@@ -1,0 +1,51 @@
+{
+  "title": "进程瞭望",
+  "subtitle": "进程与运行环境",
+  "sections": [
+    {
+      "title": "实时数据",
+      "icon": "",
+      "rows": [
+        {
+          "label": "进程总数",
+          "bind": "proc-count",
+          "hint": "系统全部进程（5 秒缓存）"
+        },
+        {
+          "label": "操作系统",
+          "bind": "os-build",
+          "hint": "Windows 版本描述"
+        },
+        {
+          "label": ".NET 运行时",
+          "bind": "net-version",
+          "hint": "控制台运行于其上"
+        }
+      ]
+    },
+    {
+      "title": "延伸",
+      "icon": "",
+      "rows": [
+        {
+          "label": "卸载残留工具",
+          "type": "link",
+          "action": "open:tool-uninstall",
+          "hint": "清理不再需要的程序"
+        },
+        {
+          "label": "导出快照 CSV",
+          "type": "link",
+          "action": "export-csv",
+          "hint": "留存当前数据"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "导出 CSV",
+      "kind": "export-csv"
+    }
+  ]
+}

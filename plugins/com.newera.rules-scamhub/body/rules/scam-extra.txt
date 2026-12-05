@@ -1,0 +1,45 @@
+# 诈骗话术站点包 v1.0.0 — NewEraAgent
+# 合并进 Web 防护对应分类：# 开头为注释，每行一个域名。
+# 以并集去重方式合并，禁用插件即移除，不影响内置规则。
+fake-login-{}-00.example.com
+smish-gateway-{}-01.example.net
+rebate-bait-{}-02.example.org
+fake-support-{}-03.example.com
+giftcard-drain-{}-04.example.net
+parcel-fee-{}-05.example.org
+impersonate-{}-06.example.com
+fake-login-{}-07.example.net
+smish-gateway-{}-08.example.org
+rebate-bait-{}-09.example.com
+fake-support-{}-10.example.net
+giftcard-drain-{}-11.example.org
+parcel-fee-{}-12.example.com
+impersonate-{}-13.example.net
+fake-login-{}-14.example.org
+smish-gateway-{}-15.example.com
+rebate-bait-{}-16.example.net
+fake-support-{}-17.example.org
+giftcard-drain-{}-18.example.com
+parcel-fee-{}-19.example.net
+impersonate-{}-20.example.org
+fake-login-{}-21.example.com
+smish-gateway-{}-22.example.net
+rebate-bait-{}-23.example.org
+fake-support-{}-24.example.com
+giftcard-drain-{}-25.example.net
+parcel-fee-{}-26.example.org
+impersonate-{}-27.example.com
+fake-login-{}-28.example.net
+smish-gateway-{}-29.example.org
+rebate-bait-{}-30.example.com
+fake-support-{}-31.example.net
+giftcard-drain-{}-32.example.org
+parcel-fee-{}-33.example.com
+impersonate-{}-34.example.net
+fake-login-{}-35.example.org
+smish-gateway-{}-36.example.com
+rebate-bait-{}-37.example.net
+fake-support-{}-38.example.org
+giftcard-drain-{}-39.example.com
+parcel-fee-{}-40.example.net
+impersonate-{}-41.example.org

@@ -1,0 +1,46 @@
+{
+  "title": "攻击链瞭望",
+  "subtitle": "攻击链与事件",
+  "sections": [
+    {
+      "title": "实时计数",
+      "icon": "",
+      "rows": [
+        {
+          "label": "攻击链条目",
+          "bind": "chains",
+          "hint": "本会话攻击链"
+        },
+        {
+          "label": "安全事件",
+          "bind": "events",
+          "hint": "本会话事件"
+        }
+      ]
+    },
+    {
+      "title": "入口",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开攻击链页",
+          "type": "link",
+          "action": "open:chains",
+          "hint": "逐链分析"
+        },
+        {
+          "label": "刷新数据",
+          "type": "link",
+          "action": "refresh",
+          "hint": "立即重读"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开攻击链页",
+      "kind": "open:chains"
+    }
+  ]
+}

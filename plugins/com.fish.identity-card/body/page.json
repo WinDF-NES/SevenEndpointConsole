@@ -1,0 +1,61 @@
+{
+  "title": "环境名片",
+  "subtitle": "求助 / 晒机一页截全",
+  "sections": [
+    {
+      "title": "我的环境",
+      "icon": "",
+      "rows": [
+        {
+          "label": "控制台版本",
+          "bind": "version",
+          "hint": "Major.Minor.Build"
+        },
+        {
+          "label": "更新通道",
+          "bind": "channel",
+          "hint": "Stable / Beta / Dev"
+        },
+        {
+          "label": "界面语言",
+          "bind": "language",
+          "hint": "当前语言 ID"
+        },
+        {
+          "label": "主题",
+          "bind": "theme",
+          "hint": "深 / 浅"
+        },
+        {
+          "label": "强调色",
+          "bind": "accent",
+          "hint": "HEX"
+        }
+      ]
+    },
+    {
+      "title": "复制",
+      "icon": "",
+      "rows": [
+        {
+          "label": "复制版本号",
+          "type": "link",
+          "action": "copy:version",
+          "hint": "进剪贴板"
+        },
+        {
+          "label": "复制强调色",
+          "type": "link",
+          "action": "copy:accent",
+          "hint": "进剪贴板"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开关于页",
+      "kind": "open:about"
+    }
+  ]
+}

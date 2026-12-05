@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.accent-palette",
+  "name": "强调色板",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "appearance",
+  "author": "NewEraAgent",
+  "description": "八款精选强调色一键换装：当前色实时绑定预览，点色块即改即存。与设置页强调色选择器同一持久化路径。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "强调色",
+    "换装",
+    "一键"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

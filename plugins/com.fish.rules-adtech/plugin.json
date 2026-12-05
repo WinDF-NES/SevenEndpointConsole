@@ -1,0 +1,22 @@
+{
+  "id": "com.fish.rules-adtech",
+  "name": "广告联盟域名包",
+  "version": "1.0.0",
+  "type": "resource",
+  "category": "security",
+  "author": "一只大肥鱼",
+  "description": "为 Web 防护 ads 分类补充广告联盟交付域名（投放 / 竞价 / 交付类），并集去重合并进内置规则库，禁用即移除，不覆盖内置条目。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "规则包",
+    "广告联盟",
+    "并集合并"
+  ],
+  "minVersion": "1.3.0"
+}

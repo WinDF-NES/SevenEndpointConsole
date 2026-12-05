@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.flag-board",
+  "name": "开关面板",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "一只大肥鱼",
+  "description": "控制台常用功能开关集中面板：本机 Bridge、静默启动、隐私上传保护三组开关实时绑定当前状态，点行即切换 true / false，与设置页同一持久化。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "开关",
+    "Bridge",
+    "隐私"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

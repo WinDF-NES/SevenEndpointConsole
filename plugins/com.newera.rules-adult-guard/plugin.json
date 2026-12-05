@@ -1,0 +1,22 @@
+{
+  "id": "com.newera.rules-adult-guard",
+  "name": "成人站点守护包",
+  "version": "1.0.0",
+  "type": "resource",
+  "category": "security",
+  "author": "NewEraAgent",
+  "description": "为 Web 防护 adult 分类补充成人站点占位域名（家长守护场景），并集去重合并进内置规则库，禁用即移除。占位域名用于演示合并链路，实际拦截以内置 adult 情报源为准。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "规则包",
+    "家长守护",
+    "并集合并"
+  ],
+  "minVersion": "1.3.0"
+}

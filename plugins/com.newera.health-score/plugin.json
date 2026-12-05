@@ -1,0 +1,23 @@
+{
+  "id": "com.newera.health-score",
+  "name": "防护评分卡",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "security",
+  "author": "NewEraAgent",
+  "description": "防护评分与实时文件防护状态常驻卡片：评分、总体防护、文件实时防护三组实时绑定 + 仪表盘小组件，直跳仪表板看完整覆盖。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "防护评分",
+    "实时防护",
+    "小组件"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

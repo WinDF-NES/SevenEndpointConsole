@@ -1,0 +1,33 @@
+{
+  "title": "运行时钟",
+  "subtitle": "时长与时间",
+  "sections": [
+    {
+      "title": "实时",
+      "icon": "",
+      "rows": [
+        {
+          "label": "本次运行时长",
+          "bind": "uptime",
+          "hint": "自控制台启动起"
+        },
+        {
+          "label": "本机时间",
+          "bind": "time",
+          "hint": "每 2 秒刷新"
+        },
+        {
+          "label": "本机日期",
+          "bind": "date",
+          "hint": "跟随系统区域"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "刷新数据",
+      "kind": "refresh"
+    }
+  ]
+}

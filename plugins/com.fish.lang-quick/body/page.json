@@ -1,0 +1,53 @@
+{
+  "title": "语言快切",
+  "subtitle": "界面语言一键切换",
+  "sections": [
+    {
+      "title": "当前语言",
+      "icon": "",
+      "rows": [
+        {
+          "label": "语言 ID",
+          "bind": "language",
+          "hint": "zh-CN / en-US / …"
+        }
+      ]
+    },
+    {
+      "title": "切换",
+      "icon": "",
+      "rows": [
+        {
+          "label": "简体中文",
+          "type": "link",
+          "action": "set-language:zh-CN",
+          "hint": "zh-CN"
+        },
+        {
+          "label": "English",
+          "type": "link",
+          "action": "set-language:en-US",
+          "hint": "en-US"
+        },
+        {
+          "label": "日本語",
+          "type": "link",
+          "action": "set-language:ja-JP",
+          "hint": "ja-JP"
+        },
+        {
+          "label": "한국어",
+          "type": "link",
+          "action": "set-language:ko-KR",
+          "hint": "ko-KR"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开设置",
+      "kind": "open:set"
+    }
+  ]
+}

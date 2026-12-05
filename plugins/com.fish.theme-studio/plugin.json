@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.theme-studio",
+  "name": "主题工坊",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "appearance",
+  "author": "一只大肥鱼",
+  "description": "深浅色主题 × 四种背景材质的即时切换面板：当前主题 / 材质 / 强调色实时绑定，点按即改即存，与设置页同一套 Set 路径，不改坏配置。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "主题",
+    "材质",
+    "切换"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

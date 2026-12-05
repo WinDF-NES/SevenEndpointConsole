@@ -1,0 +1,46 @@
+{
+  "title": "回收站雷达",
+  "subtitle": "回收站体积与清理",
+  "sections": [
+    {
+      "title": "回收站",
+      "icon": "",
+      "rows": [
+        {
+          "label": "回收站体积",
+          "bind": "recycle",
+          "hint": "Shell 回收站实时统计"
+        },
+        {
+          "label": "清理状态",
+          "bind": "cleaning",
+          "hint": "空闲 / 运行中"
+        }
+      ]
+    },
+    {
+      "title": "行动",
+      "icon": "",
+      "rows": [
+        {
+          "label": "立即清理",
+          "type": "link",
+          "action": "clean-now",
+          "hint": "执行 clean-now 保养"
+        },
+        {
+          "label": "打开清理页",
+          "type": "link",
+          "action": "open:cleanup",
+          "hint": "查看明细"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "立即清理",
+      "kind": "clean-now"
+    }
+  ]
+}

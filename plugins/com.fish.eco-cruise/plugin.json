@@ -1,0 +1,22 @@
+{
+  "id": "com.fish.eco-cruise",
+  "name": "省电巡航",
+  "version": "1.0.0",
+  "type": "modification",
+  "category": "tool",
+  "author": "NewEraAgent",
+  "description": "笔记本省电组合：轮询降为 Eco（3000ms）并追加「· 巡航」标题标记，其余设置一律不动。可逆覆盖层，禁用即还原，适合出差 / 电池场景常备。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "省电",
+    "续航",
+    "可逆覆盖"
+  ],
+  "minVersion": "1.3.0"
+}

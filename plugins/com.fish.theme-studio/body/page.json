@@ -1,0 +1,81 @@
+{
+  "title": "主题工坊",
+  "subtitle": "外观即时切换",
+  "sections": [
+    {
+      "title": "当前外观",
+      "icon": "",
+      "rows": [
+        {
+          "label": "主题",
+          "bind": "theme",
+          "hint": "跟随当前 ActualTheme"
+        },
+        {
+          "label": "背景材质",
+          "bind": "backdrop",
+          "hint": "Mica / MicaAlt / Acrylic / None"
+        },
+        {
+          "label": "强调色",
+          "bind": "accent",
+          "hint": "当前 HEX"
+        }
+      ]
+    },
+    {
+      "title": "主题",
+      "icon": "",
+      "rows": [
+        {
+          "label": "切换深色",
+          "type": "link",
+          "action": "set-theme:Dark",
+          "hint": "立即生效"
+        },
+        {
+          "label": "切换浅色",
+          "type": "link",
+          "action": "set-theme:Light",
+          "hint": "立即生效"
+        }
+      ]
+    },
+    {
+      "title": "材质",
+      "icon": "",
+      "rows": [
+        {
+          "label": "Mica",
+          "type": "link",
+          "action": "set-backdrop:Mica",
+          "hint": "默认云母"
+        },
+        {
+          "label": "MicaAlt",
+          "type": "link",
+          "action": "set-backdrop:MicaAlt",
+          "hint": "替代云母"
+        },
+        {
+          "label": "Acrylic",
+          "type": "link",
+          "action": "set-backdrop:Acrylic",
+          "hint": "亚克力"
+        },
+        {
+          "label": "None",
+          "type": "link",
+          "action": "set-backdrop:None",
+          "hint": "纯色"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开设置",
+      "kind": "open:set"
+    }
+  ]
+}

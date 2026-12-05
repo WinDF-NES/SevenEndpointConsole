@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.chain-watch",
+  "name": "攻击链瞭望",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "security",
+  "author": "NewEraAgent",
+  "description": "攻击链与安全事件计数实时绑定 + 直达攻击链分析页。适合常开在副屏盯着攻击链条目有没有新增。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "攻击链",
+    "事件",
+    "分析"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

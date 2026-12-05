@@ -1,0 +1,45 @@
+# 流氓广告网络包 v1.0.0 — 一只大肥鱼
+# 合并进 Web 防护对应分类：# 开头为注释，每行一个域名。
+# 以并集去重方式合并，禁用插件即移除，不影响内置规则。
+ad-exchange-{}-00.example.com
+bid-relay-{}-01.example.net
+banner-farm-{}-02.example.org
+adserver-{}-03.example.com
+adx-delivery-{}-04.example.net
+creative-cache-{}-05.example.org
+ad-pixel-{}-06.example.com
+interstitial-{}-07.example.net
+ad-exchange-{}-08.example.org
+bid-relay-{}-09.example.com
+banner-farm-{}-10.example.net
+adserver-{}-11.example.org
+adx-delivery-{}-12.example.com
+creative-cache-{}-13.example.net
+ad-pixel-{}-14.example.org
+interstitial-{}-15.example.com
+ad-exchange-{}-16.example.net
+bid-relay-{}-17.example.org
+banner-farm-{}-18.example.com
+adserver-{}-19.example.net
+adx-delivery-{}-20.example.org
+creative-cache-{}-21.example.com
+ad-pixel-{}-22.example.net
+interstitial-{}-23.example.org
+ad-exchange-{}-24.example.com
+bid-relay-{}-25.example.net
+banner-farm-{}-26.example.org
+adserver-{}-27.example.com
+adx-delivery-{}-28.example.net
+creative-cache-{}-29.example.org
+ad-pixel-{}-30.example.com
+interstitial-{}-31.example.net
+ad-exchange-{}-32.example.org
+bid-relay-{}-33.example.com
+banner-farm-{}-34.example.net
+adserver-{}-35.example.org
+adx-delivery-{}-36.example.com
+creative-cache-{}-37.example.net
+ad-pixel-{}-38.example.org
+interstitial-{}-39.example.com
+ad-exchange-{}-40.example.net
+bid-relay-{}-41.example.org

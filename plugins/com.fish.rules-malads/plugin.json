@@ -1,0 +1,22 @@
+{
+  "id": "com.fish.rules-malads",
+  "name": "流氓广告网络包",
+  "version": "1.0.0",
+  "type": "resource",
+  "category": "security",
+  "author": "一只大肥鱼",
+  "description": "为 Web 防护 ads 分类补充弹窗 / 跳转 / 强插广告网络域名（pop / redirect 类），并集去重合并，禁用即移除。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "规则包",
+    "弹窗广告",
+    "并集合并"
+  ],
+  "minVersion": "1.3.0"
+}

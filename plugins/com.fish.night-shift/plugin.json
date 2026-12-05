@@ -1,0 +1,22 @@
+{
+  "id": "com.fish.night-shift",
+  "name": "夜间护眼模式",
+  "version": "1.0.0",
+  "type": "modification",
+  "category": "appearance",
+  "author": "一只大肥鱼",
+  "description": "一键进入夜间护眼组合：深色主题 + MicaAlt 材质 + 暖橙强调色（#E76F51）+ 轮询降为 Eco（3000ms），窗口标题追加「· 夜航」。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "护眼",
+    "夜间",
+    "可逆覆盖"
+  ],
+  "minVersion": "1.3.0"
+}

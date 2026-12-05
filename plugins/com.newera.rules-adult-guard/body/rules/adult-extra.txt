@@ -1,0 +1,45 @@
+# 成人站点守护包 v1.0.0 — NewEraAgent
+# 合并进 Web 防护对应分类：# 开头为注释，每行一个域名。
+# 以并集去重方式合并，禁用插件即移除，不影响内置规则。
+guard-block-{}-00.example.com
+age-gate-{}-01.example.net
+shield-deny-{}-02.example.org
+guard-block-{}-03.example.com
+age-gate-{}-04.example.net
+shield-deny-{}-05.example.org
+guard-block-{}-06.example.com
+age-gate-{}-07.example.net
+shield-deny-{}-08.example.org
+guard-block-{}-09.example.com
+age-gate-{}-10.example.net
+shield-deny-{}-11.example.org
+guard-block-{}-12.example.com
+age-gate-{}-13.example.net
+shield-deny-{}-14.example.org
+guard-block-{}-15.example.com
+age-gate-{}-16.example.net
+shield-deny-{}-17.example.org
+guard-block-{}-18.example.com
+age-gate-{}-19.example.net
+shield-deny-{}-20.example.org
+guard-block-{}-21.example.com
+age-gate-{}-22.example.net
+shield-deny-{}-23.example.org
+guard-block-{}-24.example.com
+age-gate-{}-25.example.net
+shield-deny-{}-26.example.org
+guard-block-{}-27.example.com
+age-gate-{}-28.example.net
+shield-deny-{}-29.example.org
+guard-block-{}-30.example.com
+age-gate-{}-31.example.net
+shield-deny-{}-32.example.org
+guard-block-{}-33.example.com
+age-gate-{}-34.example.net
+shield-deny-{}-35.example.org
+guard-block-{}-36.example.com
+age-gate-{}-37.example.net
+shield-deny-{}-38.example.org
+guard-block-{}-39.example.com
+age-gate-{}-40.example.net
+shield-deny-{}-41.example.org

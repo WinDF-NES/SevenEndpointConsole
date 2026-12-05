@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.recycle-radar",
+  "name": "回收站雷达",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "NewEraAgent",
+  "description": "回收站体积实时显示 + 一键进入清理页执行 clean-now。清理状态（空闲 / 运行中）同步绑定，仪表盘小组件常驻。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "回收站",
+    "清理",
+    "小组件"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

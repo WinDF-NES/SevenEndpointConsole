@@ -1,0 +1,23 @@
+{
+  "id": "com.newera.toolbelt",
+  "name": "工具腰带",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "NewEraAgent",
+  "description": "控制台内置工具的集中入口：自启动管理、卸载残留、开发者页、插件管理、日志页，五个深链一页直达，替代侧边栏翻找。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "工具",
+    "深链",
+    "直达"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

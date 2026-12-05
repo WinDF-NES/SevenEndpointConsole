@@ -1,0 +1,41 @@
+{
+  "title": "隔离区速览",
+  "subtitle": "隔离条目速读",
+  "sections": [
+    {
+      "title": "隔离区",
+      "icon": "",
+      "rows": [
+        {
+          "label": "隔离条目",
+          "bind": "quarantine",
+          "hint": "当前隔离区条目数"
+        }
+      ]
+    },
+    {
+      "title": "入口",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开隔离区",
+          "type": "link",
+          "action": "open:quar",
+          "hint": "复核 / 还原 / 删除"
+        },
+        {
+          "label": "刷新数据",
+          "type": "link",
+          "action": "refresh",
+          "hint": "立即重读"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开隔离区",
+      "kind": "open:quar"
+    }
+  ]
+}

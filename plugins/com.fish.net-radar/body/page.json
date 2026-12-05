@@ -1,0 +1,38 @@
+{
+  "title": "网络雷达",
+  "subtitle": "本机网络连接状态",
+  "sections": [
+    {
+      "title": "连接状态",
+      "icon": "",
+      "rows": [
+        {
+          "label": "网络连接",
+          "bind": "net-status",
+          "hint": "活动网卡是否在线"
+        },
+        {
+          "label": "网卡名称",
+          "bind": "net-name",
+          "hint": "速率最高的活动网卡"
+        },
+        {
+          "label": "连接类型",
+          "bind": "net-type",
+          "hint": "以太网 / Wi-Fi / 其他"
+        },
+        {
+          "label": "链路速率",
+          "bind": "net-speed",
+          "hint": "网卡协商速率"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "刷新数据",
+      "kind": "refresh"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "title": "一键保养台",
+  "subtitle": "日常保养集中页",
+  "sections": [
+    {
+      "title": "当前状况",
+      "icon": "",
+      "rows": [
+        {
+          "label": "回收站体积",
+          "bind": "recycle",
+          "hint": "待清理空间"
+        },
+        {
+          "label": "内存占用",
+          "bind": "ram-percent",
+          "hint": "提速前的基线"
+        },
+        {
+          "label": "系统盘剩余",
+          "bind": "disk-c",
+          "hint": "C 盘剩余"
+        }
+      ]
+    },
+    {
+      "title": "一键保养",
+      "icon": "",
+      "rows": [
+        {
+          "label": "立即清理（clean-now）",
+          "type": "link",
+          "action": "clean-now",
+          "hint": "跑一遍垃圾清理"
+        },
+        {
+          "label": "立即提速（boost-now）",
+          "type": "link",
+          "action": "boost-now",
+          "hint": "释放内存"
+        },
+        {
+          "label": "打开清理页",
+          "type": "link",
+          "action": "open:cleanup",
+          "hint": "明细与历史"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "立即清理",
+      "kind": "clean-now"
+    },
+    {
+      "label": "立即提速",
+      "kind": "boost-now"
+    }
+  ]
+}

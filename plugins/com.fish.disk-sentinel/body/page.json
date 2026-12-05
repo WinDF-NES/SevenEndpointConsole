@@ -1,0 +1,56 @@
+{
+  "title": "磁盘哨兵",
+  "subtitle": "各分区剩余空间",
+  "sections": [
+    {
+      "title": "分区概览",
+      "icon": "",
+      "rows": [
+        {
+          "label": "C 盘",
+          "bind": "disk-c",
+          "hint": "系统盘"
+        },
+        {
+          "label": "D 盘",
+          "bind": "disk-d",
+          "hint": "无此盘显示空"
+        },
+        {
+          "label": "E 盘",
+          "bind": "disk-e",
+          "hint": "无此盘显示空"
+        },
+        {
+          "label": "F 盘",
+          "bind": "disk-f",
+          "hint": "无此盘显示空"
+        }
+      ]
+    },
+    {
+      "title": "行动",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开垃圾清理",
+          "type": "link",
+          "action": "open:cleanup",
+          "hint": "给系统盘腾地方"
+        },
+        {
+          "label": "刷新数据",
+          "type": "link",
+          "action": "refresh",
+          "hint": "重新读盘"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开清理页",
+      "kind": "open:cleanup"
+    }
+  ]
+}

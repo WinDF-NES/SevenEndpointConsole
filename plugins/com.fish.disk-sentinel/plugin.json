@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.disk-sentinel",
+  "name": "磁盘哨兵",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "一只大肥鱼",
+  "description": "C / D / E / F 盘剩余空间与占用百分比一页看清，未就绪的盘位自动标注。配合控制台清理页快速给系统盘腾地方。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "磁盘",
+    "空间",
+    "清理"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

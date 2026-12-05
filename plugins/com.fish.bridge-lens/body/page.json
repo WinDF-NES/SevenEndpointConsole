@@ -1,0 +1,51 @@
+{
+  "title": "联动透镜",
+  "subtitle": "本机 Bridge 总线",
+  "sections": [
+    {
+      "title": "Bridge 状态",
+      "icon": "",
+      "rows": [
+        {
+          "label": "端口",
+          "bind": "bridge-port",
+          "hint": "本机回环监听"
+        },
+        {
+          "label": "状态地址",
+          "bind": "bridge-url",
+          "hint": "/api/status"
+        },
+        {
+          "label": "已装插件",
+          "bind": "plugins",
+          "hint": "插件运行时计数"
+        }
+      ]
+    },
+    {
+      "title": "动作",
+      "icon": "",
+      "rows": [
+        {
+          "label": "复制状态地址",
+          "type": "link",
+          "action": "copy:bridge-url",
+          "hint": "粘到浏览器可看 JSON"
+        },
+        {
+          "label": "打开联动插件页",
+          "type": "link",
+          "action": "open-plugin:com.windf.bridge-link",
+          "hint": "开关与调试"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开插件管理",
+      "kind": "open:plugins"
+    }
+  ]
+}

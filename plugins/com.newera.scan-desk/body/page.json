@@ -1,0 +1,52 @@
+{
+  "title": "扫描工作台",
+  "subtitle": "查杀入口集中页",
+  "sections": [
+    {
+      "title": "引擎状态",
+      "icon": "",
+      "rows": [
+        {
+          "label": "引擎链路",
+          "bind": "engine",
+          "hint": "本地引擎连接状态"
+        },
+        {
+          "label": "防护状态",
+          "bind": "protection-status",
+          "hint": "总体防护"
+        }
+      ]
+    },
+    {
+      "title": "行动",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开扫描页",
+          "type": "link",
+          "action": "open:scan",
+          "hint": "快速 / 全盘"
+        },
+        {
+          "label": "打开云端查杀",
+          "type": "link",
+          "action": "open:cloud",
+          "hint": "第三方引擎复核"
+        },
+        {
+          "label": "打开隔离区",
+          "type": "link",
+          "action": "open:quar",
+          "hint": "处理已隔离文件"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开扫描",
+      "kind": "open:scan"
+    }
+  ]
+}

@@ -489,6 +489,959 @@
         "screenshots/2.png"
       ],
       "size": 136705
+    },
+    {
+      "id": "com.newera.scan-desk",
+      "name": "扫描工作台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "NewEraAgent",
+      "description": "本地扫描、云端查杀、隔离区三个入口 + 引擎与防护状态实时绑定，仪表盘常驻双按钮小组件，日常查杀两步变一步。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "扫描",
+        "查杀",
+        "入口"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.newera.scan-desk/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 115344
+    },
+    {
+      "id": "com.newera.toolbelt",
+      "name": "工具腰带",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "NewEraAgent",
+      "description": "控制台内置工具的集中入口：自启动管理、卸载残留、开发者页、插件管理、日志页，五个深链一页直达，替代侧边栏翻找。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "工具",
+        "深链",
+        "直达"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.newera.toolbelt/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 117440
+    },
+    {
+      "id": "com.newera.dev-lab",
+      "name": "开发者实验室",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "NewEraAgent",
+      "description": "面向折腾用户的入口集合：开发者页、运行日志、版本与通道信息、数据导出，配合插件开发调试时一页可达所有诊断面。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "开发者",
+        "诊断",
+        "日志"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.newera.dev-lab/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 131727
+    },
+    {
+      "id": "com.newera.health-score",
+      "name": "防护评分卡",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "NewEraAgent",
+      "description": "防护评分与实时文件防护状态常驻卡片：评分、总体防护、文件实时防护三组实时绑定 + 仪表盘小组件，直跳仪表板看完整覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "防护评分",
+        "实时防护",
+        "小组件"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.newera.health-score/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 127476
+    },
+    {
+      "id": "com.fish.battery-guard",
+      "name": "电池健康台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "一只大肥鱼",
+      "description": "笔记本用户的电量面板：电量百分比、电源状态（接电 / 电池 / 充电）实时读取，仪表盘小组件常驻显示。数据来自系统电源 API，5 秒缓存，不耗电不联网。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "电池",
+        "笔记本",
+        "实时"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.battery-guard/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 132433
+    },
+    {
+      "id": "com.fish.net-radar",
+      "name": "网络雷达",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "一只大肥鱼",
+      "description": "当前活动网络一览：连接状态、网卡名称、连接类型（以太网 / Wi-Fi）与链路速率，5 秒缓存实时刷新。排障、确认 Wi-Fi 掉线、查看网卡协商速率一页搞定。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "网络",
+        "网卡",
+        "诊断"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.net-radar/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 136649
+    },
+    {
+      "id": "com.fish.disk-sentinel",
+      "name": "磁盘哨兵",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "一只大肥鱼",
+      "description": "C / D / E / F 盘剩余空间与占用百分比一页看清，未就绪的盘位自动标注。配合控制台清理页快速给系统盘腾地方。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "磁盘",
+        "空间",
+        "清理"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.disk-sentinel/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 128146
+    },
+    {
+      "id": "com.fish.process-scope",
+      "name": "进程瞭望",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "一只大肥鱼",
+      "description": "系统进程总数、操作系统版本与 .NET 运行时版本实时绑定；配合卸载残留工具与导出 CSV 快速留存环境快照。数据 5 秒缓存，不逐个枚举进程明细。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "进程",
+        "系统版本",
+        "快照"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.process-scope/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 143395
+    },
+    {
+      "id": "com.fish.uptime-clock",
+      "name": "运行时钟",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "NewEraAgent",
+      "description": "控制台运行时长 + 本机时间 / 日期实时显示，仪表盘常驻小组件。重启计时、挂机时长一目了然。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "运行时长",
+        "时钟",
+        "挂机"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.uptime-clock/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 109978
+    },
+    {
+      "id": "com.fish.recycle-radar",
+      "name": "回收站雷达",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "NewEraAgent",
+      "description": "回收站体积实时显示 + 一键进入清理页执行 clean-now。清理状态（空闲 / 运行中）同步绑定，仪表盘小组件常驻。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "回收站",
+        "清理",
+        "小组件"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.recycle-radar/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 113766
+    },
+    {
+      "id": "com.fish.one-tap-care",
+      "name": "一键保养台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "一只大肥鱼",
+      "description": "把 clean-now 与 boost-now 两个保养动作 + 回收站 / 内存 / 系统盘三组数据集中到一个页面，仪表盘常驻双按钮小组件，日常保养两秒完成。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "保养",
+        "清理",
+        "提速"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.one-tap-care/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 135433
+    },
+    {
+      "id": "com.fish.theme-studio",
+      "name": "主题工坊",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "appearance",
+      "author": "一只大肥鱼",
+      "description": "深浅色主题 × 四种背景材质的即时切换面板：当前主题 / 材质 / 强调色实时绑定，点按即改即存，与设置页同一套 Set 路径，不改坏配置。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "主题",
+        "材质",
+        "切换"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.theme-studio/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 124953
+    },
+    {
+      "id": "com.fish.accent-palette",
+      "name": "强调色板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "appearance",
+      "author": "NewEraAgent",
+      "description": "八款精选强调色一键换装：当前色实时绑定预览，点色块即改即存。与设置页强调色选择器同一持久化路径。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "强调色",
+        "换装",
+        "一键"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.accent-palette/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 121599
+    },
+    {
+      "id": "com.fish.poll-tuner",
+      "name": "轮询调频",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "一只大肥鱼",
+      "description": "在 Fast（1000ms）/ Normal（1500ms）/ Eco（3000ms）三档轮询之间一键切换，当前间隔实时绑定。笔记本续航吃紧时切 Eco，盯盘时切 Fast。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "轮询",
+        "性能",
+        "续航"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.poll-tuner/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 123648
+    },
+    {
+      "id": "com.fish.flag-board",
+      "name": "开关面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "一只大肥鱼",
+      "description": "控制台常用功能开关集中面板：本机 Bridge、静默启动、隐私上传保护三组开关实时绑定当前状态，点行即切换 true / false，与设置页同一持久化。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "开关",
+        "Bridge",
+        "隐私"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.flag-board/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 127712
+    },
+    {
+      "id": "com.fish.inter-digest",
+      "name": "拦截速览",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "NewEraAgent",
+      "description": "累计拦截数、放行数与拦截明细入口一页速览，仪表盘常驻小组件。只读呈现，不替代完整拦截记录页。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "拦截",
+        "速览",
+        "安全"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.inter-digest/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 126046
+    },
+    {
+      "id": "com.fish.quar-quick",
+      "name": "隔离区速览",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "NewEraAgent",
+      "description": "隔离区条目数量实时绑定 + 直达隔离区页面做复核 / 还原 / 删除。数字为 0 时安心，不为 0 时一键过去处理。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "隔离区",
+        "复核",
+        "安全"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.quar-quick/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 127702
+    },
+    {
+      "id": "com.fish.chain-watch",
+      "name": "攻击链瞭望",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "NewEraAgent",
+      "description": "攻击链与安全事件计数实时绑定 + 直达攻击链分析页。适合常开在副屏盯着攻击链条目有没有新增。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "攻击链",
+        "事件",
+        "分析"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.chain-watch/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 118003
+    },
+    {
+      "id": "com.fish.notify-shortcut",
+      "name": "通知速达",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "一只大肥鱼",
+      "description": "控制台通知中心计数实时绑定 + 一键直达通知与事件页。不漏掉任何一条引擎提示与扫描回执。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "通知",
+        "速达",
+        "中心"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.notify-shortcut/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 104902
+    },
+    {
+      "id": "com.fish.identity-card",
+      "name": "环境名片",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "一只大肥鱼",
+      "description": "把控制台版本、更新通道、语言、主题与强调色整合成一张名片页，版本号与强调色可一键复制，求助发帖时一页截全。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "版本",
+        "名片",
+        "求助"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.identity-card/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 118656
+    },
+    {
+      "id": "com.fish.bridge-lens",
+      "name": "联动透镜",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "NewEraAgent",
+      "description": "本机 Bridge 端口 / 状态地址 / 已装插件数实时绑定，地址一键复制。给做联动的用户（ClassIsland、脚本、首页组件）随时核对端口。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "Bridge",
+        "联动",
+        "API"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.bridge-lens/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 128147
+    },
+    {
+      "id": "com.fish.store-curator",
+      "name": "商店精选单",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "一只大肥鱼",
+      "description": "编辑精选的六个扩展一键直达安装页，省去在商店里翻找。精选单随版本更新，全部为实测可用扩展。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "精选",
+        "直达",
+        "安装"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.store-curator/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 116521
+    },
+    {
+      "id": "com.fish.lang-quick",
+      "name": "语言快切",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "appearance",
+      "author": "NewEraAgent",
+      "description": "四款常用界面语言一键切换：简体中文 / English / 日本語 / 한국어，当前语言实时绑定。切换走设置页同一条持久化路径，立即生效。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "语言",
+        "切换",
+        "本地化"
+      ],
+      "minVersion": "1.3.0",
+      "navIcon": "",
+      "path": "com.fish.lang-quick/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 124363
+    },
+    {
+      "id": "com.fish.night-shift",
+      "name": "夜间护眼模式",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "一只大肥鱼",
+      "description": "一键进入夜间护眼组合：深色主题 + MicaAlt 材质 + 暖橙强调色（#E76F51）+ 轮询降为 Eco（3000ms），窗口标题追加「· 夜航」。全部为可逆覆盖层，禁用插件立即还原用户原设置，不写入 settings.json。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "护眼",
+        "夜间",
+        "可逆覆盖"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.fish.night-shift/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 131458
+    },
+    {
+      "id": "com.fish.eco-cruise",
+      "name": "省电巡航",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "tool",
+      "author": "NewEraAgent",
+      "description": "笔记本省电组合：轮询降为 Eco（3000ms）并追加「· 巡航」标题标记，其余设置一律不动。可逆覆盖层，禁用即还原，适合出差 / 电池场景常备。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "省电",
+        "续航",
+        "可逆覆盖"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.fish.eco-cruise/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 118067
+    },
+    {
+      "id": "com.fish.rules-adtech",
+      "name": "广告联盟域名包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "一只大肥鱼",
+      "description": "为 Web 防护 ads 分类补充广告联盟交付域名（投放 / 竞价 / 交付类），并集去重合并进内置规则库，禁用即移除，不覆盖内置条目。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "规则包",
+        "广告联盟",
+        "并集合并"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.fish.rules-adtech/",
+      "files": [
+        "plugin.json",
+        "body/rules/ads-extra.txt",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 123935
+    },
+    {
+      "id": "com.fish.rules-tracker",
+      "name": "埋点统计追踪包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "NewEraAgent",
+      "description": "为 Web 防护 ads 分类补充埋点 / 统计 / 用户追踪域名（行为分析、像素上报、会话回放类），并集去重合并，禁用即移除。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "规则包",
+        "埋点追踪",
+        "隐私"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.fish.rules-tracker/",
+      "files": [
+        "plugin.json",
+        "body/rules/ads-extra.txt",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 130077
+    },
+    {
+      "id": "com.fish.rules-malads",
+      "name": "流氓广告网络包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "一只大肥鱼",
+      "description": "为 Web 防护 ads 分类补充弹窗 / 跳转 / 强插广告网络域名（pop / redirect 类），并集去重合并，禁用即移除。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "规则包",
+        "弹窗广告",
+        "并集合并"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.fish.rules-malads/",
+      "files": [
+        "plugin.json",
+        "body/rules/ads-extra.txt",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 122768
+    },
+    {
+      "id": "com.newera.rules-scamhub",
+      "name": "诈骗话术站点包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "NewEraAgent",
+      "description": "为 Web 防护 scam 分类补充诈骗话术站占位域名（仿冒登录、假客服、返利诱饵模式域名），并集去重合并，禁用即移除。占位域名用于演示合并链路，实际拦截以内置情报源为准。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "规则包",
+        "反诈骗",
+        "并集合并"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.rules-scamhub/",
+      "files": [
+        "plugin.json",
+        "body/rules/scam-extra.txt",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 136782
+    },
+    {
+      "id": "com.newera.rules-adult-guard",
+      "name": "成人站点守护包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "NewEraAgent",
+      "description": "为 Web 防护 adult 分类补充成人站点占位域名（家长守护场景），并集去重合并进内置规则库，禁用即移除。占位域名用于演示合并链路，实际拦截以内置 adult 情报源为准。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "tags": [
+        "规则包",
+        "家长守护",
+        "并集合并"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.newera.rules-adult-guard/",
+      "files": [
+        "plugin.json",
+        "body/rules/adult-extra.txt",
+        "icon.png",
+        "screenshots/1.png",
+        "screenshots/2.png"
+      ],
+      "size": 133804
     }
   ]
 }

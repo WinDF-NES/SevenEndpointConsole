@@ -1,0 +1,9 @@
+{
+  "overrides": {
+    "theme": "Dark",
+    "backdrop": "MicaAlt",
+    "accent": "#E76F51",
+    "pollRate": "Eco",
+    "titleSuffix": " · 夜航"
+  }
+}

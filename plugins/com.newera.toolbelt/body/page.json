@@ -1,0 +1,54 @@
+{
+  "title": "工具腰带",
+  "subtitle": "内置工具深链",
+  "sections": [
+    {
+      "title": "维护工具",
+      "icon": "",
+      "rows": [
+        {
+          "label": "自启动管理",
+          "type": "link",
+          "action": "open:tool-autorun",
+          "hint": "启动项开关"
+        },
+        {
+          "label": "卸载残留工具",
+          "type": "link",
+          "action": "open:tool-uninstall",
+          "hint": "清理卸载余烬"
+        },
+        {
+          "label": "插件管理",
+          "type": "link",
+          "action": "open:plugins",
+          "hint": "启用 / 禁用 / 卸载"
+        }
+      ]
+    },
+    {
+      "title": "高级",
+      "icon": "",
+      "rows": [
+        {
+          "label": "开发者页",
+          "type": "link",
+          "action": "open:dev",
+          "hint": "诊断与实验功能"
+        },
+        {
+          "label": "日志页",
+          "type": "link",
+          "action": "open:logs",
+          "hint": "运行日志"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开插件商店",
+      "kind": "open:store"
+    }
+  ]
+}

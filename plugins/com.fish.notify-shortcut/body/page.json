@@ -1,0 +1,41 @@
+{
+  "title": "通知速达",
+  "subtitle": "通知中心入口",
+  "sections": [
+    {
+      "title": "通知",
+      "icon": "",
+      "rows": [
+        {
+          "label": "未读通知",
+          "bind": "notifications",
+          "hint": "通知中心条目数"
+        }
+      ]
+    },
+    {
+      "title": "入口",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开通知中心",
+          "type": "link",
+          "action": "open:notis",
+          "hint": "全部通知"
+        },
+        {
+          "label": "打开事件页",
+          "type": "link",
+          "action": "open:events",
+          "hint": "安全事件明细"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开通知中心",
+      "kind": "open:notis"
+    }
+  ]
+}

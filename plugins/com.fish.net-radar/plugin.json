@@ -1,0 +1,23 @@
+{
+  "id": "com.fish.net-radar",
+  "name": "网络雷达",
+  "version": "1.0.0",
+  "type": "feature",
+  "category": "tool",
+  "author": "一只大肥鱼",
+  "description": "当前活动网络一览：连接状态、网卡名称、连接类型（以太网 / Wi-Fi）与链路速率，5 秒缓存实时刷新。排障、确认 Wi-Fi 掉线、查看网卡协商速率一页搞定。",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png"
+  ],
+  "tags": [
+    "网络",
+    "网卡",
+    "诊断"
+  ],
+  "minVersion": "1.3.0",
+  "navIcon": ""
+}

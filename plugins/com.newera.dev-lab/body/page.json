@@ -1,0 +1,57 @@
+{
+  "title": "开发者实验室",
+  "subtitle": "诊断入口集合",
+  "sections": [
+    {
+      "title": "环境",
+      "icon": "",
+      "rows": [
+        {
+          "label": "版本",
+          "bind": "version",
+          "hint": "Major.Minor.Build"
+        },
+        {
+          "label": "更新通道",
+          "bind": "channel",
+          "hint": "当前通道"
+        },
+        {
+          "label": "轮询间隔",
+          "bind": "poll",
+          "hint": "当前生效值"
+        }
+      ]
+    },
+    {
+      "title": "入口",
+      "icon": "",
+      "rows": [
+        {
+          "label": "打开开发者页",
+          "type": "link",
+          "action": "open:dev",
+          "hint": "实验功能与诊断"
+        },
+        {
+          "label": "打开日志页",
+          "type": "link",
+          "action": "open:logs",
+          "hint": "排障第一现场"
+        },
+        {
+          "label": "导出数据 CSV",
+          "type": "link",
+          "action": "export-csv",
+          "hint": "留存分析"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "打开开发者页",
+      "kind": "open:dev"
+    }
+  ]
+}

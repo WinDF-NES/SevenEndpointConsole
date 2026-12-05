@@ -1814,12 +1814,22 @@ public sealed partial class SettingsPage : Page
     /// </summary>
     private FrameworkElement FoldCard(string title, string desc, StackPanel body, bool expanded = true)
     {
+        // ThemeBrush() on a themed key can hand back the other theme's value
+        // (the merged dictionaries settle on Dark), which made the secondary
+        // text white on a light card — invisible. Resolve the grey from the
+        // page's own theme instead so it always contrasts with the surface.
+        // ARGB, not RGB: #9E000000 is semi-transparent BLACK (the light-theme
+        // secondary text), #C5FFFFFF semi-transparent WHITE (dark theme).
+        Brush secondaryText() => new SolidColorBrush(ActualTheme == ElementTheme.Dark
+            ? Windows.UI.Color.FromArgb(0xC5, 0xFF, 0xFF, 0xFF)
+            : Windows.UI.Color.FromArgb(0x9E, 0x00, 0x00, 0x00));
+
         var chevron = new FontIcon
         {
             Glyph = expanded ? "\uE70E" : "\uE70D",
             FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = ThemeBrush("TextFillColorSecondaryBrush"),
+            Foreground = secondaryText(),
         };
 
         var titles = new StackPanel { Spacing = 2 };
@@ -1831,7 +1841,7 @@ public sealed partial class SettingsPage : Page
                 Text = desc,
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = ThemeBrush("TextFillColorSecondaryBrush"),
+                Foreground = secondaryText(),
             });
         }
 
@@ -1855,7 +1865,14 @@ public sealed partial class SettingsPage : Page
 
         var card = new Border
         {
-            Background = ThemeBrush("CardBackgroundFillColorDefaultBrush"),
+            // Match the native SettingsCard surface exactly. Reading the brush
+            // out of Application.Resources is theme-fragile (the merged theme
+            // dictionaries can hand back the other theme's value), so take the
+            // colour straight from the page's own light/dark ramp. The Fluent
+            // key also rendered a shade too grey next to the sibling cards.
+            Background = new SolidColorBrush(ActualTheme == ElementTheme.Dark
+                ? Windows.UI.Color.FromArgb(0xFF, 0x2D, 0x2D, 0x2D)
+                : Windows.UI.Color.FromArgb(0xFF, 0xFD, 0xFD, 0xFE)),
             BorderBrush = ThemeBrush("CardStrokeColorDefaultBrush"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),

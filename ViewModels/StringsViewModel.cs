@@ -491,6 +491,16 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Dev_PollFast => T("Dev_PollFast");
     public string Dev_PollNormal => T("Dev_PollNormal");
     public string Dev_PollEco => T("Dev_PollEco");
+    // Engine-state simulator on the hidden dev page. These are bound from
+    // DevPage.xaml; without the properties the bindings silently resolve to
+    // empty strings and leave a blank block on the page.
+    public string Dev_SimPhase => T("Dev_SimPhase");
+    public string Dev_SimPhaseDesc => T("Dev_SimPhaseDesc");
+    public string Dev_SimWaiting => T("Dev_SimWaiting");
+    public string Dev_SimConnected => T("Dev_SimConnected");
+    public string Dev_SimDisconnected => T("Dev_SimDisconnected");
+    public string Dev_SimAbnormal => T("Dev_SimAbnormal");
+    public string Dev_SimReset => T("Dev_SimReset");
     public string Noti_Empty => T("Noti_Empty");
     public string Noti_PidPrefix => T("Noti_PidPrefix");
     public string Noti_ProcessPrefix => T("Noti_ProcessPrefix");
@@ -508,6 +518,8 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Set_Console => T("Set_Console");
     public string Set_Display => T("Set_Display");
     public string Set_General => T("Set_General");
+    public string Set_ProtectionRules => T("Set_ProtectionRules");
+    public string Set_ProtectionRulesDesc => T("Set_ProtectionRulesDesc");
     public string Set_Language => T("Set_Language");
     public string Set_LanguageDesc => T("Set_LanguageDesc");
     public string Set_ScanModel => T("Set_ScanModel");

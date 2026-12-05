@@ -264,7 +264,7 @@
     {
       "id": "com.windf.bridge-link",
       "name": "ClassIsland 联动助手",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "type": "feature",
       "category": "tool",
       "author": "Classisland代理",
@@ -294,7 +294,7 @@
         "screenshots/2.png",
         "classisland/sevenendpoint-classisland.cipx"
       ],
-      "size": 201066
+      "size": 202362
     },
     {
       "id": "com.windf.cleaner",

@@ -19,6 +19,7 @@ public abstract class SevenEndpointStatusComponentBase : ComponentBase
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(2);
 
+    private readonly TextBlock _label;
     private readonly TextBlock _value = new()
     {
         VerticalAlignment = VerticalAlignment.Center,
@@ -28,9 +29,25 @@ public abstract class SevenEndpointStatusComponentBase : ComponentBase
 
     private readonly DispatcherTimer _timer;
 
+    /// <summary>Muted label shown in front of the value, e.g. "防护".</summary>
+    protected abstract string Label { get; }
+
     protected SevenEndpointStatusComponentBase()
     {
-        Content = _value;
+        _label = new TextBlock
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            FontSize = 14,
+            Opacity = 0.55,
+            Text = Label,
+        };
+        Content = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            Spacing = 6,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { _label, _value },
+        };
         _timer = new DispatcherTimer { Interval = Interval, IsEnabled = true };
         _timer.Tick += async (_, _) => await RefreshAsync();
         _ = RefreshAsync();
@@ -64,6 +81,8 @@ public abstract class SevenEndpointStatusComponentBase : ComponentBase
         "本机控制台的防护状态（需开启 Bridge）")]
     public sealed class Protection : SevenEndpointStatusComponentBase
     {
+        protected override string Label => "防护";
+
         protected override (string, bool) Render(BridgeClient.BridgeStatus s) =>
             (string.IsNullOrWhiteSpace(s.ProtectionStatus) ? "未连接" : s.ProtectionStatus,
              string.Equals(s.ProtectionStatus, "未连接", StringComparison.Ordinal));
@@ -76,6 +95,8 @@ public abstract class SevenEndpointStatusComponentBase : ComponentBase
         "本机控制台实时扫描引擎的运行状态（需开启 Bridge）")]
     public sealed class Engine : SevenEndpointStatusComponentBase
     {
+        protected override string Label => "引擎";
+
         protected override (string, bool) Render(BridgeClient.BridgeStatus s)
         {
             var raw = (s.Engine ?? "").Trim().ToLowerInvariant();
@@ -95,8 +116,10 @@ public abstract class SevenEndpointStatusComponentBase : ComponentBase
         "本机控制台的累计拦截数与隔离数（需开启 Bridge）")]
     public sealed class Interceptions : SevenEndpointStatusComponentBase
     {
+        protected override string Label => "拦截";
+
         protected override (string, bool) Render(BridgeClient.BridgeStatus s) =>
-            ($"拦截 {s.Interceptions} · 隔离 {s.Quarantine}", false);
+            ($"{s.Interceptions} · 隔离 {s.Quarantine}", false);
     }
 
     [ComponentInfo(
@@ -106,6 +129,8 @@ public abstract class SevenEndpointStatusComponentBase : ComponentBase
         "扫描进行时显示实时百分比与已查/总数，空闲显示「空闲」（需开启 Bridge）")]
     public sealed class LiveScan : SevenEndpointStatusComponentBase
     {
+        protected override string Label => "扫描";
+
         protected override (string, bool) Render(BridgeClient.BridgeStatus s) =>
             s.Scan is { Active: true } scan
                 ? ($"{scan.Percent}%（{scan.Checked}/{scan.Total}）", false)
@@ -119,8 +144,10 @@ public abstract class SevenEndpointStatusComponentBase : ComponentBase
         "本机控制台 Bridge 正在使用的端口（需开启 Bridge）")]
     public sealed class Port : SevenEndpointStatusComponentBase
     {
+        protected override string Label => "Bridge";
+
         protected override (string, bool) Render(BridgeClient.BridgeStatus s) =>
-            ($"端口 {s.Port}", false);
+            (s.Port.ToString(), false);
     }
 
     [ComponentInfo(
@@ -130,6 +157,8 @@ public abstract class SevenEndpointStatusComponentBase : ComponentBase
         "本机控制台 Bridge 状态接口的完整 URL（需开启 Bridge）")]
     public sealed class StatusUrl : SevenEndpointStatusComponentBase
     {
+        protected override string Label => "地址";
+
         protected override (string, bool) Render(BridgeClient.BridgeStatus s) =>
             (BridgeClient.StatusUrl(s.Port), false);
     }

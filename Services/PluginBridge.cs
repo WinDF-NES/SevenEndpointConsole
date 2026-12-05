@@ -27,6 +27,9 @@ public sealed class BridgeStatus
     [JsonPropertyName("ramPercent")] public int RamPercent { get; set; }
     [JsonPropertyName("recycleBinBytes")] public long RecycleBinBytes { get; set; }
     [JsonPropertyName("autoClean")] public AutoCleanStatus? AutoClean { get; set; }
+    /// <summary>Live scan progress (engine / download guard / USB). ClassIsland
+    /// polls this to show a real-time notification while any scan runs.</summary>
+    [JsonPropertyName("scan")] public ScanStatusSnapshot Scan { get; set; } = new();
 }
 
 /// <summary>Serializable snapshot for GET /api/plugins.</summary>
@@ -158,7 +161,7 @@ public static class PluginBridge
                         @ref = "https://github.com/WinDF-NES/SevenEndpointConsole",
                         endpoints = new[]
                         {
-                            "GET  /api/status  — protection / load / cleaning snapshot",
+                            "GET  /api/status  — protection / load / cleaning / live scan snapshot",
                             "GET  /api/plugins — installed plugin list",
                             "POST /api/command {\"cmd\":\"open:scan\"} — run a plugin action",
                         },
@@ -263,6 +266,7 @@ public static class PluginBridge
                 LastRun = AutoCleanService.LastRun?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
                 LastFreed = AutoCleanService.LastFreed,
             },
+            Scan = ScanStatusHub.Snapshot(),
         };
     }
 

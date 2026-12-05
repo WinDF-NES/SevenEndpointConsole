@@ -20,7 +20,9 @@
     "span": 2,
     "order": 51,
     "rows": [
+      { "label": "安全状态", "bind": "protection-status" },
       { "label": "引擎状态", "bind": "engine" },
+      { "label": "拦截 / 隔离", "bind": "interceptions" },
       { "label": "Bridge 端口", "bind": "bridge-port" },
       { "label": "状态地址", "bind": "bridge-url" }
     ]

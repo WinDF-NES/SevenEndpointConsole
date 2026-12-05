@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -439,6 +440,11 @@ public sealed partial class PluginStorePage : Page
                           + "    " + T("Plug_Type") + ": " + T(e.KindKey)
                           + "    " + T("Plug_Category") + ": " + T(e.CategoryLocKey);
         DetailIcon.Source = card.Icon;
+        // The ClassIsland bridge plugin ships a real .cipx client plugin in
+        // its repository folder — surface a direct download on its detail page.
+        DownloadClassIslandLink.Visibility =
+            string.Equals(e.Id, "com.windf.bridge-link", StringComparison.OrdinalIgnoreCase)
+                ? Visibility.Visible : Visibility.Collapsed;
         HomeLink.Content = string.IsNullOrEmpty(e.HomepageLabel)
             ? T("Plug_OpenHomepage")
             : e.HomepageLabel + "  ↗";
@@ -577,6 +583,62 @@ public sealed partial class PluginStorePage : Page
         if (_detail is null || string.IsNullOrWhiteSpace(_detail.Entry.Homepage)) return;
         try { await Windows.System.Launcher.LaunchUriAsync(new Uri(_detail.Entry.Homepage)); }
         catch (Exception) { /* no browser association: leave the sheet open */ }
+    }
+
+    private static readonly HttpClient ClientPluginHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
+
+    /// <summary>
+    /// Downloads the ClassIsland .cipx client plugin from this repository into
+    /// the user's Downloads folder, then offers to open that folder. The client
+    /// plugin is what actually shows scan-progress notifications and the
+    /// security-status desktop widget inside ClassIsland.
+    /// </summary>
+    private async void OnDownloadClassIsland(object sender, RoutedEventArgs e)
+    {
+        const string url =
+            "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/com.windf.bridge-link/classisland/sevenendpoint-classisland.cipx";
+        const string fileName = "sevenendpoint-classisland.cipx";
+        string message;
+        bool ok = false;
+        string? target = null;
+        try
+        {
+            var bytes = await ClientPluginHttp.GetByteArrayAsync(url);
+            var downloads = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var dir = Path.Combine(downloads, "Downloads");
+            Directory.CreateDirectory(dir);
+            target = Path.Combine(dir, fileName);
+            File.WriteAllBytes(target, bytes);
+            ok = true;
+            message = $"已下载到：{target}\n\n在 ClassIsland「设置 → 插件 → 从文件安装」中选择此 .cipx 即可。";
+        }
+        catch (Exception ex)
+        {
+            message = "下载失败：" + ex.Message;
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "ClassIsland 端插件",
+            Content = message,
+            CloseButtonText = "关闭",
+            PrimaryButtonText = ok ? "打开所在文件夹" : null,
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        ShellTheme.ApplyTo(dialog);
+        try
+        {
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary && ok && target is not null)
+            {
+                try
+                {
+                    await Windows.System.Launcher.LaunchFolderPathAsync(Path.GetDirectoryName(target)!);
+                }
+                catch (Exception) { }
+            }
+        }
+        catch (Exception) { }
     }
 
     private async void OnInstall(object sender, RoutedEventArgs e)

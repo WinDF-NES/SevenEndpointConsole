@@ -366,6 +366,10 @@ public sealed partial class ScanPage : Page
     /// the volume, staging links) run the bar indeterminate instead.</summary>
     private void OnEngineProgress(EngineScanProgress p, int index, int count, string target)
     {
+        // Feed the process-wide hub so the localhost Bridge can hand the same
+        // progress to ClassIsland (or any other local client) via /api/status.
+        ScanStatusHub.EngineProgress(p, index, count, target);
+
         if (p.Phase != "scan" || p.Total <= 0)
         {
             ScanBar.IsIndeterminate = true;
@@ -397,6 +401,7 @@ public sealed partial class ScanPage : Page
         _cts = cts;
         var ct = cts.Token;
         SetRunning(true);
+        ScanStatusHub.EngineStart(target);
         ResultText.Text = string.Format(Localization.T("Scan_Running"), target);
 
         ScanRun? run = null;
@@ -427,6 +432,10 @@ public sealed partial class ScanPage : Page
         _uiQueue.TryEnqueue(() =>
         UiSafe.Run("ScanPage.xaml.cs:427", () => {
             SetRunning(false);
+            var verdict = error is not null ? "error"
+                : run is { Canceled: true } ? "canceled"
+                : run is { Threats: > 0 } ? "threats" : "clean";
+            ScanStatusHub.EngineEnd(run?.Threats ?? 0, verdict);
             ScanBar.IsIndeterminate = false;
             ScanBar.Value = 100;
             if (error is not null)

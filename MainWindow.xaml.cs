@@ -2501,6 +2501,7 @@ public sealed partial class MainWindow : Window
 
     private void OnCloudScanStarted(string fileName)
     {
+        ScanStatusHub.GuardStart(fileName);
         DispatcherQueue.TryEnqueue(() =>
         UiSafe.Run("MainWindow.xaml.cs:2121", () => {
             try
@@ -2517,11 +2518,13 @@ public sealed partial class MainWindow : Window
 
     private void OnCloudScanProgress(string fileName, double fraction)
     {
+        ScanStatusHub.GuardProgress(fileName, fraction);
         DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:2137", () => _scanToast?.UpdateProgress(fileName, fraction)));
     }
 
     private void OnCloudScanEnded(string verdict)
     {
+        ScanStatusHub.GuardEnd(verdict);
         DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:2142", () => _scanToast?.EndScan(verdict)));
     }
 

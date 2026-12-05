@@ -5,7 +5,7 @@
   "type": "feature",
   "category": "tool",
   "author": "Classisland代理",
-  "description": "一键开启本机 Bridge：端口三档可切，状态地址复制即用，任何本机程序（ClassIsland、脚本、桌面卡片）都能读取控制台防护状态并触发动作。",
+  "description": "一键开启本机 Bridge：端口三档可切，状态地址复制即用。ClassIsland 用户可在详情页下载端插件，实现扫描实时进度通知 + 桌面安全状态小组件。",
   "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "homepageLabel": "GitHub",
   "icon": "icon.png",

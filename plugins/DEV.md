@@ -325,7 +325,19 @@ plugins/
 | 端点 | 说明 |
 |---|---|
 | `GET /` | 能力说明（端点与动作清单） |
-| `GET /api/status` | 状态快照 JSON：版本、防护状态、拦截/通知/隔离计数、CPU、内存%、回收站体积、自动清理状态 |
+| `GET /api/status` | 状态快照 JSON：版本、防护状态、拦截/通知/隔离计数、CPU、内存%、回收站体积、自动清理状态、实时扫描进度（`scan`） |
+
+`scan` 字段是三类扫描（本地引擎 / 下载守卫 / U 盘）汇聚的**当前进度快照**，ClassIsland 轮询即可显示实时通知：
+
+```json
+"scan": {
+  "active": true, "source": "engine", "percent": 42,
+  "checked": 840, "total": 2000, "threats": 1,
+  "current": "C:\\Users\\...", "phase": "scan", "verdict": ""
+}
+```
+
+`source` 取值 `engine` / `guard` / `usb`；`active=false` 时读 `verdict`（`clean` / `threats` / `canceled` / `error` / `blocked`）判断本次结果。15 秒无 producer 上报会自动转 inactive，扫描崩溃不会卡住状态。
 | `GET /api/plugins` | 已装插件列表（id/名称/版本/类型/启停） |
 | `POST /api/command` | `{"cmd":"open:scan"}` —— 执行任意 4.3 动作（与按钮同管线，UI 线程） |
 
@@ -337,6 +349,13 @@ var status = await new HttpClient()
 await new HttpClient().PostAsJsonAsync("http://127.0.0.1:29527/api/command",
     new { cmd = "open:cloud" });
 ```
+
+**现成的 ClassIsland 端插件**：`plugins/com.windf.bridge-link/classisland/` 是一个完整的 ClassIsland 2.x 插件源码（net10 + Avalonia + ClassIsland.PluginSdk 2.1.2）。它已经实现：
+
+- **扫描进度通知**：轮询 `/api/status`，任一扫描运行时弹通知显示百分比 / 已检查数 / 威胁数（每 5% 节流，结束弹结果），对应 `ScanProgressNotificationProvider`。
+- **安全状态桌面小组件**：在 ClassIsland 主界面显示防护状态 / 引擎 / 拦截统计 / 实时扫描百分比，对应 `SecurityStatusComponent`。
+
+商店里 `com.windf.bridge-link` 详情页的「下载 ClassIsland 端插件」按钮会把 `sevenendpoint-classisland.cipx` 下载到「下载」文件夹；在 ClassIsland「设置 → 插件 → 从文件安装」选择它即可。端口非默认 29527 时，给 ClassIsland 进程设环境变量 `SEVENENDPOINT_BRIDGE_PORT=<端口>`。
 
 ## 11. 自动清理垃圾（host 能力，插件可驱动）
 

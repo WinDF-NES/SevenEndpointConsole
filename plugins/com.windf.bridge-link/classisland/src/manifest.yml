@@ -1,0 +1,8 @@
+id: windf.sevenendpoint.bridge
+name: SevenEndpoint 联动
+description: 本机 Bridge：桌面小组件显示防护状态，扫描时弹提醒显示实时进度。需先在本机控制台开启 Bridge。
+entranceAssembly: "SevenEndpoint.ClassIsland.dll"
+url: https://github.com/WinDF-NES/SevenEndpointConsole
+author: WinDF-NES
+version: 1.0.0.0
+apiVersion: 2.0.0.0

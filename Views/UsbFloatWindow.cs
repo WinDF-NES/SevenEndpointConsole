@@ -372,6 +372,7 @@ public sealed class UsbFloatWindow : Window
         if (target is null) return;
         var progress = new Progress<UsbScanProgress>(p =>
         {
+            ScanStatusHub.UsbProgress(p);
             _scanBar.IsIndeterminate = false;
             _scanBar.Value = p.Total <= 0 ? 0 : 100.0 * p.Scanned / p.Total;
             _status.Text = string.Format(Localization.T("Usb_Progress"),
@@ -398,6 +399,9 @@ public sealed class UsbFloatWindow : Window
             _scanButton.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         }
 
+        ScanStatusHub.UsbEnd(result.Threats,
+            result.Canceled ? "canceled"
+            : !string.IsNullOrEmpty(result.Blocked) ? "blocked" : "clean");
         if (result.Canceled)
         {
             _status.Text = Localization.T("Usb_Stopped");

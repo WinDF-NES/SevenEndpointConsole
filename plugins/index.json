@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "repository": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "raw": "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/",
   "plugins": [
@@ -31,7 +31,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 887897
+      "size": 59791
     },
     {
       "id": "com.newera.focus-mode",
@@ -60,7 +60,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 881389
+      "size": 50578
     },
     {
       "id": "com.newera.gamble-rules",
@@ -90,7 +90,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 56347
+      "size": 58741
     },
     {
       "id": "com.newera.live-overview",
@@ -119,7 +119,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 1206651
+      "size": 58017
     },
     {
       "id": "com.newera.perfpulse",
@@ -152,7 +152,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 47658
+      "size": 49589
     },
     {
       "id": "com.newera.quick-nav",
@@ -181,7 +181,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 812505
+      "size": 42848
     },
     {
       "id": "com.newera.snow",
@@ -212,7 +212,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 47954
+      "size": 42503
     },
     {
       "id": "com.windf.autoclean",
@@ -243,7 +243,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 55106
+      "size": 42496
     },
     {
       "id": "com.windf.bridge-link",
@@ -275,7 +275,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 44293
+      "size": 58583
     },
     {
       "id": "com.windf.cleaner",
@@ -307,7 +307,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 1098771
+      "size": 44285
     },
     {
       "id": "com.windf.kids-mode",
@@ -336,7 +336,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 983044
+      "size": 51252
     },
     {
       "id": "com.windf.launchpad",
@@ -367,7 +367,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 46150
+      "size": 48333
     },
     {
       "id": "com.windf.midnight",
@@ -397,7 +397,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 891535
+      "size": 41308
     },
     {
       "id": "com.windf.phish-rules",
@@ -427,7 +427,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 1021113
+      "size": 60809
     },
     {
       "id": "com.windf.sysinfo",
@@ -457,7 +457,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 1362946
+      "size": 46749
     }
   ]
 }

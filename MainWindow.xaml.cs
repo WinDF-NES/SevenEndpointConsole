@@ -67,22 +67,11 @@ public sealed partial class MainWindow : Window
 
     private void UpdatePendingRestartUi()
     {
-        if (PendingRestartButton is null) return;
-        PendingRestartButton.Visibility = _pendingRestartChanges > 0
+        if (PendingRestartItem is null) return;
+        PendingRestartItem.Visibility = _pendingRestartChanges > 0
             ? Visibility.Visible : Visibility.Collapsed;
         PendingRestartCount.Text = _pendingRestartChanges.ToString();
         PendingRestartLabel.Text = Localization.T("Plug_RestartPending");
-        UpdatePendingRestartLayout();
-    }
-
-    /// <summary>Compact pane cannot fit the label — a clipped "待…" fragment
-    /// next to the badge is what made the row read as broken. Only the glyph
-    /// + count shows while the pane is collapsed.</summary>
-    private void UpdatePendingRestartLayout()
-    {
-        if (PendingRestartLabel is null || NavView is null) return;
-        PendingRestartLabel.Visibility = NavView.IsPaneOpen
-            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async Task PromptRestartAsync()
@@ -116,8 +105,18 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnPendingRestartClick(object sender, RoutedEventArgs e)
-        => App.Restart();
+    /// <summary>The pending-restart footer item is a NavigationViewItem with
+    /// SelectsOnInvoked=False: it raises ItemInvoked but never takes the
+    /// selection, so the shell stays on the current page.</summary>
+    private void OnNavItemInvoked(NavigationView sender,
+        NavigationViewItemInvokedEventArgs args)
+    {
+        if (args.InvokedItemContainer is NavigationViewItem item
+            && ReferenceEquals(item, PendingRestartItem))
+        {
+            App.Restart();
+        }
+    }
 
     /// <summary>Watches the clock for the start of a quiet window. Separate from
     /// the engine poll on purpose: one is telemetry, the other is policy, and
@@ -2458,8 +2457,6 @@ public sealed partial class MainWindow : Window
     {
         if (!_restoringPane) AppSettings.SetNavCollapsed(false);
 
-        UpdatePendingRestartLayout();
-
         // The compact pane skips group expansion (see ExpandAncestors), so a
         // row selected while the pane was closed is still sitting under a
         // collapsed chevron. Now that the pane is open, reveal it.
@@ -2472,8 +2469,6 @@ public sealed partial class MainWindow : Window
     private void OnPaneClosed(NavigationView sender, object args)
     {
         if (!_restoringPane) AppSettings.SetNavCollapsed(true);
-
-        UpdatePendingRestartLayout();
     }
 
 

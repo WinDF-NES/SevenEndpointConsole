@@ -5,6 +5,22 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     >
 
+    <Page.Resources>
+        <!-- Plain toolbar buttons must not react to the pointer: the whole
+             "hover glow" family is remapped back onto the resting state, so a
+             hovered button looks exactly like an idle one. Accent buttons keep
+             their own hover (different resource keys), and the pressed state is
+             left untouched so clicks still give feedback. -->
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ButtonBackground"/>
+                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ButtonBorderBrush"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
     <Grid x:Name="Root" Margin="36,24,36,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

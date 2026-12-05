@@ -5,6 +5,22 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     >
 
+    <!-- Plain toolbar / chip buttons must not react to the pointer: the
+         hover-glow family is remapped back onto the resting state, so a
+         hovered button looks exactly like an idle one. Accent buttons keep
+         their own hover (different resource keys), pressed state is left
+         untouched so clicks still give feedback. -->
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ButtonBackground"/>
+                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ButtonBorderBrush"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
     <!-- Three fixed regions: heading, filter row, scrolling card grid. The
          detail sheet is a sibling overlay so it never fights the GridView's
          own scroll viewer. Every colour comes from a theme resource. -->

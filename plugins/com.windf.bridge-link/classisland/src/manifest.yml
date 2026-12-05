@@ -3,6 +3,6 @@ name: SevenEndpoint 联动
 description: 需要本机运行 SevenEndpoint 控制台并开启 Bridge（默认 127.0.0.1:29527）。提供安全状态桌面组件与可自选类别的防护通知（扫描进度/结果/威胁/Bridge 离线），支持控制台插件页发测试通知验证联动。
 entranceAssembly: "SevenEndpoint.ClassIsland.dll"
 url: https://github.com/WinDF-NES/SevenEndpointConsole
-author: WinDF-NES
+author: NewEraStudio
 version: 1.0.4.0
 apiVersion: 2.0.0.0

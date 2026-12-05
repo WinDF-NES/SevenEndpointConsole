@@ -14,9 +14,11 @@ python server.py --host 127.0.0.1 --port 9000   # 仅本机
 
 | 入口 | 地址 |
 |---|---|
-| 网页管理端 | `http://<主机>:<端口>/` |
+| 网页管理端（账号登录） | `http://<主机>:<端口>/` |
 | 健康检查 | `http://<主机>:<端口>/api/health` |
 | 数据文件 | 同目录 `fleet_data.json`（自动创建） |
+
+> **默认管理员账号：`admin / admin123`**，首次登录后请立即在右上角头像菜单中修改密码。
 
 ## 客户端接入
 
@@ -28,31 +30,37 @@ python server.py --host 127.0.0.1 --port 9000   # 仅本机
 
 ## 功能总览
 
+- **账号登录**：网页管理端需账号登录；密码加盐 SHA-256 存储，会话 7 天有效，支持修改密码与退出
+- **工作台**：登录后进入仿企业微信工作台——欢迎横幅 + 统计 + 常用功能宫格入口
 - **团队管理**：创建/删除团队、成员审批/移除、集控码与验证码握手
 - **策略下发**：禁用客户端功能（按导航 tag）、禁用软件（进程黑名单，30s 扫描击杀）、允许扫描/允许远程命令/静默模式
 - **远程命令**：消息弹窗、触发扫描、锁屏、打开网址、重启客户端、关机、执行命令、刷新策略；支持全员/指定设备下发
-- **审计日志**：加入/审批/策略变更/命令下发/回执全程留痕，网页端可查看与清空
+- **审计日志**：登录/加入/审批/策略变更/命令下发/回执全程留痕，网页端可查看与清空
 - **命令回执**：客户端执行结果回传，管理端历史表可见送达与执行状态
+
+> **权限边界**：客户端程序只含「加入团队 / 被管控 / 命令日志」，不带任何主控功能；建团、审批、下发命令、策略配置等全部只能在网页管理端操作。管理接口需登录会话，客户端接口用成员 token 鉴权，互不相通。
 
 ## API 一览
 
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/health` | 健康检查 |
-| GET / POST | `/api/teams` | 团队列表 / 创建团队 |
-| GET / DELETE | `/api/teams/{code}` | 团队详情 / 删除 |
-| POST | `/api/teams/{code}/join` | 客户端申请加入 |
-| POST | `/api/teams/{code}/verify` | 验证码核验（返回成员 token） |
-| POST | `/api/teams/{code}/reject` · `/remove` · `/leave` | 拒绝 / 移除 / 离开 |
-| POST | `/api/teams/{code}/heartbeat` | 成员心跳 |
-| GET / PUT | `/api/teams/{code}/policy` | 读取 / 更新策略 |
-| POST | `/api/teams/{code}/commands` | 下发命令 |
-| DELETE | `/api/teams/{code}/commands/{id}` | 删除命令记录 |
-| GET | `/api/commands?code=&token=` | 客户端拉取命令（送达即标记） |
-| POST | `/api/commands/result` | 客户端回执 |
-| GET | `/api/activity?limit=` | 审计日志 |
-| POST | `/api/clearlogs` | 清空日志 |
-| GET / PUT | `/api/settings` | 服务端设置 |
+| 方法 | 路径 | 说明 | 鉴权 |
+|---|---|---|---|
+| POST | `/api/auth/login` | 登录，返回会话 token | 免 |
+| GET | `/api/auth/me` | 当前登录用户 | 会话 |
+| POST | `/api/auth/changepwd` | 修改密码（新密码 ≥6 位） | 会话 |
+| POST | `/api/auth/logout` | 退出登录 | 会话 |
+| GET | `/api/health` | 健康检查 | 免 |
+| GET / POST | `/api/teams` | 团队列表 / 创建团队 | 会话 |
+| GET / DELETE | `/api/teams/{code}` | 团队详情 / 删除 | 会话 |
+| POST | `/api/teams/{code}/reject` · `/remove` | 拒绝 / 移除成员 | 会话 |
+| PUT / POST | `/api/teams/{code}/policy` | 更新策略 | 会话 |
+| POST | `/api/teams/{code}/commands` | 下发命令 | 会话 |
+| DELETE | `/api/teams/{code}/commands/{id}` | 删除命令记录 | 会话 |
+| GET / PUT | `/api/settings` · GET `/api/activity` · POST `/api/clearlogs` | 服务设置 / 日志 | 会话 |
+| POST | `/api/teams/{code}/join` · `/verify` · `/heartbeat` · `/leave` | 客户端握手/心跳 | 成员 token / 免 |
+| GET | `/api/teams/{code}/policy` · `/api/commands?code=&token=` | 客户端读策略/拉命令 | 成员 token |
+| POST | `/api/commands/result` | 客户端回执 | 成员 token |
+
+管理接口鉴权方式：请求头 `X-Auth-Token: <token>`（或 `Authorization: Bearer <token>`）。
 
 ## 部署说明
 

@@ -24,6 +24,7 @@ SevenEndpoint 集控云端服务端 (Fleet Cloud)
 """
 
 import argparse
+import hashlib
 import json
 import os
 import secrets
@@ -48,6 +49,8 @@ DEFAULT_DATA = {
     "commands": [],    # [{...}]
     "policies": {},    # code -> policy dict
     "logs": [],        # [{...}]
+    "accounts": {},    # {username: {salt, hash, createdAt, role}}
+    "sessions": {},    # {token: {user, createdAt, ip}}
     "settings": {"serverName": "SevenEndpoint 集控云端", "maxLogs": 2000},
 }
 
@@ -118,6 +121,105 @@ def default_policy():
         "note": "",
         "updatedAt": "",
     }
+
+
+# ---------------------------------------------------------------------------
+# 账号与会话
+# ---------------------------------------------------------------------------
+DEFAULT_ADMIN_USER = "admin"
+DEFAULT_ADMIN_PWD = "admin123"
+SESSION_TTL = 7 * 24 * 3600   # 会话 7 天
+
+
+def hash_pwd(salt: str, pwd: str) -> str:
+    return hashlib.sha256((salt + ":" + pwd).encode("utf-8")).hexdigest()
+
+
+def ensure_default_admin():
+    """首次启动（无任何账号）时创建默认管理员，并在控制台提示修改密码。"""
+    if DATA["accounts"]:
+        return
+    salt = secrets.token_hex(8)
+    DATA["accounts"][DEFAULT_ADMIN_USER] = {
+        "salt": salt, "hash": hash_pwd(salt, DEFAULT_ADMIN_PWD),
+        "createdAt": now(), "role": "admin",
+    }
+    save()
+    print("  [账号] 已创建默认管理员: %s / %s （请尽快在网页端修改密码）" % (DEFAULT_ADMIN_USER, DEFAULT_ADMIN_PWD))
+
+
+def new_session(username: str, ip: str) -> str:
+    token = secrets.token_hex(24)
+    with LOCK:
+        # 清理过期会话
+        cutoff = time.time() - SESSION_TTL
+        for t in list(DATA["sessions"]):
+            try:
+                if int(datetime.strptime(DATA["sessions"][t]["createdAt"], "%Y-%m-%d %H:%M:%S").timestamp()) < cutoff:
+                    del DATA["sessions"][t]
+            except Exception:
+                del DATA["sessions"][t]
+        DATA["sessions"][token] = {"user": username, "createdAt": now(), "ip": ip}
+        save()
+    return token
+
+
+def drop_session(token: str):
+    with LOCK:
+        if token in DATA["sessions"]:
+            del DATA["sessions"][token]
+            save()
+
+
+def session_user(token: str):
+    if not token:
+        return None
+    with LOCK:
+        s = DATA["sessions"].get(token)
+        if not s:
+            return None
+        return s["user"]
+
+
+def auth_token_from(handler, query) -> str:
+    h = handler.headers
+    token = h.get("X-Auth-Token") or ""
+    if not token:
+        auth = h.get("Authorization") or ""
+        if auth.lower().startswith("bearer "):
+            token = auth[7:].strip()
+    if not token:
+        token = (query.get("auth", [""])[0] or "").strip()
+    return token
+
+
+# 客户端专用接口（成员 token 鉴权，无需账号登录）
+CLIENT_API_PREFIXES = ("join", "verify", "heartbeat", "leave")
+CLIENT_API_FREE = {
+    ("GET", "/api/health"),
+    ("POST", "/api/commands/result"),
+}
+
+
+def is_admin_api(method: str, path: str, action: str) -> bool:
+    """True -> 此请求需要管理员会话。"""
+    if (method, path) in CLIENT_API_FREE:
+        return False
+    if path.startswith("/api/auth/"):
+        return False
+    if path.startswith("/api/teams/"):
+        # 客户端握手 / 心跳 / 策略读取 / 命令拉取 用成员 token
+        if method == "POST" and action in CLIENT_API_PREFIXES:
+            return False
+        if method == "GET" and action in ("", "policy"):
+            # 详情含验证码，属管理信息；策略读取是客户端必须 -> 免鉴权
+            return action == ""
+        return True
+    if path in ("/api/teams", "/api/activity", "/api/clearlogs", "/api/settings"):
+        return True
+    if path == "/api/commands" and method == "GET":
+        return False   # 客户端用成员 token 拉取
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -226,6 +328,60 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/health":
                 return self.ok({"ok": True, "mode": "cloud", "server": DATA["settings"].get("serverName"),
                                 "teams": len(DATA["teams"]), "time": now(), "version": "1.0.0"})
+
+            # ---- 账号系统 ----
+            if path == "/api/auth/login" and method == "POST":
+                username = str(body.get("username", "")).strip()
+                password = str(body.get("password", ""))
+                with LOCK:
+                    acc = DATA["accounts"].get(username)
+                if not acc or hash_pwd(acc.get("salt", ""), password) != acc.get("hash", ""):
+                    log("warn", "登录失败", username, device=self.client_address[0])
+                    return self.ok({"ok": False, "error": "用户名或密码错误"}, 401)
+                token = new_session(username, self.client_address[0])
+                log("info", "管理员登录", username, device=self.client_address[0])
+                return self.ok({"ok": True, "token": token, "username": username,
+                                "role": acc.get("role", "admin")})
+
+            if path == "/api/auth/me" and method == "GET":
+                user = session_user(auth_token_from(self, query))
+                if not user:
+                    return self.ok({"ok": False, "error": "auth_required"}, 401)
+                with LOCK:
+                    acc = DATA["accounts"].get(user, {})
+                return self.ok({"ok": True, "username": user, "role": acc.get("role", "admin")})
+
+            if path == "/api/auth/logout" and method == "POST":
+                drop_session(auth_token_from(self, query))
+                return self.ok({"ok": True})
+
+            if path == "/api/auth/changepwd" and method == "POST":
+                user = session_user(auth_token_from(self, query))
+                if not user:
+                    return self.ok({"ok": False, "error": "auth_required"}, 401)
+                old = str(body.get("oldPassword", ""))
+                new = str(body.get("newPassword", ""))
+                if len(new) < 6:
+                    return self.err("新密码至少 6 位")
+                with LOCK:
+                    acc = DATA["accounts"].get(user)
+                    if not acc or hash_pwd(acc.get("salt", ""), old) != acc.get("hash", ""):
+                        return self.err("原密码不正确")
+                    acc["salt"] = secrets.token_hex(8)
+                    acc["hash"] = hash_pwd(acc["salt"], new)
+                    save()
+                log("info", "修改密码", user)
+                return self.ok({"ok": True})
+
+            # ---- 管理接口鉴权 ----
+            guard_action = ""
+            if path.startswith("/api/teams/"):
+                rest = path[len("/api/teams/"):]
+                slash = rest.find("/")
+                guard_action = "" if slash < 0 else rest[slash + 1:]
+            if is_admin_api(method, path, guard_action):
+                if not session_user(auth_token_from(self, query)):
+                    return self.ok({"ok": False, "error": "auth_required"}, 401)
 
             if path == "/api/teams" and method == "GET":
                 with LOCK:
@@ -515,10 +671,12 @@ def main():
     args = ap.parse_args()
 
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    ensure_default_admin()
     print("=" * 56)
-    print("  SevenEndpoint 集控云端服务端 v1.0")
+    print("  SevenEndpoint 集控云端服务端 v1.1")
     print("=" * 56)
-    print("  管理端:   http://127.0.0.1:%d/" % args.port)
+    print("  管理端:   http://127.0.0.1:%d/  (账号登录)" % args.port)
+    print("  默认账号: admin / admin123 (首次登录后请修改)")
     print("  健康检查: http://127.0.0.1:%d/api/health" % args.port)
     print("  数据文件: %s" % DATA_FILE)
     print("  按 Ctrl+C 停止")

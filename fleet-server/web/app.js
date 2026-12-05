@@ -3,6 +3,8 @@
   "use strict";
 
   var API = localStorage.getItem("se_api") || "";
+  var TOKEN = localStorage.getItem("se_token") || "";
+  var USER = localStorage.getItem("se_user") || "";
   var TEAM = "";                       // 当前团队 code
   var TEAMS = [];                      // 团队列表
   var DETAIL = null;                   // 当前团队详情
@@ -29,16 +31,106 @@
 
   async function api(path, opts) {
     opts = opts || {};
-    opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    opts.headers = Object.assign({ "Content-Type": "application/json", "X-Auth-Token": TOKEN }, opts.headers || {});
     try {
       var r = await fetch(apiBase() + path, opts);
-      return await r.json();
+      var d = await r.json();
+      if (r.status === 401 && d.error === "auth_required" && !path.startsWith("/api/auth/")) {
+        showLogin("登录已过期，请重新登录");
+        return { ok: false, error: "未登录" };
+      }
+      return d;
     } catch (e) {
       setConn(false);
       return { ok: false, error: "无法连接云端：" + e.message };
     }
   }
   function post(path, body) { return api(path, { method: "POST", body: JSON.stringify(body || {}) }); }
+
+  // ---------- 登录 / 会话 ----------
+  function showLogin(msg) {
+    $("app").hidden = true;
+    $("loginPage").style.display = "flex";
+    var err = $("loginErr");
+    if (msg) { err.textContent = msg; err.hidden = false; } else err.hidden = true;
+    $("loginPwd").value = "";
+    setTimeout(function () { $("loginUser").focus(); }, 50);
+  }
+  function showApp() {
+    $("loginPage").style.display = "none";
+    $("app").hidden = false;
+    $("adminName").textContent = USER;
+    $("menuUser").textContent = USER;
+    $("adminAvatar").textContent = USER.charAt(0).toUpperCase();
+    $("menuAvatar").textContent = USER.charAt(0).toUpperCase();
+    $("aboutUser").textContent = USER;
+    refreshAll();
+    if (!window._seTimer) window._seTimer = setInterval(refreshAll, 10000);
+  }
+  async function tryResume() {
+    if (!TOKEN) { showLogin(); return; }
+    var d = await api("/api/auth/me");
+    if (d.ok) { USER = d.username; showApp(); }
+    else { TOKEN = ""; USER = ""; localStorage.removeItem("se_token"); showLogin(); }
+  }
+  async function doLogin() {
+    var u = $("loginUser").value.trim(), p = $("loginPwd").value;
+    var err = $("loginErr");
+    if (!u || !p) { err.textContent = "请输入用户名和密码"; err.hidden = false; return; }
+    err.hidden = true;
+    var btn = $("btnLogin"); btn.disabled = true; btn.textContent = "登录中…";
+    try {
+      var r = await fetch(apiBase() + "/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: u, password: p })
+      });
+      var d = await r.json();
+      if (d.ok) {
+        TOKEN = d.token; USER = d.username;
+        localStorage.setItem("se_token", TOKEN); localStorage.setItem("se_user", USER);
+        showApp();
+      } else { err.textContent = d.error || "登录失败"; err.hidden = false; }
+    } catch (e) {
+      err.textContent = "无法连接云端：" + e.message; err.hidden = false;
+    }
+    btn.disabled = false; btn.textContent = "登 录";
+  }
+  $("btnLogin").onclick = doLogin;
+  $("loginPwd").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+  $("loginUser").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginPwd").focus(); });
+
+  // ---------- 账号菜单 / 改密 ----------
+  $("adminMenuBtn").onclick = function (e) {
+    var m = $("adminMenu"); m.hidden = !m.hidden;
+    e.stopPropagation();
+  };
+  document.addEventListener("click", function (e) {
+    if (!$("adminMenuBtn").contains(e.target)) $("adminMenu").hidden = true;
+  });
+  $("btnLogout").onclick = async function () {
+    $("adminMenu").hidden = true;
+    await post("/api/auth/logout", {});
+    TOKEN = ""; USER = ""; localStorage.removeItem("se_token"); localStorage.removeItem("se_user");
+    clearInterval(window._seTimer); window._seTimer = null;
+    showLogin("已退出登录");
+  };
+  $("btnChangePwd").onclick = function () {
+    $("adminMenu").hidden = true;
+    $("pwdOld").value = ""; $("pwdNew").value = ""; $("pwdNew2").value = "";
+    $("pwdErr").hidden = true;
+    $("pwdModal").hidden = false;
+    setTimeout(function () { $("pwdOld").focus(); }, 50);
+  };
+  $("btnPwdCancel").onclick = function () { $("pwdModal").hidden = true; };
+  $("btnPwdSave").onclick = async function () {
+    var err = $("pwdErr");
+    if (!$("pwdNew").value || $("pwdNew").value.length < 6) { err.textContent = "新密码至少 6 位"; err.hidden = false; return; }
+    if ($("pwdNew").value !== $("pwdNew2").value) { err.textContent = "两次输入的新密码不一致"; err.hidden = false; return; }
+    var d = await post("/api/auth/changepwd", { oldPassword: $("pwdOld").value, newPassword: $("pwdNew").value });
+    if (d.ok) { $("pwdModal").hidden = true; toast("密码已修改"); }
+    else { err.textContent = d.error || "修改失败"; err.hidden = false; }
+  };
+  $("pwdModal").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnPwdSave").click(); });
 
   function setConn(on) {
     $("connDot").className = "dot " + (on ? "on" : "off");
@@ -90,7 +182,7 @@
     // 待审徽标
     var pending = TEAMS.reduce(function (s, t) { return s + (t.pending || 0); }, 0);
     $("navReqBadge").hidden = pending === 0; $("navReqBadge").textContent = pending;
-    // 概览统计
+    // 概览统计（工作台欢迎横幅）
     $("stTeams").textContent = TEAMS.length;
     $("stDevices").textContent = TEAMS.reduce(function (s, t) { return s + (t.members || 0); }, 0);
     $("stOnline").textContent = TEAMS.reduce(function (s, t) { return s + (t.online || 0); }, 0);
@@ -114,8 +206,19 @@
     else if (page === "command") { renderTargets(); renderCmdRecent(); }
     else if (page === "history") renderHistory();
     else if (page === "logs") renderLogs();
-    else if (page === "dashboard") renderDashActivity();
+    else if (page === "dashboard") renderWelcome();
     else if (page === "settings") { $("apiBase").value = API; syncServerName(); }
+  }
+
+  function renderWelcome() {
+    var now = new Date();
+    var h = now.getHours();
+    var hi = h < 6 ? "凌晨好" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好";
+    $("welcomeHi").textContent = hi + "，" + USER + " — 欢迎回到工作台";
+    var week = ["日", "一", "二", "三", "四", "五", "六"][now.getDay()];
+    $("welcomeDate").textContent = now.getFullYear() + " 年 " + (now.getMonth() + 1) + " 月 " +
+      now.getDate() + " 日 · 星期" + week;
+    renderDashActivity();
   }
 
   // ---------- 渲染 ----------
@@ -365,6 +468,5 @@
 
   // ---------- 启动 ----------
   $("apiBase").value = API;
-  refreshAll();
-  setInterval(function () { refreshAll(); }, 10000);   // 10 秒自动刷新
+  tryResume();
 })();

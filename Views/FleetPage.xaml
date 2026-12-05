@@ -4,10 +4,10 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Central control. Two roles in one page: the client (this machine joins
-         a team with a code + verification code) and the local simulated cloud
-         console where an operator creates teams and reads verification codes.
-         Both talk to the same loopback HTTP service. -->
+    <!-- Fleet client. This machine joins a team with a control code + a
+         verification code read from the web admin console (account login
+         required there). All master-control features live in the web
+         console only — the program is a managed endpoint, not a console. -->
     <Grid x:Name="Root" Margin="36,24,36,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -44,13 +44,8 @@
             </Grid>
         </Border>
 
-        <Pivot Grid.Row="1" x:Name="Tabs" SelectedIndex="0">
-            <!-- ===================== client ===================== -->
-            <PivotItem x:Name="ClientTab">
-                <PivotItem.Header>
-                    <TextBlock x:Name="ClientTabText" FontSize="14"/>
-                </PivotItem.Header>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <!-- ===================== client ===================== -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="16" Padding="0,4,0,24">
 
                         <!-- identity + state -->
@@ -165,147 +160,6 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                </ScrollViewer>
-            </PivotItem>
-
-            <!-- ===================== local cloud console ===================== -->
-            <PivotItem x:Name="CloudTab">
-                <PivotItem.Header>
-                    <TextBlock x:Name="CloudTabText" FontSize="14"/>
-                </PivotItem.Header>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Spacing="16" Padding="0,4,0,24">
-
-                        <Border Style="{ThemeResource CardBorderStyle}" Padding="20">
-                            <StackPanel Spacing="12">
-                                <TextBlock x:Name="CreateTitle" FontSize="15" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource Text}"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="NewTeamBox" MaxLength="48"/>
-                                    <Button Grid.Column="1" x:Name="CreateButton" Click="OnCreateTeam"
-                                            Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                </Grid>
-                                <Grid x:Name="NewCodeRow" Visibility="Collapsed">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="NewCodeLabel" FontSize="12"
-                                               Foreground="{ThemeResource Muted}" VerticalAlignment="Center"
-                                               Margin="0,0,12,0"/>
-                                    <TextBlock x:Name="NewCodeText" FontSize="22" FontWeight="Bold"
-                                               FontFamily="Consolas" Foreground="{ThemeResource Accent}"
-                                               IsTextSelectionEnabled="True" VerticalAlignment="Center"/>
-                                    <Button Grid.Column="2" x:Name="CopyCodeButton" Click="OnCopyCode"
-                                            Margin="12,0,0,0" VerticalAlignment="Center"/>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{ThemeResource CardBorderStyle}" Padding="20">
-                            <StackPanel Spacing="12">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <ComboBox x:Name="TeamPicker" HorizontalAlignment="Stretch"
-                                              SelectionChanged="OnTeamPicked"
-                                              PlaceholderText="—"/>
-                                    <Button Grid.Column="1" x:Name="RefreshButton" Click="OnRefresh"
-                                            Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <TextBlock x:Name="RequestsTitle" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource Text}" Margin="0,6,0,0"/>
-                                <ListView x:Name="RequestList" SelectionMode="None" MaxHeight="220"
-                                          BorderBrush="{ThemeResource Border}" BorderThickness="1" CornerRadius="6">
-                                    <ListView.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Padding="10,8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding DeviceName}" FontSize="13"
-                                                               Foreground="{ThemeResource Text}"/>
-                                                    <TextBlock Text="{Binding CreatedAt}" FontSize="11"
-                                                               Foreground="{ThemeResource Muted}"/>
-                                                </StackPanel>
-                                                <TextBlock Grid.Column="1" Text="{Binding VerificationCode}"
-                                                           FontSize="17" FontWeight="Bold" FontFamily="Consolas"
-                                                           Foreground="#EAC54F" VerticalAlignment="Center"
-                                                           Margin="12,0"/>
-                                                <Button Grid.Column="2" Content="{Binding CopyLabel}" Tag="{Binding VerificationCode}"
-                                                        Click="OnCopyVerify" Padding="8,4" MinWidth="0" MinHeight="0"
-                                                        VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                                <Button Grid.Column="3" Content="{Binding RejectLabel}" Tag="{Binding Id}"
-                                                        Click="OnReject" Padding="8,4" MinWidth="0" MinHeight="0"
-                                                        VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ListView.ItemTemplate>
-                                </ListView>
-                                <TextBlock x:Name="NoRequestsText" FontSize="12" Foreground="{ThemeResource Muted}"
-                                           Visibility="Collapsed"/>
-
-                                <TextBlock x:Name="MembersTitle" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource Text}" Margin="0,6,0,0"/>
-                                <ListView x:Name="MemberList" SelectionMode="None" MaxHeight="220"
-                                          BorderBrush="{ThemeResource Border}" BorderThickness="1" CornerRadius="6">
-                                    <ListView.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Padding="10,8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding DeviceName}" FontSize="13"
-                                                           Foreground="{ThemeResource Text}" VerticalAlignment="Center"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="12"
-                                                           Foreground="{ThemeResource Muted}" VerticalAlignment="Center"
-                                                           Margin="12,0"/>
-                                                <TextBlock Grid.Column="2" Text="{Binding LastSeen}" FontSize="11"
-                                                           Foreground="{ThemeResource Muted}" VerticalAlignment="Center"
-                                                           Margin="0,0,12,0"/>
-                                                <Button Grid.Column="3" Content="{Binding RemoveLabel}"
-                                                        Tag="{Binding DeviceId}" Click="OnRemoveMember"
-                                                        Padding="8,4" MinWidth="0" MinHeight="0" VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ListView.ItemTemplate>
-                                </ListView>
-                                <TextBlock x:Name="NoMembersText" FontSize="12" Foreground="{ThemeResource Muted}"
-                                           Visibility="Collapsed"/>
-
-                                <TextBlock x:Name="CommandTitle" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource Text}" Margin="0,6,0,0"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="CloudCommandBox"/>
-                                    <Button Grid.Column="1" x:Name="CloudSendButton" Click="OnSendCommand"
-                                            Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                </Grid>
-                                <TextBlock x:Name="CloudStatus" FontSize="12" Foreground="{ThemeResource Muted}"
-                                           TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </PivotItem>
-        </Pivot>
+        </ScrollViewer>
     </Grid>
 </Page>

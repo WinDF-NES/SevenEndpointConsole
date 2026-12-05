@@ -39,7 +39,7 @@
           "deviceName": "DESKTOP-3IMVA6B",
           "token": "57290ed8ca2167ed83a7fc1e827924f2",
           "joinedAt": "2026-12-05 19:39:19",
-          "lastSeen": "20:03:11",
+          "lastSeen": "20:12:53",
           "statusText": "DESKTOP-3IMVA6B",
           "ip": "127.0.0.1"
         }
@@ -47,6 +47,22 @@
     }
   ],
   "commands": [
+    {
+      "id": "ae32f77445331078404a202d893c3aaa",
+      "teamCode": "D95H4F",
+      "type": "message",
+      "text": "【鉴权验证】账号登录后下发",
+      "deviceId": "all",
+      "payload": {},
+      "createdAt": "20:11:42",
+      "from": "web-console",
+      "status": "done",
+      "deliveredTo": [
+        "4866f50919b8475a869db0d96c8b0738"
+      ],
+      "result": "执行失败: 某个异步操作没有正常启动。\r\n\r\nOnly a single ContentDialog can be open at any time.",
+      "doneAt": "20:11:47"
+    },
     {
       "id": "3cc1b4ecb7ccd20c8979144d31d31cdd",
       "teamCode": "D95H4F",
@@ -147,6 +163,38 @@
     }
   },
   "logs": [
+    {
+      "time": "2026-12-05 20:11:47",
+      "level": "info",
+      "action": "命令回执",
+      "detail": "【鉴权验证】账号登录后下发 -> 执行失败: 某个异步操作没有正常启动。\r\n\r\nOnly a single Con",
+      "team": "D95H4F",
+      "device": "DESKTOP-3IMVA6B"
+    },
+    {
+      "time": "2026-12-05 20:11:42",
+      "level": "info",
+      "action": "下发命令",
+      "detail": "【鉴权验证】账号登录后下发 [message] -> all",
+      "team": "D95H4F",
+      "device": ""
+    },
+    {
+      "time": "2026-12-05 20:11:42",
+      "level": "info",
+      "action": "管理员登录",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
+    {
+      "time": "2026-12-05 20:11:42",
+      "level": "warn",
+      "action": "登录失败",
+      "detail": "admin",
+      "team": "",
+      "device": "127.0.0.1"
+    },
     {
       "time": "2026-12-05 20:02:41",
       "level": "info",
@@ -255,5 +303,14 @@
   "settings": {
     "serverName": "SevenEndpoint 集控云端",
     "maxLogs": 2000
-  }
+  },
+  "accounts": {
+    "admin": {
+      "salt": "acae92c5b7823ab2",
+      "hash": "cfb0365c108f1f2836428af8855241c146fe5bae3e15eae96407168a27aa5cc9",
+      "createdAt": "2026-12-05 20:11:19",
+      "role": "admin"
+    }
+  },
+  "sessions": {}
 }

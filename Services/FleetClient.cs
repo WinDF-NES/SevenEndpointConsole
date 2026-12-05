@@ -26,8 +26,6 @@ public static class FleetClient
         public string name { get; set; } = "";
         public string mode { get; set; } = "";
         public bool alreadyJoined { get; set; }
-        public JoinRequestRow[]? requests { get; set; }
-        public MemberRow[]? members { get; set; }
         public CommandRow[]? commands { get; set; }
         public PolicyRow? policy { get; set; }
     }
@@ -42,7 +40,6 @@ public static class FleetClient
         public string note { get; set; } = "";
         public string updatedAt { get; set; } = "";
     }
-    /// <summary>A structured command delivered from the cloud.</summary>
     public sealed class CommandRow
     {
         public string id { get; set; } = "";
@@ -51,23 +48,6 @@ public static class FleetClient
         public string createdAt { get; set; } = "";
         public string from { get; set; } = "";
         public Dictionary<string, object>? payload { get; set; }
-    }
-    public sealed class JoinRequestRow
-    {
-        public string id { get; set; } = "";
-        public string deviceId { get; set; } = "";
-        public string deviceName { get; set; } = "";
-        public string verificationCode { get; set; } = "";
-        public string createdAt { get; set; } = "";
-        public string status { get; set; } = "";
-    }
-    public sealed class MemberRow
-    {
-        public string deviceId { get; set; } = "";
-        public string deviceName { get; set; } = "";
-        public string joinedAt { get; set; } = "";
-        public string lastSeen { get; set; } = "";
-        public string status { get; set; } = "";
     }
     private static async Task<Reply> Send(string method, string path, object? body = null)
     {
@@ -155,61 +135,5 @@ public static class FleetClient
         if (string.IsNullOrEmpty(AppSettings.FleetTeamCode)) return;
         await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/leave",
             new { token = AppSettings.FleetToken });
-    }
-
-    // ---- admin (local cloud console) ----
-    public static async Task<(bool ok, string error, string code)> CreateTeam(string name)
-    {
-        var r = await Send("POST", "/api/teams", new { name });
-        return (r.ok, r.error, r.code);
-    }
-
-    public sealed class TeamRow
-    {
-        // UI-facing PascalCase; JSON from the local cloud is lower-case, so
-        // map explicitly (Web defaults to camelCase only under specific setups).
-        [System.Text.Json.Serialization.JsonPropertyName("code")]
-        public string Code { get; set; } = "";
-        [System.Text.Json.Serialization.JsonPropertyName("name")]
-        public string Name { get; set; } = "";
-        [System.Text.Json.Serialization.JsonPropertyName("members")]
-        public int Members { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("pending")]
-        public int Pending { get; set; }
-    }
-
-    public static async Task<TeamRow[]> Teams()
-    {
-        try
-        {
-            var text = await Http.GetStringAsync(FleetCloud.BaseUrl + "/api/teams");
-            return JsonSerializer.Deserialize<TeamRow[]>(text) ?? Array.Empty<TeamRow>();
-        }
-        catch (Exception) { return Array.Empty<TeamRow>(); }
-    }
-
-    public static async Task<(bool ok, string error, string name, JoinRequestRow[] requests, MemberRow[] members)> TeamDetail(string code)
-    {
-        var r = await Send("GET", "/api/teams/" + Uri.EscapeDataString(code));
-        return (r.ok, r.error, r.name, r.requests ?? Array.Empty<JoinRequestRow>(), r.members ?? Array.Empty<MemberRow>());
-    }
-
-    public static async Task<bool> Reject(string code, string requestId)
-    {
-        var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(code) + "/reject", new { requestId });
-        return r.ok;
-    }
-
-    public static async Task<bool> RemoveMember(string code, string deviceId)
-    {
-        var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(code) + "/remove", new { deviceId });
-        return r.ok;
-    }
-
-    public static async Task<(bool ok, string error)> SendCommand(string code, string text)
-    {
-        var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(code) + "/commands",
-            new { token = "", text });
-        return (r.ok, r.error);
     }
 }

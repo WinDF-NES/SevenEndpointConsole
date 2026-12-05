@@ -341,7 +341,7 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            var iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "SevenEndpoint.ico");
+            var iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "SevenEndpointLogo.ico");
             if (System.IO.File.Exists(iconPath))
             {
                 AppWindow.SetIcon(iconPath);

@@ -7,7 +7,7 @@
     <RootNamespace>SevenEndpoint.Console</RootNamespace>
     <AssemblyName>SevenEndpointConsole</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets\SevenEndpoint.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\SevenEndpointLogo.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <!-- Unpackaged: no MSIX identity, auto-bootstrap of the Windows App Runtime -->
     <WindowsPackageType>None</WindowsPackageType>
@@ -79,7 +79,11 @@
   <ItemGroup>
     <Content Include="Assets\SevenEndpoint.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>    <Content Include="Assets\SevenEndpoint.ico">
+    </Content>
+    <Content Include="Assets\SevenEndpointLogo.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\SevenEndpoint.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <!-- Device-popup artwork and sounds stay in the repository but are no longer

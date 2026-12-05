@@ -147,7 +147,7 @@ public sealed partial class ConsentWindow : Window
     {
         try
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "Assets", "SevenEndpoint.ico");
+            var path = Path.Combine(AppContext.BaseDirectory, "Assets", "SevenEndpointLogo.ico");
             if (File.Exists(path))
             {
                 _appWindow.SetIcon(path);

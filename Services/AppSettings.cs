@@ -234,6 +234,50 @@ public static class AppSettings
         Save();
     }
 
+    // ---- fleet / central control ----
+    // One machine has one device identity and at most one team membership.
+    // The device id is generated once so a join request stays identifiable
+    // across restarts; the token is issued by the (local) cloud on verify.
+    public static string FleetDeviceId { get; private set; } = "";
+    public static string FleetDeviceName { get; private set; } = "";
+    public static string FleetTeamCode { get; private set; } = "";
+    public static string FleetTeamName { get; private set; } = "";
+    public static string FleetToken { get; private set; } = "";
+    public static string FleetRequestId { get; private set; } = "";
+    public static string FleetStatus { get; private set; } = "";
+
+    public static string EnsureFleetDeviceId()
+    {
+        if (!string.IsNullOrEmpty(FleetDeviceId)) return FleetDeviceId;
+        var id = Guid.NewGuid().ToString("N");
+        SetFleetDeviceId(id);
+        return id;
+    }
+
+    public static void SetFleetDeviceId(string id)
+    {
+        if (FleetDeviceId == id) return;
+        FleetDeviceId = id; Save();
+    }
+
+    public static void SetFleetDeviceName(string name)
+    {
+        if (FleetDeviceName == name) return;
+        FleetDeviceName = name; Save();
+    }
+
+    /// <summary>Stores the whole join state in one save, so a mid-flight crash
+    /// cannot leave a code with no token or a token with no code.</summary>
+    public static void SetFleetState(string code, string teamName, string token,
+                                     string requestId, string status)
+    {
+        FleetTeamCode = code; FleetTeamName = teamName; FleetToken = token;
+        FleetRequestId = requestId; FleetStatus = status; Save();
+    }
+
+    public static void ClearFleetState()
+        => SetFleetState("", "", "", "", "");
+
     public static void SetWindowRect(string? rect)
     {
         if (WindowRect == rect) return;
@@ -724,6 +768,13 @@ public static class AppSettings
             WindowMaximized = data.WindowMaximized ?? false;
             NavCollapsed = data.NavCollapsed == true;
             ShowAiPlugins = data.ShowAiPlugins == true;
+            FleetDeviceId = data.FleetDeviceId ?? "";
+            FleetDeviceName = data.FleetDeviceName ?? "";
+            FleetTeamCode = data.FleetTeamCode ?? "";
+            FleetTeamName = data.FleetTeamName ?? "";
+            FleetToken = data.FleetToken ?? "";
+            FleetRequestId = data.FleetRequestId ?? "";
+            FleetStatus = data.FleetStatus ?? "";
             if (data.Stars is not null)
                 foreach (var s in data.Stars) _stars.Add(s);
             if (data.InstallCounts is not null)
@@ -1080,6 +1131,13 @@ public static class AppSettings
                 WindowMaximized = WindowMaximized,
                 NavCollapsed = NavCollapsed,
                 ShowAiPlugins = ShowAiPlugins,
+                FleetDeviceId = FleetDeviceId,
+                FleetDeviceName = FleetDeviceName,
+                FleetTeamCode = FleetTeamCode,
+                FleetTeamName = FleetTeamName,
+                FleetToken = FleetToken,
+                FleetRequestId = FleetRequestId,
+                FleetStatus = FleetStatus,
                 Stars = _stars.ToList(),
                 InstallCounts = new Dictionary<string, int>(_installs),
                 StoreSort = _storeSort,
@@ -1155,6 +1213,13 @@ public static class AppSettings
         public bool? WindowMaximized { get; set; }
         public bool? NavCollapsed { get; set; }
         public bool? ShowAiPlugins { get; set; }
+        public string? FleetDeviceId { get; set; }
+        public string? FleetDeviceName { get; set; }
+        public string? FleetTeamCode { get; set; }
+        public string? FleetTeamName { get; set; }
+        public string? FleetToken { get; set; }
+        public string? FleetRequestId { get; set; }
+        public string? FleetStatus { get; set; }
         public List<string>? Stars { get; set; }
         public Dictionary<string, int>? InstallCounts { get; set; }
         public int? StoreSort { get; set; }

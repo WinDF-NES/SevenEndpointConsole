@@ -107,6 +107,12 @@
                         <SymbolIcon Symbol="Document"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <!-- Central control: team membership + local cloud console. -->
+                <NavigationViewItem Content="{Binding Strings.Nav_Fleet}" Tag="fleet" AutomationProperties.AutomationId="nav-fleet">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE716;" FontFamily="Segoe Fluent Icons"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
 
                 <!-- Security tools: a native collapsible group. The rail shows
                      one "tools" row; tapping it expands the five action pages

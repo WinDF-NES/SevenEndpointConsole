@@ -21,3 +21,4 @@ recovery-key-backup/
 # local scratch files from UI probes
 _patch_*.py
 _pub_*/
+__pycache__/

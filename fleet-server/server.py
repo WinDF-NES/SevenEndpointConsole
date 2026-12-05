@@ -121,6 +121,10 @@ def default_policy():
         "allowView": True,        # 允许云端观看屏幕（截屏流上传）
         "allowControl": True,     # 允许云端远程控制鼠标/键盘
         "silentMode": False,
+        "antiKill": False,        # 防杀：客户端被结束进程时直接重启（不进恢复环境）
+        "quietStart": "",         # 停用时段开始 "HH:MM"（空=不启用）——该时段暂停策略执行
+        "quietEnd": "",           # 停用时段结束 "HH:MM"
+        "clientConfig": {},       # 远程配置（批量下发客户端设置）
         "note": "",
         "updatedAt": "",
     }
@@ -751,7 +755,8 @@ class Handler(BaseHTTPRequestHandler):
                 pol = default_policy()
                 pol.update(DATA["policies"].get(code, {}))
                 for k in ("enabled", "disabledFeatures", "blockedApps", "allowScan",
-                          "allowCommands", "allowView", "allowControl", "silentMode", "note"):
+                          "allowCommands", "allowView", "allowControl", "silentMode",
+                          "antiKill", "quietStart", "quietEnd", "clientConfig", "note"):
                     if k in body:
                         pol[k] = body[k]
                 pol["updatedAt"] = now()

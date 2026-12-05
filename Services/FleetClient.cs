@@ -40,6 +40,10 @@ public static class FleetClient
         public bool allowView { get; set; } = true;
         public bool allowControl { get; set; } = true;
         public bool silentMode { get; set; }
+        public bool antiKill { get; set; }
+        public string quietStart { get; set; } = "";
+        public string quietEnd { get; set; } = "";
+        public Dictionary<string, System.Text.Json.JsonElement>? clientConfig { get; set; }
         public string note { get; set; } = "";
         public string updatedAt { get; set; } = "";
     }

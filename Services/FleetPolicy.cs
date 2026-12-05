@@ -21,16 +21,25 @@ public static class FleetPolicy
     private static bool _running;
     private static int _appSweepTick;
     private static int _diagCount;
+    private static bool _antiKill;
+    private static string _quietStart = "";
+    private static string _quietEnd = "";
+    private static bool _quietSuspended;
 
     /// <summary>Raised when a command is executed, so the Fleet page can log it.</summary>
     public static event Action<string, string>? CommandExecuted; // (time, description)
     /// <summary>Raised when the applied policy changes.</summary>
     public static event Action? PolicyChanged;
 
+    /// <summary>During the cloud-configured quiet window enforcement pauses:
+    /// disabled features become reachable again and process sweeps / remote
+    /// commands hold off. Heartbeat and screen streaming continue.</summary>
+    public static bool EnforcementSuspended => _quietSuspended;
+
     public static bool IsFeatureDisabled(string tag)
-        => DisabledFeatures.Contains(tag.Trim().ToLowerInvariant());
+        => !_quietSuspended && DisabledFeatures.Contains(tag.Trim().ToLowerInvariant());
     public static bool IsAppBlocked(string processName)
-        => BlockedApps.Contains(processName);
+        => !_quietSuspended && BlockedApps.Contains(processName);
     public static IReadOnlyCollection<string> Disabled => DisabledFeatures;
     public static IReadOnlyCollection<string> Blacklist => BlockedApps;
 
@@ -47,10 +56,29 @@ public static class FleetPolicy
         App.DevLog("fleet.policy.start: engine starting");
         RestoreFromCache();
         _timer = queue.CreateTimer();
-        _timer.Interval = TimeSpan.FromSeconds(5);
+        _timer.Interval = TimeSpan.FromSeconds(CurrentIntervalSec());
         _timer.IsRepeating = true;
         _timer.Tick += (_, _) => App.Guard("fleet.policy.tick", Tick);
         _timer.Start();
+    }
+
+    /// <summary>Heartbeat interval in seconds — cloud-tunable via clientConfig
+    /// ("fleetIntervalSec"), defaulting to a snappy 2s so commands land fast.</summary>
+    private static int CurrentIntervalSec()
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(AppSettings.FleetPolicyJson))
+            {
+                using var doc = JsonDocument.Parse(AppSettings.FleetPolicyJson);
+                if (doc.RootElement.TryGetProperty("clientConfig", out var cfg)
+                    && cfg.TryGetProperty("fleetIntervalSec", out var v)
+                    && v.TryGetInt32(out var sec) && sec >= 1 && sec <= 60)
+                    return sec;
+            }
+        }
+        catch { }
+        return 2;
     }
 
     public static void Stop()
@@ -71,6 +99,13 @@ public static class FleetPolicy
         BlockedApps.Clear();
         FleetScreen.SetView(false, false);
         FleetScreen.SetControlAllowed(true);
+        _quietStart = _quietEnd = "";
+        _quietSuspended = false;
+        if (_antiKill)
+        {
+            _antiKill = false;
+            App.StopSelfGuard();
+        }
         PolicyChanged?.Invoke();
         App.DevLog("fleet.policy: disabled via settings — all enforcement lifted");
     }
@@ -123,16 +158,29 @@ public static class FleetPolicy
         }
         catch { }
 
-        // sweep blocked processes every ~30s (6 ticks)
-        if (++_appSweepTick >= 6)
+        // Quiet window (cloud "停用时段"): enforcement pauses inside it. The
+        // flag flip raises PolicyChanged so hidden rail entries come back.
+        var suspended = InQuietWindow(DateTime.Now);
+        if (suspended != _quietSuspended)
+        {
+            _quietSuspended = suspended;
+            App.DevLog("fleet.policy.quiet: " + (suspended ? "enforcement paused" : "enforcement resumed"));
+            PolicyChanged?.Invoke();
+        }
+
+        // sweep blocked processes every ~30s (6 ticks at the 2s cadence is ~12s;
+        // scale by interval so sweep cadence stays roughly half a minute)
+        if (++_appSweepTick >= 15)
         {
             _appSweepTick = 0;
-            if (BlockedApps.Count > 0) _ = Task.Run(SweepBlockedApps);
+            if (BlockedApps.Count > 0 && !_quietSuspended) _ = Task.Run(SweepBlockedApps);
         }
 
         // Command polling must run regardless of whether the current policy
         // disables anything — remote commands (message, scan, mouse, ...) are
-        // not related to disabledFeatures/blockedApps.
+        // not related to disabledFeatures/blockedApps. Paused during the
+        // cloud-configured quiet window.
+        if (_quietSuspended) return;
         try
         {
             var (ok, commands) = await FleetClient.PollCommands();
@@ -178,9 +226,62 @@ public static class FleetPolicy
 
         FleetScreen.SetControlAllowed(policy.allowControl);
 
-        if (BlockedApps.Count > 0) _ = Task.Run(SweepBlockedApps);
+        // Anti-kill: cloud decides whether a hard-killed client restarts
+        // directly (self-guard) instead of falling into the crash-diagnostics
+        // recovery environment.
+        if (policy.antiKill != _antiKill)
+        {
+            _antiKill = policy.antiKill;
+            if (_antiKill) App.EnsureSelfGuard();
+            else App.StopSelfGuard();
+        }
+
+        // Quiet window bounds ("HH:MM" pair; empty = always enforcing).
+        _quietStart = policy.quietStart ?? "";
+        _quietEnd = policy.quietEnd ?? "";
+        _quietSuspended = InQuietWindow(DateTime.Now);
+
+        // Remote configuration (batch settings push). Whitelisted keys only —
+        // the cloud must never be able to flip local security switches that
+        // would break the fleet link itself.
+        if (policy.clientConfig is { Count: > 0 })
+        {
+            try
+            {
+                if (policy.clientConfig.TryGetValue("cloudEngine", out var ce)
+                    && (ce.ValueKind == JsonValueKind.True || ce.ValueKind == JsonValueKind.False)
+                    && AppSettings.CloudEngine != ce.GetBoolean())
+                    AppSettings.SetCloudEngine(ce.GetBoolean());
+            }
+            catch { }
+            // Heartbeat cadence change: retime the dispatcher timer in place.
+            try
+            {
+                if (_timer is not null)
+                {
+                    var want = TimeSpan.FromSeconds(CurrentIntervalSec());
+                    if (_timer.Interval != want) _timer.Interval = want;
+                }
+            }
+            catch { }
+        }
+
+        if (BlockedApps.Count > 0 && !_quietSuspended) _ = Task.Run(SweepBlockedApps);
 
         if (report) PolicyChanged?.Invoke();
+    }
+
+    /// <summary>True when <paramref name="now"/> falls inside the cloud quiet
+    /// window. Supports spans crossing midnight (e.g. 22:00–07:00); both ends
+    /// empty means the window is not configured at all.</summary>
+    private static bool InQuietWindow(DateTime now)
+    {
+        var s = _quietStart?.Trim(); var e = _quietEnd?.Trim();
+        if (string.IsNullOrEmpty(s) || string.IsNullOrEmpty(e)) return false;
+        if (!TimeSpan.TryParseExact(s, @"hh\:mm", null, out var ts)) return false;
+        if (!TimeSpan.TryParseExact(e, @"hh\:mm", null, out var te)) return false;
+        var t = now.TimeOfDay;
+        return ts <= te ? (t >= ts && t < te) : (t >= ts || t < te);
     }
 
     /// <summary>Read a boolean policy switch from the cached policy JSON.

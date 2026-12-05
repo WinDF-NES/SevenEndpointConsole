@@ -192,7 +192,7 @@
       p.hidden = p.dataset.page !== page;
     });
     var names = { dashboard: "概览", teams: "团队管理", devices: "设备管理", requests: "加入审批", leaves: "退出审批",
-      features: "功能限制", apps: "软件管控", policy: "全局策略", command: "远程命令",
+      features: "功能限制", apps: "软件管控", policy: "全局策略", manage: "管理", command: "远程命令",
       rdp: "远程桌面", history: "命令历史", logs: "日志审计", settings: "系统设置" };
     $("crumbPage").textContent = names[page] || page;
     $("content").scrollTop = 0;
@@ -253,6 +253,7 @@
     else if (page === "features") renderFeatures();
     else if (page === "apps") renderApps();
     else if (page === "policy") renderPolicy();
+    else if (page === "manage") renderManage();
     else if (page === "command") { renderTargets(); renderCmdRecent(); }
     else if (page === "rdp") renderRdp();
     else if (page === "history") renderHistory();
@@ -410,6 +411,32 @@
     $("polSilent").checked = !!pol.silentMode;
     $("polNote").value = pol.note || "";
   }
+  function renderManage() {
+    var pol = DETAIL && DETAIL.policy ? DETAIL.policy : {};
+    $("mgrAntiKill").checked = !!pol.antiKill;
+    $("mgrQuietStart").value = pol.quietStart || "";
+    $("mgrQuietEnd").value = pol.quietEnd || "";
+    var cfg = pol.clientConfig || {};
+    $("mgrCfgEngine").checked = cfg.cloudEngine !== false;
+    $("mgrCfgInterval").value = String(cfg.fleetIntervalSec || 2);
+  }
+  $("btnSaveManage").onclick = async function () {
+    if (!TEAM) { toast("请先选择团队"); return; }
+    var pol = DETAIL && DETAIL.policy ? DETAIL.policy : {};
+    var qs = $("mgrQuietStart").value, qe = $("mgrQuietEnd").value;
+    if ((qs && !qe) || (!qs && qe)) { toast("停用时段需要开始与结束成对填写", "err"); return; }
+    var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({
+      antiKill: $("mgrAntiKill").checked,
+      quietStart: qs, quietEnd: qe,
+      clientConfig: {
+        cloudEngine: $("mgrCfgEngine").checked,
+        fleetIntervalSec: parseInt($("mgrCfgInterval").value, 10) || 2
+      }
+    }) });
+    if (d.ok) { DETAIL.policy = d.policy; $("manageSaved").hidden = false;
+      setTimeout(function () { $("manageSaved").hidden = true; }, 2000); toast("管理设置已保存并下发"); }
+    else toast(d.error || "保存失败", "err");
+  };
   function defaultPolicy() { return { enabled: true, allowScan: true, allowCommands: true, allowView: true, allowControl: true, silentMode: false }; }
 
   function fillTargetSelect() {

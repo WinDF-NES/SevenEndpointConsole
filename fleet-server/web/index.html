@@ -60,6 +60,7 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
         <a class="nav-item" data-page="features"><span class="ni ico-shield"></span>功能限制</a>
         <a class="nav-item" data-page="apps"><span class="ni ico-ban"></span>软件管控</a>
         <a class="nav-item" data-page="policy"><span class="ni ico-setting"></span>全局策略</a>
+        <a class="nav-item" data-page="manage"><span class="ni ico-shield"></span>管理</a>
       </div>
       <div class="nav-group">
         <div class="nav-group-title">运维</div>
@@ -244,6 +245,46 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
           </div>
           <div class="form-row" style="margin-top:16px"><input id="polNote" class="input" placeholder="策略备注（可选）"><button class="btn primary" id="btnSavePolicy">保存策略</button></div>
           <div id="policySaved" class="saved-hint" hidden>✓ 已保存并下发</div>
+        </div>
+      </section>
+
+      <!-- 管理（防杀 / 停用时段 / 远程配置） -->
+      <section class="page" data-page="manage" hidden>
+        <div class="page-head"><h1>管理</h1><p>在这里调整客户端的保护策略、生效时段与远程配置。</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2>防杀保护</h2></div>
+          <div class="switch-list">
+            <label class="sw-row"><div><div class="sw-title">启用防杀</div><div class="sw-desc">客户端被结束进程时不进入恢复环境，直接自动重启。关闭后维持原有崩溃诊断行为。</div></div><input type="checkbox" id="mgrAntiKill" class="switch"></label>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>停用时段</h2><span class="count">该时段客户端暂停策略执行</span></div>
+          <div class="form-row">
+            <input id="mgrQuietStart" class="input" type="time" style="max-width:160px">
+            <span style="align-self:center">至</span>
+            <input id="mgrQuietEnd" class="input" type="time" style="max-width:160px">
+            <span class="count" style="flex:1">留空 = 不启用；支持跨零点时段</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>远程配置</h2><span class="count">批量下发给全团队客户端</span></div>
+          <div class="switch-list">
+            <label class="sw-row"><div><div class="sw-title">云扫描引擎</div><div class="sw-desc">控制客户端「下载守卫云扫描」开关（对应客户端设置内的云引擎）</div></div><input type="checkbox" id="mgrCfgEngine" class="switch"></label>
+          </div>
+          <div class="form-row" style="margin-top:12px">
+            <span style="align-self:center">心跳间隔</span>
+            <select id="mgrCfgInterval" class="input" style="max-width:180px">
+              <option value="2">2 秒（响应最快）</option>
+              <option value="3">3 秒</option>
+              <option value="5">5 秒（默认）</option>
+              <option value="10">10 秒（省资源）</option>
+            </select>
+            <span class="count" style="flex:1">客户端策略/命令响应速度</span>
+          </div>
+          <div class="form-row" style="margin-top:16px">
+            <button class="btn primary" id="btnSaveManage">保存管理设置</button>
+            <span id="manageSaved" class="saved-hint" hidden>✓ 已保存并下发</span>
+          </div>
         </div>
       </section>
 

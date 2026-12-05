@@ -295,6 +295,102 @@ public partial class App : Application
     /// deliberate.</summary>
     public static string WatchEventName(int pid) => $"Local\\SevenEndpoint.Watch.{pid}";
 
+    // ===================== fleet anti-kill self-guard =====================
+    // The cloud can arm "anti-kill": instead of falling into the crash-
+    // diagnostics recovery environment after a hard kill (Task Manager,
+    // taskkill /f, ...) the client must come straight back. A dead process
+    // cannot resurrect itself, so a second instance of this very exe runs
+    // headless as `--guard <pid>`: it waits for the parent to exit, and when
+    // the watchdog event was NOT signalled (a deliberate close always signals
+    // it) the parent is relaunched. The restarted process re-arms its own
+    // guard, so the cycle continues until the policy is lifted.
+
+    private static System.Diagnostics.Process? _selfGuard;
+
+    /// <summary>Starts the headless self-guard for this process if not already
+    /// running. Called when the fleet policy arms antiKill.</summary>
+    public static void EnsureSelfGuard()
+    {
+        try
+        {
+            if (_selfGuard is { HasExited: false }) return;
+            var exe = System.Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe)) return;
+            var psi = new System.Diagnostics.ProcessStartInfo(exe,
+                $"--guard {System.Environment.ProcessId}")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            _selfGuard = System.Diagnostics.Process.Start(psi);
+            Trace($"self-guard spawned pid={_selfGuard?.Id.ToString() ?? "null"} for pid={System.Environment.ProcessId}");
+        }
+        catch (Exception ex) { Trace("self-guard spawn failed: " + ex.Message); }
+    }
+
+    /// <summary>Stops the self-guard (policy disarmed or fleet disabled), so a
+    /// deliberate close is no longer followed by a resurrection.</summary>
+    public static void StopSelfGuard()
+    {
+        try
+        {
+            if (_selfGuard is { HasExited: false })
+            {
+                _selfGuard.Kill(true);
+                Trace("self-guard stopped");
+            }
+        }
+        catch (Exception ex) { Trace("self-guard stop failed: " + ex.Message); }
+        _selfGuard = null;
+    }
+
+    /// <summary>Handles `--guard <pid>`: watch the given process; when it exits
+    /// without the per-pid watchdog event being set (i.e. it was killed) start
+    /// a fresh main process. Returns true when the args match and this run is
+    /// consumed by the guard.</summary>
+    private static bool TryRunSelfGuard(string[] argv)
+    {
+        if (argv.Length < 2 || argv[0] != "--guard") return false;
+        if (!int.TryParse(argv[1], out var pid)) return true;
+        try
+        {
+            var parent = System.Diagnostics.Process.GetProcessById(pid);
+            parent.WaitForExit();
+            // A deliberate shutdown signals the watchdog event first. If the
+            // event is absent or unset the process died hard — bring it back.
+            var signalled = false;
+            try
+            {
+                using var evt = System.Threading.EventWaitHandle.OpenExisting(WatchEventName(pid));
+                signalled = evt.WaitOne(0);
+            }
+            catch { /* event never created — treat as a hard death */ }
+            if (!signalled)
+            {
+                var exe = System.Environment.ProcessPath;
+                if (!string.IsNullOrEmpty(exe))
+                {
+                    Trace($"self-guard: pid {pid} died hard — relaunching");
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe)
+                    {
+                        UseShellExecute = true,
+                    });
+                }
+            }
+        }
+        catch (ArgumentException)
+        {
+            // Parent already gone before we attached. If it went down within a
+            // second of arming anti-kill the safest read is a hard kill.
+            var exe = System.Environment.ProcessPath;
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe!) { UseShellExecute = true }); }
+            catch { }
+        }
+        catch (Exception ex) { Trace("self-guard: " + ex.Message); }
+        Environment.Exit(0);
+        return true;
+    }
+
     /// <summary>Signals this run's watchdog that the shutdown is normal. Safe
     /// to call when no watchdog exists — opening the event simply fails.</summary>
     private static void SignalCrashWatchdog()
@@ -313,6 +409,14 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // Anti-kill self-guard: this process was started by the fleet engine
+        // purely to watch its parent and restart it after a hard kill. It must
+        // never touch the single-instance mutex or any UI — run and return.
+        if (TryRunSelfGuard(System.Environment.GetCommandLineArgs()))
+        {
+            return;
+        }
+
         // An elevated worker: this process was started only to perform one
         // administrative operation and must not show anything. Checked before
         // everything else so it never touches the single-instance mutex.

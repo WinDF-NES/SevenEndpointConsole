@@ -4,5 +4,5 @@ description: 需要本机运行 SevenEndpoint 控制台并开启 Bridge（默认
 entranceAssembly: "SevenEndpoint.ClassIsland.dll"
 url: https://github.com/WinDF-NES/SevenEndpointConsole
 author: WinDF-NES
-version: 1.0.2.0
+version: 1.0.3.0
 apiVersion: 2.0.0.0

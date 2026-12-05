@@ -21,8 +21,14 @@ public class Plugin : PluginBase
         // choose which notification categories fire.
         services.AddNotificationProvider<ScanProgressNotificationProvider, ScanNotificationSettingsControl>();
 
-        // Desktop component for the live security status card. Second type
-        // parameter = its settings panel (choose which dashboard rows show).
-        services.AddComponent<SecurityStatusComponent, SecurityStatusSettingsControl>();
+        // Desktop components — one independent component per dashboard value,
+        // each with its own icon, so users compose exactly what they want on
+        // the desktop instead of a single all-in-one card.
+        services.AddComponent<SevenEndpointStatusComponentBase.Protection>();
+        services.AddComponent<SevenEndpointStatusComponentBase.Engine>();
+        services.AddComponent<SevenEndpointStatusComponentBase.Interceptions>();
+        services.AddComponent<SevenEndpointStatusComponentBase.LiveScan>();
+        services.AddComponent<SevenEndpointStatusComponentBase.Port>();
+        services.AddComponent<SevenEndpointStatusComponentBase.StatusUrl>();
     }
 }

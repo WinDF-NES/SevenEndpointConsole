@@ -687,12 +687,19 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and action.startswith("frame/"):
                 did = action[len("frame/"):]
                 key = (code, did)
+                try:
+                    after = float(query.get("after", ["0"])[0])
+                except Exception:
+                    after = 0.0
                 # 先记录观看时间：即使还没第一帧，客户端心跳也要能拿到 view=true
                 with LOCK:
                     VIEW_PULLS[key] = time.time()
                     f = FRAMES.get(key)
                     if not f:
                         return self.err("暂无画面（等待设备上传）", 404)
+                    # 帧没更新就返回 204，不传字节（高频拉取也几乎零带宽）
+                    if after and float(f.get("ts", 0)) <= after:
+                        return self._send(204, b"", "image/jpeg")
                     raw = base64.b64decode(f["img"]) if f["img"] else b""
                 return self._send(200, raw, "image/jpeg", extra={
                     "X-Frame-W": str(f.get("w", 0)), "X-Frame-H": str(f.get("h", 0)),

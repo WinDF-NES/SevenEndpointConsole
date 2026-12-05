@@ -63,7 +63,7 @@ python server.py --reset-admin admin newpass123 # 忘记密码时重置（重置
 | GET | `/api/teams/{code}/policy` · `/api/commands?code=&token=` | 客户端读策略/拉命令 | 成员 token |
 | POST | `/api/commands/result` | 客户端回执 | 成员 token |
 | POST | `/api/teams/{code}/frame` | 客户端上传截屏帧（远程桌面） | 成员 token |
-| GET | `/api/teams/{code}/frame/{deviceId}` | 拉取最新帧（image/jpeg，远程桌面） | 会话 |
+| GET | `/api/teams/{code}/frame/{deviceId}?after={ts}` | 拉取最新帧（image/jpeg；带 after 时画面未更新返回 204 空响应，零带宽轮询） | 会话 |
 
 管理接口鉴权方式：请求头 `X-Auth-Token: <token>`（或 `Authorization: Bearer <token>`）。
 

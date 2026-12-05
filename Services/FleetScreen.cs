@@ -20,7 +20,8 @@ public static class FleetScreen
 {
     private const int MaxFrameWidth = 1280;
     private const long JpegQuality = 45L;
-    private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(1200);
+    private const int FrameMs = 250;          // 目标节奏 ~4 fps（按实际耗时自适应）
+    private const int MaxSkippedFrames = 10;  // 画面没变时最多连续跳过 10 轮（~2.5s 强制刷新一帧）
 
     // ---- streaming session -------------------------------------------------
     private static volatile bool _viewerAttached;
@@ -47,8 +48,11 @@ public static class FleetScreen
     {
         try
         {
+            ulong lastSig = 0;
+            int skipped = 0, pollCountdown = 0;
             while (_viewerAttached)
             {
+                var t0 = Environment.TickCount64;
                 var frame = Capture();
                 if (frame is null || frame.Img.Length == 0)
                 {
@@ -57,10 +61,24 @@ public static class FleetScreen
                 else
                 {
                     _failStreak = 0;
-                    var r = await FleetClient.UploadFrame(frame.Img, frame.W, frame.H, frame.Sw, frame.Sh);
-                    if (!r.ok || !r.view) break;     // viewer left or upload failing
+                    var sig = Sig(frame.Img);
+                    // 画面没变就不传字节（服务端拉取端会拿到 204），定期强制刷新兜底
+                    if (sig == lastSig && skipped < MaxSkippedFrames)
+                    {
+                        skipped++;
+                    }
+                    else
+                    {
+                        lastSig = sig;
+                        skipped = 0;
+                        var r = await FleetClient.UploadFrame(frame.Img, frame.W, frame.H, frame.Sw, frame.Sh);
+                        if (!r.ok || !r.view) break; // viewer left or upload failing
+                    }
                 }
-                await Task.Delay(FrameInterval);
+                // 观看期间命令轮询也提速到 ~500ms，远程鼠标/键盘不用等 5s 心跳
+                if (++pollCountdown >= 2) { pollCountdown = 0; _ = FleetPolicy.PollOnce(); }
+                var elapsed = Environment.TickCount64 - t0;
+                await Task.Delay(Math.Max(40, FrameMs - (int)elapsed));
             }
         }
         catch (Exception ex) { App.DevLog("fleet.screen.EX: " + ex.Message); }
@@ -70,6 +88,18 @@ public static class FleetScreen
             _viewerAttached = false;
             App.DevLog("fleet.screen: view session ended");
         }
+    }
+
+    /// <summary>FNV-1a 64-bit over the JPEG bytes — cheap "did the screen change" test.</summary>
+    private static ulong Sig(byte[] data)
+    {
+        ulong h = 14695981039346656037UL;
+        foreach (var b in data)
+        {
+            h ^= b;
+            h *= 1099511628211UL;
+        }
+        return h;
     }
 
     // ---- capture -----------------------------------------------------------

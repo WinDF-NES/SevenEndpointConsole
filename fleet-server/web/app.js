@@ -582,7 +582,7 @@
     if (!TEAM) { toast("请先选择团队", "err"); return; }
     var dev = $("rdpDevice").value;
     if (!dev) { toast("团队内暂无设备", "err"); return; }
-    RDP.watching = true; RDP.device = dev; RDP.frames = 0; RDP.fpsAt = Date.now();
+    RDP.watching = true; RDP.device = dev; RDP.frames = 0; RDP.fpsAt = Date.now(); RDP.lastTs = 0;
     $("rdpEmpty").hidden = true;
     $("rdpStage").classList.add("live");
     updateRdpUi();
@@ -601,16 +601,20 @@
 
   async function pullLoop() {
     if (!RDP.watching) return;
+    var t0 = Date.now();
     try {
-      var r = await fetch(apiBase() + "/api/teams/" + encodeURIComponent(TEAM) + "/frame/" + encodeURIComponent(RDP.device),
+      var r = await fetch(apiBase() + "/api/teams/" + encodeURIComponent(TEAM) + "/frame/" + encodeURIComponent(RDP.device) + "?after=" + RDP.lastTs,
         { headers: { "X-Auth-Token": TOKEN } });
-      if (r.ok) {
+      if (r.status === 204) {
+        // 画面没更新，什么都不用画
+      } else if (r.ok) {
         var blob = await r.blob();
         if (blob.size > 0) {
           var img = $("rdpImg");
           if (img._url) URL.revokeObjectURL(img._url);
           img._url = URL.createObjectURL(blob);
           img.src = img._url; img.hidden = false;
+          RDP.lastTs = parseInt(r.headers.get("X-Frame-Ts") || "0", 10) || RDP.lastTs;
           RDP.frames++;
           var now = Date.now();
           if (now - RDP.fpsAt >= 3000) {
@@ -626,7 +630,7 @@
       }
     } catch (e) { /* 网络抖动，下轮重试 */ }
     updateRdpUi();
-    if (RDP.watching) RDP.timer = setTimeout(pullLoop, 700);
+    if (RDP.watching) RDP.timer = setTimeout(pullLoop, Math.max(0, 180 - (Date.now() - t0)));
   }
 
   function rdpSend(type, payload) {

@@ -122,6 +122,26 @@ public static class FleetPolicy
         catch { }
     }
 
+    private static int _fastPolling;
+
+    /// <summary>Fast command poll for live remote-desktop sessions, so mouse/keyboard
+    /// events execute within ~0.5s instead of waiting for the 5s heartbeat tick.
+    /// Re-entrancy-guarded so it never overlaps the regular tick's poll.</summary>
+    public static async Task PollOnce()
+    {
+        if (string.IsNullOrEmpty(AppSettings.FleetToken)) return;
+        if (Interlocked.Exchange(ref _fastPolling, 1) == 1) return;
+        try
+        {
+            var (ok, commands) = await FleetClient.PollCommands();
+            if (ok)
+                foreach (var cmd in commands)
+                    ExecuteCommand(cmd);
+        }
+        catch { }
+        finally { Interlocked.Exchange(ref _fastPolling, 0); }
+    }
+
     private static void Apply(FleetClient.PolicyRow policy, bool report)
     {
         DisabledFeatures.Clear();

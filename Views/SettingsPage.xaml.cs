@@ -689,22 +689,77 @@ public sealed partial class SettingsPage : Page
             IsOn = AppSettings.FleetEnabled,
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, T("Set_Fleet"));
-        toggle.Toggled += (_, _) =>
-        {
-            var on = toggle.IsOn;
-            if (on == AppSettings.FleetEnabled) return;
-            AppSettings.SetFleetEnabled(on);
-            if (on)
-            {
-                App.GuardSync("fleet.policy.start",
-                    () => Services.FleetPolicy.Start(DispatcherQueue));
-            }
-            else
-            {
-                Services.FleetPolicy.Disable();
-            }
-        };
+        toggle.Toggled += (_, _) => _ = OnFleetToggleChanged(toggle);
         return toggle;
+    }
+
+    /// <summary>Master-switch change. Turning it ON arms the engine. Turning it
+    /// OFF while joined cannot be instant: disabling auto-leaves the team, and
+    /// leaving is a verified handshake with the admin — so file the leave
+    /// request, bounce the switch back on and send the user to the fleet page
+    /// to enter the code. Enforcement continues until the leave is verified.</summary>
+    private async System.Threading.Tasks.Task OnFleetToggleChanged(ToggleSwitch toggle)
+    {
+        var on = toggle.IsOn;
+        if (on == AppSettings.FleetEnabled) return;
+        var joined = !string.IsNullOrEmpty(AppSettings.FleetToken)
+                     && !string.IsNullOrEmpty(AppSettings.FleetTeamCode);
+
+        if (on)
+        {
+            AppSettings.SetFleetEnabled(true);
+            App.GuardSync("fleet.policy.start",
+                () => Services.FleetPolicy.Start(DispatcherQueue));
+            return;
+        }
+
+        if (!joined)
+        {
+            // No membership to unwind — a plain disable is safe and instant.
+            Services.FleetPolicy.Disable();
+            AppSettings.SetFleetEnabled(false);
+            return;
+        }
+
+        // Keep the switch armed while the handshake runs; a pending leave
+        // that silently stripped enforcement would defeat the whole point.
+        toggle.IsOn = true;
+        try
+        {
+            var (ok, error, requestId) = await Services.FleetClient.RequestLeave();
+            if (!ok)
+            {
+                await ShowFleetDialog(T("Set_FleetLeaveFailTitle"), error);
+                return;
+            }
+            // The request id persists in settings, so the fleet page picks the
+            // handshake up even after a restart.
+            AppSettings.SetFleetLeaveRequestId(requestId);
+        }
+        catch (Exception ex)
+        {
+            await ShowFleetDialog(T("Set_FleetLeaveFailTitle"), ex.Message);
+            return;
+        }
+        await ShowFleetDialog(T("Set_FleetLeaveTitle"), T("Set_FleetLeaveBody"));
+        MainWindow.Shell?.OpenTag("fleet");
+    }
+
+    private async System.Threading.Tasks.Task ShowFleetDialog(string title, string body)
+    {
+        try
+        {
+            var dlg = new ContentDialog
+            {
+                Title = title,
+                Content = body,
+                CloseButtonText = T("Plug_Close") == "Plug_Close" ? "知道了" : T("Plug_Close"),
+                XamlRoot = XamlRoot,
+            };
+            Services.ShellTheme.ApplyTo(dlg);
+            await dlg.ShowAsync();
+        }
+        catch { }
     }
 
     /// <summary>Watcher list in the same order the permissions page used:

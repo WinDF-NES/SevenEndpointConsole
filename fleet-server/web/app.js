@@ -191,7 +191,7 @@
     document.querySelectorAll(".page").forEach(function (p) {
       p.hidden = p.dataset.page !== page;
     });
-    var names = { dashboard: "概览", teams: "团队管理", devices: "设备管理", requests: "加入审批",
+    var names = { dashboard: "概览", teams: "团队管理", devices: "设备管理", requests: "加入/退出审批",
       features: "功能限制", apps: "软件管控", policy: "全局策略", command: "远程命令",
       rdp: "远程桌面", history: "命令历史", logs: "日志审计", settings: "系统设置" };
     $("crumbPage").textContent = names[page] || page;
@@ -327,9 +327,14 @@
     if (!TEAM) { tb.innerHTML = '<tr><td colspan="5" class="empty">请选择团队</td></tr>'; return; }
     if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无待处理申请</td></tr>'; return; }
     tb.innerHTML = reqs.map(function (r) {
-      return "<tr><td><b>" + esc(r.deviceName) + "</b></td><td class='verify-code'>" + esc(r.verificationCode) + "</td>" +
+      var isLeave = r.type === "leave";
+      var kindTag = isLeave
+        ? "<span class='req-kind leave'>退出申请</span> "
+        : "<span class='req-kind'>加入申请</span> ";
+      return "<tr><td><b>" + esc(r.deviceName) + "</b> " + kindTag + "</td>" +
+        "<td class='verify-code'>" + esc(r.verificationCode) + "</td>" +
         "<td>" + esc(r.ip || "—") + "</td><td>" + esc(rel(r.createdAt)) + "</td>" +
-        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>拒绝</button></td></tr>";
+        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>" + (isLeave ? "驳回" : "拒绝") + "</button></td></tr>";
     }).join("");
   }
   $("reqTable").addEventListener("click", async function (e) {

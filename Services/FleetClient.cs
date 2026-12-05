@@ -142,10 +142,24 @@ public static class FleetClient
         return (r.ok, r.policy);
     }
 
-    public static async Task Leave()
+    /// <summary>Step 1 of leaving a team: file a leave request. Like joining,
+    /// the verification code only ever exists on the admin console — the user
+    /// must ask the operator for it, so leaving is a two-sided handshake.</summary>
+    public static async Task<(bool ok, string error, string requestId)> RequestLeave()
     {
-        if (string.IsNullOrEmpty(AppSettings.FleetTeamCode)) return;
-        await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/leave",
+        if (string.IsNullOrEmpty(AppSettings.FleetTeamCode)) return (false, "未加入任何团队", "");
+        var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/leave-request",
             new { token = AppSettings.FleetToken });
+        return (r.ok, r.error, r.requestId);
+    }
+
+    /// <summary>Step 2 of leaving: confirm with the code the admin read from
+    /// the console. Success means the membership (and the token) is gone.</summary>
+    public static async Task<(bool ok, string error)> VerifyLeave(string requestId, string verificationCode)
+    {
+        if (string.IsNullOrEmpty(AppSettings.FleetTeamCode)) return (false, "未加入任何团队");
+        var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/leave-verify",
+            new { token = AppSettings.FleetToken, requestId, code = verificationCode.Trim() });
+        return (r.ok, r.error);
     }
 }

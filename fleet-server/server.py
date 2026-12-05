@@ -211,7 +211,7 @@ def auth_token_from(handler, query) -> str:
 
 
 # 客户端专用接口（成员 token 鉴权，无需账号登录）
-CLIENT_API_PREFIXES = ("join", "verify", "heartbeat", "leave", "frame")
+CLIENT_API_PREFIXES = ("join", "verify", "heartbeat", "leave", "leave-request", "leave-verify", "frame")
 CLIENT_API_FREE = {
     ("GET", "/api/health"),
     ("POST", "/api/commands/result"),
@@ -589,7 +589,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.ok({"ok": True, "alreadyJoined": True})
                 team["requests"] = [r for r in team["requests"]
                                     if not (r["deviceId"] == device_id and r["status"] == "pending")]
-                req = {"id": new_id(), "deviceId": device_id, "deviceName": device_name,
+                req = {"id": new_id(), "type": "join", "deviceId": device_id, "deviceName": device_name,
                        "verificationCode": new_digits(6), "createdAt": hm(), "status": "pending",
                        "ip": self.client_address[0]}
                 team["requests"].append(req)
@@ -637,12 +637,48 @@ class Handler(BaseHTTPRequestHandler):
                     log("warn", "移除成员", m["deviceName"], team=code, device=m["deviceName"])
                 return self.ok({"ok": True})
             if method == "POST" and action == "leave":
+                # Leaving is a verified handshake, not a one-way POST: a stolen
+                # token (or a restless user) must not be able to slip out of
+                # management silently. The old direct-leave is dead on purpose.
+                return self.ok({"ok": False,
+                                "error": "退出组织需先发送退出申请，并向管理员获取验证码"})
+            if method == "POST" and action == "leave-request":
                 token = str(body.get("token", ""))
                 m = next((m for m in team["members"] if m.get("token") == token and token), None)
-                team["members"] = [m for m in team["members"] if not (m.get("token") == token and token)]
+                if not m:
+                    return self.ok({"ok": False, "error": "成员凭证已失效"})
+                team["requests"] = [r for r in team["requests"]
+                                    if not (r.get("deviceId") == m["deviceId"]
+                                            and r.get("type") == "leave"
+                                            and r["status"] == "pending")]
+                req = {"id": new_id(), "type": "leave", "deviceId": m["deviceId"],
+                       "deviceName": m["deviceName"], "verificationCode": new_digits(6),
+                       "createdAt": hm(), "status": "pending",
+                       "ip": self.client_address[0]}
+                team["requests"].append(req)
                 save()
-                if m:
-                    log("info", "成员离开", m["deviceName"], team=code, device=m["deviceName"])
+                log("warn", "退出申请", m["deviceName"], team=code, device=m["deviceName"])
+                return self.ok({"ok": True, "requestId": req["id"]})
+
+            if method == "POST" and action == "leave-verify":
+                token = str(body.get("token", ""))
+                m = next((m for m in team["members"] if m.get("token") == token and token), None)
+                if not m:
+                    return self.ok({"ok": False, "error": "成员凭证已失效"})
+                rid = str(body.get("requestId", ""))
+                vin = str(body.get("code", "")).strip()
+                req = next((r for r in team["requests"]
+                            if r["id"] == rid and r.get("type") == "leave"), None)
+                if not req:
+                    return self.err("退出申请不存在，请重新发送")
+                if req["status"] != "pending":
+                    return self.err("该申请已处理")
+                if req["verificationCode"] != vin:
+                    return self.err("验证码不正确")
+                req["status"] = "approved"
+                team["members"] = [x for x in team["members"] if x is not m]
+                save()
+                log("warn", "成员退出", m["deviceName"], team=code, device=m["deviceName"])
                 return self.ok({"ok": True})
 
             # 心跳

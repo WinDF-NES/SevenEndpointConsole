@@ -88,9 +88,11 @@ public sealed partial class FleetPage : Page
     {
         var joined = !string.IsNullOrEmpty(AppSettings.FleetToken)
                      && !string.IsNullOrEmpty(AppSettings.FleetTeamCode);
+        var leavePending = !string.IsNullOrEmpty(AppSettings.FleetLeaveRequestId);
         // Joined but the master switch is off: the client neither heartbeats nor
         // enforces anything, so say so instead of showing a silently dead state.
-        var suffix = joined && !AppSettings.FleetEnabled ? " · " + T("Fleet_DisabledHint") : "";
+        var suffix = joined && !AppSettings.FleetEnabled ? " · " + T("Fleet_DisabledHint")
+                   : leavePending ? " · " + T("Fleet_LeavePendingBadge") : "";
         StateText.Text = (joined ? T("Fleet_Joined") : T("Fleet_NotJoined")) + suffix;
         JoinedCard.Visibility = joined ? Visibility.Visible : Visibility.Collapsed;
         if (joined)
@@ -104,9 +106,21 @@ public sealed partial class FleetPage : Page
             CodeBox.Text = AppSettings.FleetTeamCode;
         }
         var sent = !string.IsNullOrEmpty(AppSettings.FleetRequestId);
-        JoinStatus.Text = sent ? T("Fleet_JoinSent") : "";
-        VerifyBox.IsEnabled = sent || joined;
-        VerifyButton.IsEnabled = (sent || joined) && !_busy;
+        if (leavePending)
+        {
+            // The code box now belongs to the leave handshake.
+            VerifyBox.IsEnabled = !_busy;
+            VerifyButton.IsEnabled = !_busy;
+            VerifyButton.Content = T("Fleet_LeaveConfirm");
+            JoinStatus.Text = T("Fleet_LeaveSent");
+        }
+        else
+        {
+            VerifyBox.IsEnabled = sent || joined;
+            VerifyButton.IsEnabled = (sent || joined) && !_busy;
+            VerifyButton.Content = T("Fleet_Verify");
+            JoinStatus.Text = sent ? T("Fleet_JoinSent") : "";
+        }
         JoinButton.IsEnabled = !joined && !_busy;
     }
 
@@ -165,10 +179,46 @@ public sealed partial class FleetPage : Page
     private async void OnVerify(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        var verify = VerifyBox.Text.Trim();
+        // A pending leave request routes the same code box through the leave
+        // handshake; otherwise this is the join verification.
+        if (!string.IsNullOrEmpty(AppSettings.FleetLeaveRequestId))
+        {
+            if (verify.Length == 0) { JoinStatus.Text = T("Fleet_VerifyCode"); return; }
+            _busy = true; RefreshClient();
+            try
+            {
+                var (ok, error) = await FleetClient.VerifyLeave(AppSettings.FleetLeaveRequestId, verify);
+                if (ok)
+                {
+                    VerifyBox.Text = "";
+                    FinishLeave();
+                }
+                else if (error.Contains("凭证已失效"))
+                {
+                    // The admin already removed this device server-side; the
+                    // goal (out of the team) is achieved either way.
+                    VerifyBox.Text = "";
+                    FinishLeave();
+                }
+                else
+                {
+                    JoinStatus.Text = error;
+                    if (error.Contains("已处理") || error.Contains("不存在"))
+                    {
+                        // The request was rejected or aged out — clear it so the
+                        // user can simply file a new one instead of getting stuck.
+                        AppSettings.SetFleetLeaveRequestId("");
+                    }
+                }
+            }
+            catch (Exception ex) { JoinStatus.Text = ex.Message; }
+            finally { _busy = false; RefreshClient(); }
+            return;
+        }
         var code = string.IsNullOrEmpty(AppSettings.FleetTeamCode)
             ? CodeBox.Text.Trim().ToUpperInvariant() : AppSettings.FleetTeamCode;
         var requestId = AppSettings.FleetRequestId;
-        var verify = VerifyBox.Text.Trim();
         if (requestId.Length == 0 || verify.Length == 0) { JoinStatus.Text = T("Fleet_VerifyCode"); return; }
         _busy = true; RefreshClient();
         try
@@ -194,16 +244,37 @@ public sealed partial class FleetPage : Page
     private async void OnLeave(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        if (!string.IsNullOrEmpty(AppSettings.FleetLeaveRequestId))
+        {
+            JoinStatus.Text = T("Fleet_LeaveSent");
+            return; // a request is already pending — entering its code is the way out
+        }
         _busy = true; RefreshClient();
         try
         {
-            await FleetClient.Leave();
-            AppSettings.ClearFleetState();
-            CommandList.ItemsSource = null;
-            _lastHeartbeat = "";
+            var (ok, error, requestId) = await FleetClient.RequestLeave();
+            if (ok)
+            {
+                AppSettings.SetFleetLeaveRequestId(requestId);
+                JoinStatus.Text = T("Fleet_LeaveSent");
+            }
+            else JoinStatus.Text = error;
         }
         catch (Exception ex) { JoinStatus.Text = ex.Message; }
         finally { _busy = false; RefreshClient(); }
+    }
+
+    /// <summary>The verified handshake completed: membership is gone, so the
+    /// master switch follows it off and every local restriction is lifted.</summary>
+    private void FinishLeave()
+    {
+        AppSettings.SetFleetLeaveRequestId("");
+        AppSettings.ClearFleetState();
+        AppSettings.SetFleetEnabled(false);
+        App.GuardSync("fleet.policy.disable", () => Services.FleetPolicy.Disable());
+        CommandList.ItemsSource = null;
+        _lastHeartbeat = "";
+        JoinStatus.Text = T("Fleet_LeaveDone");
     }
 
     // ------------------------------------------------------------- browser

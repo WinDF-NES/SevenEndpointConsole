@@ -276,6 +276,17 @@ public static class AppSettings
         FleetEnabled = on; Save();
     }
 
+    /// <summary>Pending leave request id. Leaving a team — whether via the
+    /// fleet page or by turning the master switch off — needs the admin's
+    /// verification code, so the request survives a restart until it is
+    /// verified or rejected.</summary>
+    public static string FleetLeaveRequestId { get; private set; } = "";
+    public static void SetFleetLeaveRequestId(string id)
+    {
+        if (FleetLeaveRequestId == id) return;
+        FleetLeaveRequestId = id ?? ""; Save();
+    }
+
     public static string EnsureFleetDeviceId()
     {
         if (!string.IsNullOrEmpty(FleetDeviceId)) return FleetDeviceId;
@@ -808,6 +819,7 @@ public static class AppSettings
             if (!string.IsNullOrWhiteSpace(data.FleetServerUrl)) FleetServerUrl = data.FleetServerUrl.TrimEnd('/');
             FleetPolicyJson = data.FleetPolicyJson ?? "";
             FleetEnabled = data.FleetEnabled ?? false;
+            FleetLeaveRequestId = data.FleetLeaveRequestId ?? "";
             if (data.Stars is not null)
                 foreach (var s in data.Stars) _stars.Add(s);
             if (data.InstallCounts is not null)
@@ -1174,6 +1186,7 @@ public static class AppSettings
                 FleetServerUrl = FleetServerUrl,
                 FleetPolicyJson = FleetPolicyJson,
                 FleetEnabled = FleetEnabled,
+                FleetLeaveRequestId = FleetLeaveRequestId,
                 Stars = _stars.ToList(),
                 InstallCounts = new Dictionary<string, int>(_installs),
                 StoreSort = _storeSort,
@@ -1259,6 +1272,7 @@ public static class AppSettings
         public string? FleetServerUrl { get; set; }
         public string? FleetPolicyJson { get; set; }
         public bool? FleetEnabled { get; set; }
+        public string? FleetLeaveRequestId { get; set; }
         public List<string>? Stars { get; set; }
         public Dictionary<string, int>? InstallCounts { get; set; }
         public int? StoreSort { get; set; }

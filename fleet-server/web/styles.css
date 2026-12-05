@@ -131,6 +131,9 @@ input.input{flex:1}
 .status-pill.pending{background:var(--soft-warn);color:var(--warn)}
 .status-pill .d{width:6px;height:6px;border-radius:50%;background:currentColor}
 .verify-code{font:700 16px Consolas,monospace;color:#e8952a;letter-spacing:2px}
+/* 申请类型标签：加入=灰，退出=警示色 */
+.req-kind{font-size:10px;padding:2px 6px;border-radius:8px;background:var(--off);color:var(--muted)}
+.req-kind.leave{background:rgba(232,149,42,.15);color:#e8952a}
 
 /* ---------- activity ---------- */
 .activity-list{display:flex;flex-direction:column}

@@ -88,7 +88,10 @@ public sealed partial class FleetPage : Page
     {
         var joined = !string.IsNullOrEmpty(AppSettings.FleetToken)
                      && !string.IsNullOrEmpty(AppSettings.FleetTeamCode);
-        StateText.Text = joined ? T("Fleet_Joined") : T("Fleet_NotJoined");
+        // Joined but the master switch is off: the client neither heartbeats nor
+        // enforces anything, so say so instead of showing a silently dead state.
+        var suffix = joined && !AppSettings.FleetEnabled ? " · " + T("Fleet_DisabledHint") : "";
+        StateText.Text = (joined ? T("Fleet_Joined") : T("Fleet_NotJoined")) + suffix;
         JoinedCard.Visibility = joined ? Visibility.Visible : Visibility.Collapsed;
         if (joined)
         {
@@ -174,6 +177,11 @@ public sealed partial class FleetPage : Page
             if (ok)
             {
                 AppSettings.SetFleetState(code, team, token, "", "joined");
+                // Joining a team IS the intent to be managed: arm the engine here
+                // so the user does not have to find the settings switch as well.
+                // The settings master switch can still turn it all off.
+                AppSettings.SetFleetEnabled(true);
+                App.GuardSync("fleet.policy.start", () => Services.FleetPolicy.Start(DispatcherQueue));
                 VerifyBox.Text = "";
                 JoinStatus.Text = "";
             }

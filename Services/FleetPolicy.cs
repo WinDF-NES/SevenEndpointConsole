@@ -37,6 +37,12 @@ public static class FleetPolicy
     public static void Start(DispatcherQueue queue)
     {
         if (_running) return;
+        if (!AppSettings.FleetEnabled)
+        {
+            App.DevLog("fleet.policy.start: skipped — fleet disabled in settings");
+            return; // master switch off: no heartbeat, no enforcement, no commands
+        }
+        if (_running) return;
         _running = true;
         App.DevLog("fleet.policy.start: engine starting");
         RestoreFromCache();
@@ -52,6 +58,21 @@ public static class FleetPolicy
         _running = false;
         try { _timer?.Stop(); } catch { }
         _timer = null;
+    }
+
+    /// <summary>Master switch off (Settings): stop the engine and undo every
+    /// restriction it may have applied, so disabling fleet control returns the
+    /// machine to a clean state — no feature locks, no process sweeps, no
+    /// remote desktop, no injected input.</summary>
+    public static void Disable()
+    {
+        Stop();
+        DisabledFeatures.Clear();
+        BlockedApps.Clear();
+        FleetScreen.SetView(false, false);
+        FleetScreen.SetControlAllowed(true);
+        PolicyChanged?.Invoke();
+        App.DevLog("fleet.policy: disabled via settings — all enforcement lifted");
     }
 
     private static void RestoreFromCache()

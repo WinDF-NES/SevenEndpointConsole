@@ -670,6 +670,41 @@ public sealed partial class SettingsPage : Page
                 NewToggle(PermValue(key), on => AppSettings.SetPermWatcher(key, on),
                     T(labelKey))));
         }
+
+        // ---- remote management (fleet client master switch) ----
+        // Off by default: the client must never heartbeat, enforce a policy or
+        // stream the screen unless the user armed it here (or just joined a team).
+        ProtectionPanel.Children.Add(NewGroupHeader(T("Set_FleetHeader")));
+        ProtectionPanel.Children.Add(NewCard(T("Set_Fleet"), T("Set_FleetDesc"),
+            NewFleetToggle()));
+    }
+
+    /// <summary>The fleet master switch. Turning it off stops the engine and
+    /// lifts every restriction the cloud policy had applied (process sweeps,
+    /// feature locks, remote desktop, input injection).</summary>
+    private ToggleSwitch NewFleetToggle()
+    {
+        var toggle = new ToggleSwitch
+        {
+            IsOn = AppSettings.FleetEnabled,
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, T("Set_Fleet"));
+        toggle.Toggled += (_, _) =>
+        {
+            var on = toggle.IsOn;
+            if (on == AppSettings.FleetEnabled) return;
+            AppSettings.SetFleetEnabled(on);
+            if (on)
+            {
+                App.GuardSync("fleet.policy.start",
+                    () => Services.FleetPolicy.Start(DispatcherQueue));
+            }
+            else
+            {
+                Services.FleetPolicy.Disable();
+            }
+        };
+        return toggle;
     }
 
     /// <summary>Watcher list in the same order the permissions page used:

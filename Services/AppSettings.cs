@@ -265,6 +265,17 @@ public static class AppSettings
         FleetPolicyJson = json; Save();
     }
 
+    /// <summary>Master switch for the fleet client. Off by default: joining a
+    /// team arms heartbeat, policy enforcement (process sweeps, feature locks)
+    /// and remote desktop. While off the client sends nothing and executes
+    /// nothing, even if a cached team join still exists on disk.</summary>
+    public static bool FleetEnabled { get; private set; }
+    public static void SetFleetEnabled(bool on)
+    {
+        if (FleetEnabled == on) return;
+        FleetEnabled = on; Save();
+    }
+
     public static string EnsureFleetDeviceId()
     {
         if (!string.IsNullOrEmpty(FleetDeviceId)) return FleetDeviceId;
@@ -796,6 +807,7 @@ public static class AppSettings
             FleetStatus = data.FleetStatus ?? "";
             if (!string.IsNullOrWhiteSpace(data.FleetServerUrl)) FleetServerUrl = data.FleetServerUrl.TrimEnd('/');
             FleetPolicyJson = data.FleetPolicyJson ?? "";
+            FleetEnabled = data.FleetEnabled ?? false;
             if (data.Stars is not null)
                 foreach (var s in data.Stars) _stars.Add(s);
             if (data.InstallCounts is not null)
@@ -1161,6 +1173,7 @@ public static class AppSettings
                 FleetStatus = FleetStatus,
                 FleetServerUrl = FleetServerUrl,
                 FleetPolicyJson = FleetPolicyJson,
+                FleetEnabled = FleetEnabled,
                 Stars = _stars.ToList(),
                 InstallCounts = new Dictionary<string, int>(_installs),
                 StoreSort = _storeSort,
@@ -1245,6 +1258,7 @@ public static class AppSettings
         public string? FleetStatus { get; set; }
         public string? FleetServerUrl { get; set; }
         public string? FleetPolicyJson { get; set; }
+        public bool? FleetEnabled { get; set; }
         public List<string>? Stars { get; set; }
         public Dictionary<string, int>? InstallCounts { get; set; }
         public int? StoreSort { get; set; }

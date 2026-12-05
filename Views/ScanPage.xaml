@@ -105,7 +105,7 @@
                         <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Top">
                             <Button x:Name="FullButton" Click="OnFull" HorizontalAlignment="Stretch"
                                     AutomationProperties.Name="scan-full"
-                                    Style="{ThemeResource AccentButtonStyle}"
+                                    Style="{ThemeResource AccentStaticButtonStyle}"
                                     Content="{Binding Strings.Scan_Start}"/>
                             <TextBlock Text="{Binding Strings.Scan_DriveHint}" Style="{ThemeResource StatLabelText}"
                                        TextWrapping="Wrap"/>

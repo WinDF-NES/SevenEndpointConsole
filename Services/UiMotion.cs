@@ -262,12 +262,13 @@ public static class UiMotion
         }
     }
 
+    // Hover lift removed (user request: no hover effect on any button).
+    // Press squash kept as the only click feedback; release returns to rest
+    // scale 1.0 rather than the old hover value.
     private static void AttachButton(ButtonBase button)
     {
-        button.PointerEntered += (s, e) => Scale(button, 1.045f, 150);
-        button.PointerExited += (s, e) => Scale(button, 1f, 180);
         button.PointerPressed += (s, e) => Scale(button, 0.955f, 90);
-        button.PointerReleased += (s, e) => Scale(button, 1.045f, 200);
+        button.PointerReleased += (s, e) => Scale(button, 1f, 200);
     }
 
     /// <summary>Lightweight scale run with no completion timer: hover states

@@ -21,8 +21,11 @@
                  visual states. Hover is additionally driven from code because
                  an unactivated borderless tray window does not always raise
                  the platform pointer states. -->
+            <!-- Menu row: layout only (transparent + borderless); the visual
+                 comes from the app-wide stateless button template, so rows
+                 have no hover/pressed effect either. -->
             <Style x:Key="TrayRowStyle" TargetType="Button"
-                   BasedOn="{StaticResource DefaultButtonStyle}">
+                   BasedOn="{StaticResource StaticButtonStyle}">
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Padding" Value="10,0"/>

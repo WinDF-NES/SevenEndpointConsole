@@ -237,7 +237,7 @@
             <Button x:Name="AllowButton"
                     Grid.Column="3"
                     MinWidth="84"
-                    Style="{StaticResource AccentButtonStyle}"
+                    Style="{StaticResource AccentStaticButtonStyle}"
                     VerticalAlignment="Center"
                     Click="OnAllow"/>
         </Grid>

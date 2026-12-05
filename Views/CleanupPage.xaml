@@ -73,7 +73,7 @@
                 <Button Grid.Column="1" x:Name="ScanButton"
                         AutomationProperties.AutomationId="CleanupScanBtn"
                         Content="{Binding Strings.Clean_Scan}"
-                        Click="OnScanClick" VerticalAlignment="Center" Padding="18,6,18,8" Style="{StaticResource AccentButtonStyle}"/>
+                        Click="OnScanClick" VerticalAlignment="Center" Padding="18,6,18,8" Style="{StaticResource AccentStaticButtonStyle}"/>
             </Grid>
         </Border>
 
@@ -405,7 +405,7 @@
                     <Button x:Name="CleanButton"
                             AutomationProperties.AutomationId="CleanupCleanBtn"
                             Content="{Binding Strings.Clean_CleanSelected}"
-                            Click="OnCleanClick" VerticalAlignment="Center" Padding="18,6,18,8" IsEnabled="False" Style="{StaticResource AccentButtonStyle}"/>
+                            Click="OnCleanClick" VerticalAlignment="Center" Padding="18,6,18,8" IsEnabled="False" Style="{StaticResource AccentStaticButtonStyle}"/>
                 </StackPanel>
             </Grid>
         </Border>

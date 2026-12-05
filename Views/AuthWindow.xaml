@@ -93,7 +93,7 @@
                                     Spacing="8"
                                     HorizontalAlignment="Right">
                             <Button x:Name="CancelButton" MinWidth="88"/>
-                            <Button x:Name="OkButton" MinWidth="88" Style="{StaticResource AccentButtonStyle}"/>
+                            <Button x:Name="OkButton" MinWidth="88" Style="{StaticResource AccentStaticButtonStyle}"/>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
@@ -137,7 +137,7 @@
                                 HorizontalAlignment="Right"
                                 Margin="0,4,0,0">
                         <Button x:Name="ResetCancelButton" MinWidth="88"/>
-                        <Button x:Name="ResetGoButton" MinWidth="88" Style="{StaticResource AccentButtonStyle}"/>
+                        <Button x:Name="ResetGoButton" MinWidth="88" Style="{StaticResource AccentStaticButtonStyle}"/>
                     </StackPanel>
                 </StackPanel>
             </Grid>

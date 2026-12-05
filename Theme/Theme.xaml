@@ -392,14 +392,94 @@
          The two named keys below only add layout, because the pages reference
          them by name. They are not skins. -->
 
+    <!-- Stateless button template: the template carries NO visual states for
+         PointerOver / Pressed / Focus, so hovering, pressing or focusing any
+         button produces no visual change at all. Only Disabled is kept (40%
+         dim) so a disabled control still reads as disabled. The resting look
+         (fill, border, corner radius, padding) comes from whatever setters
+         the based-on style provides via TemplateBinding. -->
+    <Style x:Key="StaticButtonStyle" TargetType="Button"
+           BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="RootBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="Disabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="RootBorder"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0.4" Duration="0"/>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Implicit style: every Button without an explicit style (XAML or
+         code-created) uses the stateless template. -->
+    <Style TargetType="Button" BasedOn="{StaticResource StaticButtonStyle}"/>
+
+    <!-- Accent variant for primary buttons: keeps the accent fill/foreground
+         setters of AccentButtonStyle but swaps in the stateless template. -->
+    <Style x:Key="AccentStaticButtonStyle" TargetType="Button"
+           BasedOn="{StaticResource AccentButtonStyle}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="RootBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="Disabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="RootBorder"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0.4" Duration="0"/>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Full-bleed clickable row. Stretch is load-bearing: without it the
          inner Grid is measured with an unconstrained width, star columns
          collapse to their content and TextTrimming stops working. Transparent
          background and no border keep a list of rows reading as a list rather
-         than a stack of tiles; all interaction states still come from the
-         platform template's visual states. -->
+         than a stack of tiles. Based on the stateless template so rows have
+         no hover/pressed effect either. -->
     <Style x:Key="RowButtonStyle" TargetType="Button"
-           BasedOn="{StaticResource DefaultButtonStyle}">
+           BasedOn="{StaticResource StaticButtonStyle}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="0"/>
@@ -411,10 +491,10 @@
     </Style>
 
     <!-- Close button in the detail overlay: a 32px square icon button.
-         Width / Height / Padding are layout; the fill, border, focus ring and
-         every interaction state are the platform's. -->
+         Width / Height / Padding are layout; based on the stateless template
+         so there is no hover/pressed effect. -->
     <Style x:Key="CloseButtonStyle" TargetType="Button"
-           BasedOn="{StaticResource DefaultButtonStyle}">
+           BasedOn="{StaticResource StaticButtonStyle}">
         <Setter Property="Width" Value="32"/>
         <Setter Property="Height" Value="32"/>
         <Setter Property="Padding" Value="0"/>

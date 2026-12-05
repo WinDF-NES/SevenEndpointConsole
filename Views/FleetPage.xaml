@@ -39,29 +39,10 @@
                                    VerticalAlignment="Center"/>
                     </StackPanel>
                 </StackPanel>
-                <!-- Static button: custom template WITHOUT any visual states, so
-                     hover/pressed/focus produce no visual change at all. It still
-                     uses the resting Background/BorderBrush/CornerRadius from the
-                     default Button setters via TemplateBinding. Scoped to this
-                     button only — the action buttons below keep hover feedback. -->
+                <!-- Covered by the app-wide stateless button template:
+                     no hover/pressed/focus visual change. -->
                 <Button Grid.Column="1" x:Name="OpenBrowserButton" Click="OnOpenBrowser"
-                        VerticalAlignment="Center">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="{TemplateBinding CornerRadius}"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter Content="{TemplateBinding Content}"
-                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
-                                                  Foreground="{TemplateBinding Foreground}"
-                                                  HorizontalAlignment="Center"
-                                                  VerticalAlignment="Center"/>
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                        VerticalAlignment="Center"/>
             </Grid>
         </Border>
 

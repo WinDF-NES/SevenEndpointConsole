@@ -53,7 +53,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                     <Button x:Name="DeleteSelButton" Click="OnDeleteSelected" Visibility="Collapsed"
-                            Style="{ThemeResource AccentButtonStyle}"/>
+                            Style="{ThemeResource AccentStaticButtonStyle}"/>
                     <Button Content="{Binding Strings.Plug_BatchDelete}" Click="OnBatchDelete"/>
                     <Button Content="{Binding Strings.Plug_Import}" Click="OnImport"/>
                     <Button Content="{Binding Strings.Plug_OpenDir}" Click="OnOpenDir"/>

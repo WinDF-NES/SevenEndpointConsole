@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -140,6 +141,21 @@ public sealed partial class PluginStorePage : Page
         IndexStamp.Text = string.IsNullOrEmpty(index.Updated)
             ? "" : string.Format(T("Plug_Updated"), index.Updated);
         BuildCategoryChips();
+        await WarmThenRebuildAsync(index);
+    }
+
+    /// <summary>Fresh artwork lives in the repository, not in the EXE's
+    /// embedded copy. Pull icons/screenshots over the network first (bounded
+    /// so a dead route never blocks the page), then rebuild cards so every
+    /// thumbnail binds to a new, content-hashed file.</summary>
+    private async Task WarmThenRebuildAsync(StoreIndex index)
+    {
+        try
+        {
+            using var warmCts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            await PluginRepository.WarmCacheAsync(index, warmCts.Token).ConfigureAwait(true);
+        }
+        catch (Exception) { }
         BuildCards();
     }
 
@@ -397,7 +413,7 @@ public sealed partial class PluginStorePage : Page
         IndexStamp.Text = string.IsNullOrEmpty(index.Updated)
             ? "" : string.Format(T("Plug_Updated"), index.Updated);
         BuildCategoryChips();
-        BuildCards();
+        await WarmThenRebuildAsync(index);
     }
 
     private void OnOpenManage(object sender, RoutedEventArgs e)

@@ -260,25 +260,103 @@ public static class PluginRepository
     public static string CacheDir => Path.Combine(
         Path.GetDirectoryName(PluginStore.RootDir) ?? PluginStore.RootDir, "PluginCache");
 
-    /// <summary>Materialises one icon/screenshot from the embedded repository
-    /// and returns its absolute path, or null when the file is absent.</summary>
+    /// <summary>Paths materialised by the online pre-warm pass, keyed by
+    /// "entryId|relativePath". CacheFile checks this first so every card and
+    /// detail view uses the freshly downloaded bytes when the network worked;
+    /// the embedded copy remains the offline fallback only.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<
+        string, string> WarmedFiles = new(StringComparer.OrdinalIgnoreCase);
+
+    private static string WarmKey(string entryId, string rel)
+        => entryId + "|" + rel.Replace('\\', '/').TrimStart('/');
+
+    /// <summary>Returns the on-disk path for one icon/screenshot. Preference
+    /// order: a file downloaded during <see cref="WarmCacheAsync"/> (online),
+    /// then the copy embedded in the EXE (offline). Never reads the network
+    /// itself — the async pre-warm keeps the UI thread free.</summary>
     public static string? CacheFile(StoreEntry entry, string rel)
     {
         if (!PluginStore.IsValidId(entry.Id)) return null;
         var clean = rel.Replace('\\', '/').TrimStart('/');
         if (clean.Length == 0 || clean.Contains("..")) return null;
+
+        if (WarmedFiles.TryGetValue(WarmKey(entry.Id, clean), out var warmed)
+            && File.Exists(warmed))
+            return warmed;
+
         var basePath = entry.Path.Replace('\\', '/').TrimEnd('/') + "/";
         var bytes = Embedded(basePath + clean);
         if (bytes is null || bytes.Length == 0) return null;
         try
         {
             Directory.CreateDirectory(CacheDir);
+            // Legacy non-hashed name. Kept for offline mode; online overwrites
+            // it via the hashed name in WarmCacheAsync instead.
             var file = Path.Combine(CacheDir, entry.Id + "-" + clean.Replace('/', '_'));
             if (!File.Exists(file) || new FileInfo(file).Length != bytes.Length)
                 File.WriteAllBytes(file, bytes);
             return file;
         }
         catch (Exception) { return null; }
+    }
+
+    /// <summary>Downloads every card icon and screenshot from the repository
+    /// that produced <paramref name="index"/> (network first, embedded second)
+    /// and materialises them under a content-hash file name so the cache
+    /// self-invalidates whenever artwork changes. Call once after a successful
+    /// online index fetch; the store cards then pick up the new files on the
+    /// next synchronous CacheFile call.</summary>
+    public static async Task WarmCacheAsync(StoreIndex index, CancellationToken ct = default)
+    {
+        var raw = string.IsNullOrWhiteSpace(index.Raw) ? DefaultRaw : index.Raw;
+        var jobs = new List<Task>();
+        using var gate = new System.Threading.SemaphoreSlim(6);
+
+        foreach (var e in index.Plugins)
+        {
+            if (!PluginStore.IsValidId(e.Id)) continue;
+            var basePath = e.Path.Replace('\\', '/').TrimEnd('/') + "/";
+            var rels = new List<string>();
+            if (!string.IsNullOrWhiteSpace(e.Icon)) rels.Add(e.Icon);
+            foreach (var s in e.Screenshots)
+                if (!string.IsNullOrWhiteSpace(s)) rels.Add(s);
+
+            foreach (var rel in rels.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                jobs.Add(Task.Run(async () =>
+                {
+                    await gate.WaitAsync(ct).ConfigureAwait(false);
+                    try
+                    {
+                        var clean = rel.Replace('\\', '/').TrimStart('/');
+                        if (clean.Length == 0 || clean.Contains("..")) return;
+                        var url = raw + basePath + clean;
+                        var bytes = await FetchAsync(url, basePath + clean, ct).ConfigureAwait(false);
+                        if (bytes is null || bytes.Length == 0) return;
+
+                        // Content hash in the file name = automatic invalidation.
+                        var hash = System.Convert.ToHexString(
+                            System.Security.Cryptography.SHA256.HashData(bytes))[..12].ToLowerInvariant();
+                        Directory.CreateDirectory(CacheDir);
+                        var ext = Path.GetExtension(clean);
+                        var stem = clean.Replace('/', '_').Replace('\\', '_');
+                        if (ext.Length > 0 && stem.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+                            stem = stem[..^ext.Length];
+                        var file = Path.Combine(CacheDir, e.Id + "-" + stem + "-" + hash + ext);
+                        if (!File.Exists(file)) File.WriteAllBytes(file, bytes);
+                        WarmedFiles[WarmKey(e.Id, clean)] = file;
+                        App.DevLog($"store-warm ok {e.Id}/{clean} ({bytes.Length}B #{hash})");
+                    }
+                    catch (Exception ex)
+                    {
+                        App.DevLog($"store-warm fail {e.Id}/{rel}: {ex.GetType().Name}");
+                    }
+                    finally { gate.Release(); }
+                }, ct));
+            }
+        }
+        try { await Task.WhenAll(jobs).ConfigureAwait(false); }
+        catch (Exception) { /* cancellation during shutdown */ }
     }
 
     /// <summary>The index shipped inside the EXE. Also the fallback when GitHub

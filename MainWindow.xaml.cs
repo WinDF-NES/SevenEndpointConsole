@@ -72,6 +72,17 @@ public sealed partial class MainWindow : Window
             ? Visibility.Visible : Visibility.Collapsed;
         PendingRestartCount.Text = _pendingRestartChanges.ToString();
         PendingRestartLabel.Text = Localization.T("Plug_RestartPending");
+        UpdatePendingRestartLayout();
+    }
+
+    /// <summary>Compact pane cannot fit the label — a clipped "待…" fragment
+    /// next to the badge is what made the row read as broken. Only the glyph
+    /// + count shows while the pane is collapsed.</summary>
+    private void UpdatePendingRestartLayout()
+    {
+        if (PendingRestartLabel is null || NavView is null) return;
+        PendingRestartLabel.Visibility = NavView.IsPaneOpen
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async Task PromptRestartAsync()
@@ -2447,6 +2458,8 @@ public sealed partial class MainWindow : Window
     {
         if (!_restoringPane) AppSettings.SetNavCollapsed(false);
 
+        UpdatePendingRestartLayout();
+
         // The compact pane skips group expansion (see ExpandAncestors), so a
         // row selected while the pane was closed is still sitting under a
         // collapsed chevron. Now that the pane is open, reveal it.
@@ -2459,6 +2472,8 @@ public sealed partial class MainWindow : Window
     private void OnPaneClosed(NavigationView sender, object args)
     {
         if (!_restoringPane) AppSettings.SetNavCollapsed(true);
+
+        UpdatePendingRestartLayout();
     }
 
 

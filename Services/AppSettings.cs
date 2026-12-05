@@ -184,6 +184,19 @@ public static class AppSettings
         Save();
     }
 
+    /// <summary>Whether the plugin store also lists AI-authored plugins
+    /// (index entries flagged "ai": true). Off by default: the front page of
+    /// the store stays human-curated, the toggle next to the search box
+    /// reveals the AI shelf.</summary>
+    public static bool ShowAiPlugins { get; private set; }
+
+    public static void SetShowAiPlugins(bool on)
+    {
+        if (ShowAiPlugins == on) return;
+        ShowAiPlugins = on;
+        Save();
+    }
+
     public static void SetWindowRect(string? rect)
     {
         if (WindowRect == rect) return;
@@ -673,6 +686,7 @@ public static class AppSettings
             if (!string.IsNullOrEmpty(data.WindowRect)) WindowRect = data.WindowRect;
             WindowMaximized = data.WindowMaximized ?? false;
             NavCollapsed = data.NavCollapsed == true;
+            ShowAiPlugins = data.ShowAiPlugins == true;
             if (data.PermCamS.HasValue) PermCam = data.PermCamS.Value;
             if (data.PermMicS.HasValue) PermMic = data.PermMicS.Value;
             if (data.PermAutoRunS.HasValue) PermAutoRun = data.PermAutoRunS.Value;
@@ -1023,6 +1037,7 @@ public static class AppSettings
                 WindowRect = WindowRect,
                 WindowMaximized = WindowMaximized,
                 NavCollapsed = NavCollapsed,
+                ShowAiPlugins = ShowAiPlugins,
                 PermCamS = PermCam,
                 PermMicS = PermMic,
                 PermAutoRunS = PermAutoRun,
@@ -1094,6 +1109,7 @@ public static class AppSettings
         public string? WindowRect { get; set; }
         public bool? WindowMaximized { get; set; }
         public bool? NavCollapsed { get; set; }
+        public bool? ShowAiPlugins { get; set; }
         public bool? PermCamS { get; set; }
         public bool? PermMicS { get; set; }
         public bool? PermAutoRunS { get; set; }

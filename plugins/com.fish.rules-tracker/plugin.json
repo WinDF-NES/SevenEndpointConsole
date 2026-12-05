@@ -18,5 +18,6 @@
     "埋点追踪",
     "隐私"
   ],
-  "minVersion": "1.3.0"
+  "minVersion": "1.3.0",
+  "ai": true
 }

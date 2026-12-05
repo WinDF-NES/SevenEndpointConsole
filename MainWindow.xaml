@@ -167,14 +167,30 @@
                  rail with the exact number of plugin changes waiting for a
                  restart — no hunting through logs to remember what happened. -->
             <NavigationView.PaneFooter>
+                <!-- Flat nav-item look: same height/rounding as the rail rows,
+                     no border, no default Button chrome — and the pointer-over
+                     fill is explicitly flattened, a hover glow here read as
+                     "this is some other kind of widget" next to real nav items. -->
                 <Button x:Name="PendingRestartButton"
                         Visibility="Collapsed"
                         Click="OnPendingRestartClick"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left"
-                        Padding="10,8"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        CornerRadius="4"
+                        MinHeight="40"
+                        Padding="12,6"
                         AutomationProperties.AutomationId="nav-pending-restart"
                         ToolTipService.ToolTip="重启控制台以应用插件改动">
+                    <Button.Resources>
+                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="Transparent"/>
+                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="Transparent"/>
+                        <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent"/>
+                        <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
+                        <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
+                        <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent"/>
+                    </Button.Resources>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>

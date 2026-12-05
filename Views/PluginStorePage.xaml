@@ -86,10 +86,22 @@
                     <Button x:Name="FilterModification" Click="OnFilterModification" MinWidth="96"/>
                     <Button x:Name="FilterResource" Click="OnFilterResource" MinWidth="96"/>
                 </StackPanel>
-                <TextBox x:Name="SearchBox" Grid.Column="1" Width="460"
-                         HorizontalAlignment="Right" VerticalAlignment="Center"
-                         PlaceholderText="{Binding Strings.Plug_Search}"
-                         TextChanged="OnSearchChanged"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Spacing="10">
+                    <!-- AI shelf switch: entries flagged "ai" in index.json stay
+                         hidden until this is on. Off is the default so the first
+                         screen of the store is the human-curated shelf. -->
+                    <ToggleSwitch x:Name="AiToggle" Toggled="OnAiToggle"
+                                  MinWidth="0" Margin="0,0,0,-6"
+                                  OnContent="" OffContent=""
+                                  UseSystemFocusVisuals="True"
+                                  ToolTipService.ToolTip="显示 / 隐藏 AI 开发的插件"/>
+                    <TextBox x:Name="SearchBox" Width="460"
+                             VerticalAlignment="Center"
+                             PlaceholderText="{Binding Strings.Plug_Search}"
+                             TextChanged="OnSearchChanged"/>
+                </StackPanel>
             </Grid>
             <Grid Grid.Row="1" Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>
@@ -155,9 +167,22 @@
                                                        Style="{ThemeResource BodyStrongTextBlockStyle}"
                                                        Foreground="{ThemeResource Text}"
                                                        TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding AuthorLine}"
-                                                       Style="{ThemeResource CaptionTextBlockStyle}"
-                                                       Foreground="{ThemeResource Muted}"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="{Binding AuthorLine}"
+                                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                                           Foreground="{ThemeResource Muted}"/>
+                                                <!-- Quiet "AI" pill so an AI-authored entry
+                                                     is identifiable without reading the
+                                                     author string; only reachable while the
+                                                     AI shelf switch is on. -->
+                                                <Border CornerRadius="4" Padding="4,1"
+                                                        Background="{ThemeResource AccentSoft}"
+                                                        Visibility="{Binding AiBadgeVisibility}">
+                                                    <TextBlock Text="AI" FontSize="10"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{ThemeResource Accent}"/>
+                                                </Border>
+                                            </StackPanel>
                                         </StackPanel>
                                     </StackPanel>
                                     <TextBlock Text="{Binding Description}"
@@ -170,11 +195,17 @@
                                                    Style="{ThemeResource CaptionTextBlockStyle}"
                                                    Foreground="{ThemeResource Muted}"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <Button HorizontalAlignment="Right" IsTabStop="False"
-                                                Content="{Binding StatusLine}" FontSize="12"
-                                                Padding="10,3" MinWidth="0" MinHeight="0"
-                                                VerticalAlignment="Center"
-                                                IsHitTestVisible="False"/>
+                                        <!-- Status pill, not a Button: it is a read-only
+                                             state label, so it gets no button chrome and
+                                             no hover — a bordered control here implied a
+                                             click action the card does not have. -->
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                CornerRadius="11" Padding="10,4"
+                                                Background="{ThemeResource PanelSolid}"
+                                                BorderBrush="{ThemeResource Border}" BorderThickness="1">
+                                            <TextBlock Text="{Binding StatusLine}" FontSize="12"
+                                                       Foreground="{ThemeResource Muted}"/>
+                                        </Border>
                                     </Grid>
                                 </StackPanel>
                             </Grid>

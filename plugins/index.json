@@ -520,7 +520,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 115344
+      "size": 115361,
+      "ai": true
     },
     {
       "id": "com.newera.toolbelt",
@@ -552,7 +553,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 117440
+      "size": 117457,
+      "ai": true
     },
     {
       "id": "com.newera.dev-lab",
@@ -584,7 +586,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 131727
+      "size": 131744,
+      "ai": true
     },
     {
       "id": "com.newera.health-score",
@@ -616,7 +619,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 127476
+      "size": 127493,
+      "ai": true
     },
     {
       "id": "com.fish.battery-guard",
@@ -648,7 +652,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 132433
+      "size": 132450,
+      "ai": true
     },
     {
       "id": "com.fish.net-radar",
@@ -680,7 +685,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 136649
+      "size": 136666,
+      "ai": true
     },
     {
       "id": "com.fish.disk-sentinel",
@@ -712,7 +718,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 128146
+      "size": 128163,
+      "ai": true
     },
     {
       "id": "com.fish.process-scope",
@@ -744,7 +751,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 143395
+      "size": 143412,
+      "ai": true
     },
     {
       "id": "com.fish.uptime-clock",
@@ -776,7 +784,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 109978
+      "size": 109995,
+      "ai": true
     },
     {
       "id": "com.fish.recycle-radar",
@@ -808,7 +817,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 113766
+      "size": 113783,
+      "ai": true
     },
     {
       "id": "com.fish.one-tap-care",
@@ -840,7 +850,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 135433
+      "size": 135450,
+      "ai": true
     },
     {
       "id": "com.fish.theme-studio",
@@ -872,7 +883,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 124953
+      "size": 124970,
+      "ai": true
     },
     {
       "id": "com.fish.accent-palette",
@@ -904,7 +916,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 121599
+      "size": 121616,
+      "ai": true
     },
     {
       "id": "com.fish.poll-tuner",
@@ -936,7 +949,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 123648
+      "size": 123665,
+      "ai": true
     },
     {
       "id": "com.fish.flag-board",
@@ -968,7 +982,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 127712
+      "size": 127729,
+      "ai": true
     },
     {
       "id": "com.fish.inter-digest",
@@ -1000,7 +1015,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 126046
+      "size": 126063,
+      "ai": true
     },
     {
       "id": "com.fish.quar-quick",
@@ -1032,7 +1048,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 127702
+      "size": 127719,
+      "ai": true
     },
     {
       "id": "com.fish.chain-watch",
@@ -1064,7 +1081,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 118003
+      "size": 118020,
+      "ai": true
     },
     {
       "id": "com.fish.notify-shortcut",
@@ -1096,7 +1114,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 104902
+      "size": 104919,
+      "ai": true
     },
     {
       "id": "com.fish.identity-card",
@@ -1128,7 +1147,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 118656
+      "size": 118673,
+      "ai": true
     },
     {
       "id": "com.fish.bridge-lens",
@@ -1160,7 +1180,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 128147
+      "size": 128164,
+      "ai": true
     },
     {
       "id": "com.fish.store-curator",
@@ -1192,7 +1213,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 116521
+      "size": 116538,
+      "ai": true
     },
     {
       "id": "com.fish.lang-quick",
@@ -1224,7 +1246,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 124363
+      "size": 124380,
+      "ai": true
     },
     {
       "id": "com.fish.night-shift",
@@ -1255,7 +1278,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 131458
+      "size": 131475,
+      "ai": true
     },
     {
       "id": "com.fish.eco-cruise",
@@ -1286,7 +1310,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 118067
+      "size": 118084,
+      "ai": true
     },
     {
       "id": "com.fish.rules-adtech",
@@ -1317,7 +1342,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 123935
+      "size": 123952,
+      "ai": true
     },
     {
       "id": "com.fish.rules-tracker",
@@ -1348,7 +1374,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 130077
+      "size": 130094,
+      "ai": true
     },
     {
       "id": "com.fish.rules-malads",
@@ -1379,7 +1406,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 122768
+      "size": 122785,
+      "ai": true
     },
     {
       "id": "com.newera.rules-scamhub",
@@ -1410,7 +1438,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 136782
+      "size": 136799,
+      "ai": true
     },
     {
       "id": "com.newera.rules-adult-guard",
@@ -1441,7 +1470,8 @@
         "screenshots/1.png",
         "screenshots/2.png"
       ],
-      "size": 133804
+      "size": 133821,
+      "ai": true
     }
   ]
 }

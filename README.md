@@ -102,7 +102,7 @@ plugins/
 | 修改性 | `modification` | 修改原有前端或后端（配色、文案、轮询速率），全部可逆 | `body/modification.json` |
 | 资源性 | `resource` | 提供规则库 / 主题 / 语言包，以并集合并 | `body/*` |
 
-商店优先从 `raw.githubusercontent.com` 拉最新索引，网络不通时自动使用 EXE 内嵌的**同一份**插件库，图标、截图、本体照常可装。插件装到 `%LOCALAPPDATA%\SevenEndpoint\Plugins\<id>\`，启用状态用一个 `.disabled` 标记文件表示，因此崩溃诊断程序（独立进程）不需要读主程序的配置就能管理插件。
+商店优先从 `raw.githubusercontent.com` 拉最新索引，网络不通时自动使用 EXE 内嵌的**同一份**插件库，图标、截图、本体照常可装。插件装到 `%LOCALAPPDATA%\SevenEndpoint\Plugins\<id>\`，启用状态用一个 `.disabled` 标记文件表示，因此崩溃诊断程序（独立进程）不需要读主程序的配置就能管理插件。索引里 `ai: true` 的条目（AI 开发插件）默认不在商店展示，需在搜索框旁打开「显示 AI 产物」开关（默认关），开启后卡片带 `AI` 徽标。
 
 启用 / 禁用 / 删除有三个入口：控制台工具组「插件管理」、关于页「恢复环境 · 插件管理」、以及崩溃后弹出的恢复环境窗口。修改性插件的覆盖只存在于内存，禁用即还原，永远不会污染 `settings.json`。
 

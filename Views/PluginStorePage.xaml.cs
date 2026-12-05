@@ -28,6 +28,9 @@ public sealed class StoreCard
     public string StatusLine { get; init; } = "";
     public string KindLabel { get; init; } = "";
     public string CategoryLabel { get; init; } = "";
+    /// <summary>Visible only on AI-authored cards, and only while the AI
+    /// shelf switch is on (they are filtered out entirely when it is off).</summary>
+    public Visibility AiBadgeVisibility { get; init; } = Visibility.Collapsed;
     public BitmapImage? Icon { get; init; }
     public BitmapImage? Preview { get; init; }
     public Brush KindBrush { get; init; } = new SolidColorBrush();
@@ -51,6 +54,10 @@ public sealed partial class PluginStorePage : Page
     private bool _loadedOnce;
     private bool _busy;
     private bool _closing;
+    /// <summary>Guards the initial IsOn assignment so restoring the saved
+    /// AI-shelf preference does not double-write settings or rebuild cards
+    /// before the page has an index.</summary>
+    private bool _suppressAiToggle = true;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _searchTimer;
 
     public PluginStorePage()
@@ -58,6 +65,8 @@ public sealed partial class PluginStorePage : Page
         InitializeComponent();
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
+        AiToggle.IsOn = AppSettings.ShowAiPlugins;
+        _suppressAiToggle = false;
         Loaded += async (_, _) => await LoadAsync();
 
         // Three cards per row: the wrap panel gets a slot width of exactly a
@@ -168,6 +177,8 @@ public sealed partial class PluginStorePage : Page
         FilterFeature.Content = T("Plug_KindFeature");
         FilterModification.Content = T("Plug_KindModification");
         FilterResource.Content = T("Plug_KindResource");
+        AiToggle.OnContent = T("Plug_ShowAi");
+        AiToggle.OffContent = T("Plug_ShowAi");
         StyleFilter(FilterAll, _filter is null);
         StyleFilter(FilterFeature, _filter == PluginKind.Feature);
         StyleFilter(FilterModification, _filter == PluginKind.Modification);
@@ -177,12 +188,15 @@ public sealed partial class PluginStorePage : Page
     /// <summary>Rebuilds the category chip row from the live index, so a plugin
     /// author adding a category to index.json gets a chip with zero host work.
     /// The category key list is closed (report/appearance/security/tool/other)
-    /// to keep translations finite; unknown raw values land in "other".</summary>
+    /// to keep translations finite; unknown raw values land in "other".
+    /// AI-only categories are skipped while the AI shelf is hidden, so no chip
+    /// ever leads to an empty grid.</summary>
     private void BuildCategoryChips()
     {
         CatRow.Children.Clear();
         CatRow.Children.Add(CategoryChip(null, T("Plug_CatAll")));
-        foreach (var key in _index.Plugins.Select(p => p.CategoryKey).Distinct()
+        var visible = _index.Plugins.Where(p => AiToggle.IsOn || !p.AiDeveloped);
+        foreach (var key in visible.Select(p => p.CategoryKey).Distinct()
                      .OrderBy(k => k))
         {
             var label = T("Plug_Cat_" + char.ToUpperInvariant(key[0]) + key[1..]);
@@ -219,12 +233,26 @@ public sealed partial class PluginStorePage : Page
         _searchTimer.Start();
     }
 
+    /// <summary>AI shelf switch. Persisted via AppSettings so the preference
+    /// survives restarts; rebuilds both the chip row (AI-only categories must
+    /// disappear too) and the card grid.</summary>
+    private void OnAiToggle(object sender, RoutedEventArgs e)
+    {
+        if (_suppressAiToggle) return;
+        AppSettings.SetShowAiPlugins(AiToggle.IsOn);
+        BuildCategoryChips();
+        BuildCards();
+    }
+
     private void BuildCards()
     {
         var cards = new List<StoreCard>();
         var installedList = PluginStore.Scan();
         foreach (var e in _index.Plugins)
         {
+            // AI-authored entries stay off the shelf unless the switch beside
+            // the search box pulls them in.
+            if (!AiToggle.IsOn && e.AiDeveloped) continue;
             if (_filter is not null && e.Kind != _filter) continue;
             if (_category is not null && e.CategoryKey != _category) continue;
             if (_search.Length > 0 && !Matches(e)) continue;
@@ -254,6 +282,7 @@ public sealed partial class PluginStorePage : Page
                 StatusLine = statusLine,
                 KindLabel = T(e.KindKey),
                 CategoryLabel = T(e.CategoryLocKey),
+                AiBadgeVisibility = e.AiDeveloped ? Visibility.Visible : Visibility.Collapsed,
                 KindBrush = BrushFor(e.Kind),
                 Icon = Bitmap(iconPath),
                 Preview = Bitmap(previewPath) ?? Bitmap(iconPath),

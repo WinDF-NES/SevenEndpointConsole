@@ -18,5 +18,6 @@
     "弹窗广告",
     "并集合并"
   ],
-  "minVersion": "1.3.0"
+  "minVersion": "1.3.0",
+  "ai": true
 }

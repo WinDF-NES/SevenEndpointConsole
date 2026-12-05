@@ -19,5 +19,6 @@
     "小组件"
   ],
   "minVersion": "1.3.0",
-  "navIcon": ""
+  "navIcon": "",
+  "ai": true
 }

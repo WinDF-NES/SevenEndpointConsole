@@ -32,6 +32,12 @@ public sealed class StoreEntry
     [JsonPropertyName("files")] public List<string> Files { get; set; } = new();
     [JsonPropertyName("size")] public long Size { get; set; }
 
+    /// <summary>True when the plugin was authored by an AI agent
+    /// ("NewEraAgent" / "一只大肥鱼"). The store keeps these hidden unless the
+    /// user flips the "show AI-made plugins" toggle next to the search box —
+    /// the default store view only shows human-curated entries.</summary>
+    [JsonPropertyName("ai")] public bool AiDeveloped { get; set; }
+
     /// <summary>Normalised category key used by the store's category chips.
     /// Unknown or missing categories fall back to "other" so a plugin without
     /// the field still shows up under exactly one chip.</summary>

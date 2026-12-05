@@ -34,6 +34,10 @@ public sealed class StoreCard
     /// <summary>Filled/outline star glyph for the card's bookmark toggle.</summary>
     public string StarGlyph { get; init; } = "\uE734";
     public string StarTip { get; init; } = "";
+    /// <summary>Gold when starred, accent otherwise — a starred card should
+    /// read at a glance, same convention as GitHub.</summary>
+    public Brush StarBrush { get; init; } = new SolidColorBrush();
+    public Brush StarBg { get; init; } = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
     /// <summary>Per-machine install count, e.g. "已装 3 次". Collapsed at zero.</summary>
     public string InstallLine { get; init; } = "";
     public Visibility InstallVisibility { get; init; } = Visibility.Collapsed;
@@ -283,6 +287,40 @@ public sealed partial class PluginStorePage : Page
         if ((sender as FrameworkElement)?.DataContext is not StoreCard card) return;
         AppSettings.ToggleStar(card.Entry.Id);
         BuildCards();
+        // The detail sheet may be open on this very plugin — keep its Star
+        // button in step with the card underneath.
+        if (_detail is not null && string.Equals(_detail.Entry.Id, card.Entry.Id, StringComparison.OrdinalIgnoreCase))
+            RefreshDetailStar();
+    }
+
+    private static readonly Windows.UI.Color StarYellow =
+        Windows.UI.Color.FromArgb(0xFF, 0xEA, 0xC5, 0x4F);
+
+    private static Brush StarBrushFor(bool starred)
+        => starred
+            ? new SolidColorBrush(StarYellow)
+            : Application.Current.Resources["Accent"] as Brush ?? new SolidColorBrush();
+
+    /// <summary>Detail-sheet Star button: filled gold star + gold label while
+    /// starred, outline accent star otherwise.</summary>
+    private void RefreshDetailStar()
+    {
+        if (_detail is null) return;
+        var starred = AppSettings.IsStarred(_detail.Entry.Id);
+        DetailStarGlyph.Text = starred ? "\uE735" : "\uE734";
+        DetailStarGlyph.Foreground = StarBrushFor(starred);
+        ToolTipService.SetToolTip(DetailStarButton,
+            starred ? T("Plug_StarRemove") : T("Plug_StarAdd"));
+    }
+
+    private void OnDetailStarClick(object sender, RoutedEventArgs e)
+    {
+        if (_detail is null) return;
+        AppSettings.ToggleStar(_detail.Entry.Id);
+        RefreshDetailStar();
+        // Rebuild the grid behind the sheet so the card flips too and an
+        // active "by stars" sort re-ranks.
+        BuildCards();
     }
 
     private void BuildCards()
@@ -352,6 +390,10 @@ public sealed partial class PluginStorePage : Page
                 AiBadgeVisibility = e.AiDeveloped ? Visibility.Visible : Visibility.Collapsed,
                 StarGlyph = starred ? "\uE735" : "\uE734",
                 StarTip = starred ? T("Plug_StarRemove") : T("Plug_StarAdd"),
+                StarBrush = StarBrushFor(starred),
+                StarBg = new SolidColorBrush(starred
+                    ? Windows.UI.Color.FromArgb(0x2E, 0xEA, 0xC5, 0x4F)
+                    : Windows.UI.Color.FromArgb(0, 0, 0, 0)),
                 InstallLine = installs > 0 ? string.Format(T("Plug_Installs"), installs) : "",
                 InstallVisibility = installs > 0 ? Visibility.Visible : Visibility.Collapsed,
                 KindBrush = BrushFor(e.Kind),
@@ -562,6 +604,7 @@ public sealed partial class PluginStorePage : Page
         NoShotsText.Visibility = shots.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         DetailStatus.Text = "";
+        RefreshDetailStar();
         RefreshInstallButton();
         AnimateDetailOpen();
     }

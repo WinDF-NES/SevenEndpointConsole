@@ -192,6 +192,7 @@
                                                      author string; only reachable while the
                                                      AI shelf switch is on. -->
                                                 <Border CornerRadius="4" Padding="4,1"
+                                                        VerticalAlignment="Center"
                                                         Background="{ThemeResource AccentSoft}"
                                                         Visibility="{Binding AiBadgeVisibility}">
                                                     <TextBlock Text="AI" FontSize="10"

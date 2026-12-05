@@ -58,6 +58,17 @@ public sealed partial class PluginManagePage : Page
         _ => new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0x1D, 0x8A, 0x4E)),
     };
 
+    // ProtectedCursor is protected in WinUI 3, so it can only be reached via
+    // reflection from a static helper — the standard workaround for giving a
+    // non-derived element a hand cursor.
+    private static readonly System.Reflection.PropertyInfo? CursorProp =
+        typeof(UIElement).GetProperty("ProtectedCursor",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+    private static void HandCursor(UIElement el)
+        => CursorProp?.SetValue(el, Microsoft.UI.Input.InputSystemCursor.Create(
+            Microsoft.UI.Input.InputSystemCursorShape.Hand));
+
     private void Build()
     {
         Rows.Children.Clear();
@@ -90,12 +101,18 @@ public sealed partial class PluginManagePage : Page
 
     private UIElement Row(PluginManifest p)
     {
+        // The whole card opens the detail dialog. Interactive children (buttons,
+        // switch, checkbox) handle their own input and mark it handled, so a
+        // toggle or delete never accidentally opens the pane.
         var card = new Border
         {
             Style = (Style)Application.Current.Resources["CardBorderStyle"],
             Padding = new Thickness(16, 12, 16, 12),
             Margin = new Thickness(0, 0, 0, 12),
         };
+        HandCursor(card);
+        ToolTipService.SetToolTip(card, T("Plug_Detail"));
+        card.Tapped += (_, _) => ShowDetail(p);
 
         var grid = new Grid();
         // slot 0: batch-mode checkbox (collapsed outside select mode), 1: icon,
@@ -270,6 +287,198 @@ public sealed partial class PluginManagePage : Page
         grid.Children.Add(delete);
         card.Child = grid;
         return card;
+    }
+
+    /// <summary>On-disk footprint of one installed plugin (recursive file sum).</summary>
+    private static string DirSize(string? root)
+    {
+        if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return "-";
+        long total = 0;
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            {
+                try { total += new FileInfo(f).Length; } catch (Exception) { }
+            }
+        }
+        catch (Exception) { }
+        return total >= 1024 * 1024
+            ? (total / 1048576.0).ToString("F1") + " MB"
+            : (total / 1024.0).ToString("F0") + " KB";
+    }
+
+    /// <summary>Detail pane for one installed plugin: identity header, full
+    /// description, tags, homepage, on-disk facts and the packaged README.
+    /// Built in code like the rest of this page; the store's detail view is
+    /// richer but store-specific (screenshots, install actions).</summary>
+    private async void ShowDetail(PluginManifest p)
+    {
+        var entry = PluginRepository.LastIndex?.Plugins.FirstOrDefault(
+            e => string.Equals(e.Id, p.Id, StringComparison.OrdinalIgnoreCase));
+
+        var root = new StackPanel { Spacing = 14, MinWidth = 480 };
+
+        // --- header: icon + name + kind/version/author
+        var head = new Grid();
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var iconBorder = new Border
+        {
+            Width = 56, Height = 56, CornerRadius = new CornerRadius(12),
+            Background = ShellTheme.IsDark()
+                ? new SolidColorBrush(Windows.UI.Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF))
+                : new SolidColorBrush(Windows.UI.Color.FromArgb(0x0F, 0x00, 0x00, 0x00)),
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
+        };
+        try
+        {
+            if (p.IconPath.Length > 0)
+                iconBorder.Child = new Image
+                {
+                    Source = new BitmapImage(new Uri(p.IconPath, UriKind.Absolute)),
+                    Width = 48, Height = 48,
+                };
+        }
+        catch (Exception) { }
+        if (iconBorder.Child is null)
+            iconBorder.Child = new FontIcon { Glyph = "\uEA86", FontSize = 24, Foreground = AccentBrush() };
+        Grid.SetColumn(iconBorder, 0);
+        head.Children.Add(iconBorder);
+
+        var headText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4 };
+        headText.Children.Add(new TextBlock
+        {
+            Text = p.Name, FontSize = 18,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = TextBrush(), TextWrapping = TextWrapping.Wrap,
+        });
+        var badge = new Border
+        {
+            Background = KindBrush(p.Kind), CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(7, 2, 7, 2), HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        badge.Child = new TextBlock
+        {
+            Text = T(p.KindKey) + "   ·   " + p.DisplayVersion + "   ·   " + p.Author,
+            FontSize = 12, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF)),
+        };
+        headText.Children.Add(badge);
+        Grid.SetColumn(headText, 1);
+        head.Children.Add(headText);
+        root.Children.Add(head);
+
+        // --- full description
+        if (p.Description.Length > 0)
+            root.Children.Add(new TextBlock
+            {
+                Text = p.Description, FontSize = 13, Foreground = TextBrush(),
+                TextWrapping = TextWrapping.Wrap,
+            });
+
+        // --- tags
+        var tags = p.Tags.Count > 0 ? p.Tags : entry?.Tags;
+        if (tags is { Count: > 0 })
+            root.Children.Add(new TextBlock
+            {
+                Text = string.Join("   ·   ", tags), FontSize = 12,
+                Foreground = AccentBrush(),
+            });
+
+        // --- homepage
+        if (p.Homepage.Length > 0)
+        {
+            try
+            {
+                root.Children.Add(new HyperlinkButton
+                {
+                    Content = p.HomepageLabel.Length > 0 ? p.HomepageLabel : p.Homepage,
+                    NavigateUri = new Uri(p.Homepage),
+                    Margin = new Thickness(-12, -6, 0, -6), Padding = new Thickness(12, 4, 12, 4),
+                });
+            }
+            catch (Exception) { }
+        }
+
+        // --- on-disk facts: id / install path / size / state
+        var facts = new Grid { ColumnSpacing = 12, RowSpacing = 8 };
+        facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+        facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        (string label, string value, bool selectable)[] rows =
+        {
+            ("ID", p.Id, true),
+            (T("Plug_Path"), p.Root, true),
+            (T("Plug_DiskSize"), DirSize(p.Root), false),
+            (T("Plug_Type"), p.Enabled ? T("Plug_StatusOn") : T("Plug_StatusOff"), false),
+        };
+        for (int i = 0; i < rows.Length; i++)
+        {
+            var r = rows[i];
+            facts.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var label = new TextBlock
+            {
+                Text = r.label, FontSize = 12, Foreground = MutedBrush(),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var value = new TextBlock
+            {
+                Text = r.value, FontSize = 12, Foreground = TextBrush(),
+                TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = r.selectable,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            facts.Children.Add(label);
+            Grid.SetRow(label, i);
+            Grid.SetColumn(label, 0);
+            facts.Children.Add(value);
+            Grid.SetRow(value, i);
+            Grid.SetColumn(value, 1);
+        }
+        root.Children.Add(facts);
+
+        // --- packaged README (plain text, capped so a huge file can't stall)
+        var readme = PluginStore.ReadText(p.Id, "README.md");
+        if (!string.IsNullOrWhiteSpace(readme))
+        {
+            if (readme.Length > 6000) readme = readme[..6000] + "\n…";
+            var readmeCard = new Border
+            {
+                Background = ShellTheme.IsDark()
+                    ? new SolidColorBrush(Windows.UI.Color.FromArgb(0x0D, 0xFF, 0xFF, 0xFF))
+                    : new SolidColorBrush(Windows.UI.Color.FromArgb(0x08, 0x00, 0x00, 0x00)),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(14, 10, 14, 10),
+            };
+            var readmePanel = new StackPanel { Spacing = 8 };
+            readmePanel.Children.Add(new TextBlock
+            {
+                Text = T("Plug_Readme") + " · README.md", FontSize = 12,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = MutedBrush(),
+            });
+            readmePanel.Children.Add(new TextBlock
+            {
+                Text = readme, FontSize = 12, Foreground = TextBrush(),
+                TextWrapping = TextWrapping.Wrap,
+                FontFamily = new FontFamily("Consolas"),
+            });
+            readmeCard.Child = readmePanel;
+            root.Children.Add(readmeCard);
+        }
+
+        var scroll = new ScrollViewer
+        {
+            Content = root,
+            MaxHeight = 520,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = T("Plug_Detail"),
+            Content = scroll,
+            CloseButtonText = T("Plug_Close"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        ShellTheme.ApplyTo(dialog);
+        await dialog.ShowAsync();
     }
 
     private void Toggle(string id, bool enabled)

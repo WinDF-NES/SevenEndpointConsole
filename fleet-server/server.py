@@ -71,7 +71,13 @@ def load_data():
     try:
         d = json.load(open(DATA_FILE, "r", encoding="utf-8"))
     except Exception:
-        d = json.loads(json.dumps(DEFAULT_DATA))
+        # 主文件损坏时尝试上次原子写残留的 .tmp，仍失败才回到默认数据
+        try:
+            d = json.load(open(DATA_FILE + ".tmp", "r", encoding="utf-8"))
+            print("  [数据] 主数据文件损坏，已从备份 fleet_data.json.tmp 恢复")
+        except Exception:
+            d = json.loads(json.dumps(DEFAULT_DATA))
+            print("  [警告] 数据文件损坏且无可用备份，已重置为默认数据")
     for k, v in DEFAULT_DATA.items():
         d.setdefault(k, v)
     d["settings"] = {**DEFAULT_DATA["settings"], **(d.get("settings") or {})}
@@ -80,10 +86,72 @@ def load_data():
 
 DATA = load_data()
 
+# ---- 落盘节流：高频心跳/日志不再每次全量写盘 ----
+# save() 是"节流写"：距上次落盘不足 SAVE_MIN_INTERVAL 秒时只标脏，
+# 由后台 flusher 周期检查补写。save(force=True) 立即写（用于会话/凭据等关键变更）。
+SAVE_MIN_INTERVAL = 3.0
+_save_state = {"last": 0.0, "dirty": False}
 
-def save():
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
+
+def _atomic_write():
+    tmp = DATA_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(DATA, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, DATA_FILE)   # 原子替换：任意时刻崩溃都不会留下半截文件
+
+
+def save(force=False):
+    st = _save_state
+    if not force and time.time() - st["last"] < SAVE_MIN_INTERVAL:
+        st["dirty"] = True
+        return
+    try:
+        with LOCK:
+            st["dirty"] = False
+            st["last"] = time.time()
+            _atomic_write()
+    except Exception as e:
+        st["dirty"] = True
+        print("  [错误] 数据落盘失败: %s" % e)
+
+
+def _flush_loop():
+    while True:
+        time.sleep(1.5)
+        try:
+            if _save_state["dirty"] and time.time() - _save_state["last"] >= SAVE_MIN_INTERVAL:
+                save(force=True)
+            # 周期清理内存表（约每 30 秒一次）
+            if int(time.time()) % 30 < 2:
+                _cleanup_memory()
+        except Exception:
+            pass
+
+
+def _cleanup_memory():
+    now = time.time()
+    for k in [k for k, v in FRAMES.items() if now - v.get("ts", 0) > 120]:
+        FRAMES.pop(k, None)
+    for k in [k for k, t in VIEW_PULLS.items() if now - t > 60]:
+        VIEW_PULLS.pop(k, None)
+    for ip in [ip for ip, r in _login_fails.items() if now - r[1] > LOGIN_LOCK_SECONDS]:
+        _login_fails.pop(ip, None)
+    with LOCK:
+        expired = [t for t, s in DATA["sessions"].items()
+                   if now - _ts_of(s.get("createdAt")) > SESSION_TTL]
+        for t in expired:
+            DATA["sessions"].pop(t, None)
+        if expired:
+            _save_state["dirty"] = True
+
+
+def _ts_of(s: str) -> float:
+    try:
+        return datetime.strptime(s, "%Y-%m-%d %H:%M:%S").timestamp()
+    except Exception:
+        return 0.0
 
 
 def log(level, action, detail="", team="", device=""):
@@ -95,7 +163,7 @@ def log(level, action, detail="", team="", device=""):
         max_logs = int(DATA["settings"].get("maxLogs", 2000))
         if len(DATA["logs"]) > max_logs:
             del DATA["logs"][max_logs:]
-        save()
+        save()   # 节流写：由 flusher 补盘
 
 
 def new_code():
@@ -141,6 +209,25 @@ def view_active(code: str, device_id: str) -> bool:
     return time.time() - VIEW_PULLS.get((code, device_id), 0) < VIEW_TTL
 
 
+# 设备在线判定：最后一次心跳距今不超过该秒数即视为在线
+# （默认心跳 2s，留出网络抖动余量；clientConfig.fleetIntervalSec 最大 60s，
+#  因此窗口取心跳间隔 + 10s 的动态值更准确——见 member_online）
+ONLINE_BASE_WINDOW = 12
+
+
+def _team_interval(code: str) -> int:
+    try:
+        sec = int((DATA["policies"].get(code, {}).get("clientConfig") or {}).get("fleetIntervalSec", 2))
+        return sec if 1 <= sec <= 60 else 2
+    except Exception:
+        return 2
+
+
+def member_online(code: str, m: dict) -> bool:
+    window = max(ONLINE_BASE_WINDOW, _team_interval(code) * 5)
+    return time.time() - m.get("lastSeenTs", 0) < window
+
+
 # ---------------------------------------------------------------------------
 # 账号与会话
 # ---------------------------------------------------------------------------
@@ -175,13 +262,10 @@ def new_session(username: str, ip: str) -> str:
         # 清理过期会话
         cutoff = time.time() - SESSION_TTL
         for t in list(DATA["sessions"]):
-            try:
-                if int(datetime.strptime(DATA["sessions"][t]["createdAt"], "%Y-%m-%d %H:%M:%S").timestamp()) < cutoff:
-                    del DATA["sessions"][t]
-            except Exception:
+            if _ts_of(DATA["sessions"][t].get("createdAt", "")) < cutoff:
                 del DATA["sessions"][t]
         DATA["sessions"][token] = {"user": username, "createdAt": now(), "ip": ip}
-        save()
+        save(force=True)
     return token
 
 
@@ -275,10 +359,13 @@ class Handler(BaseHTTPRequestHandler):
     def err(self, msg, status=400):
         self.ok({"ok": False, "error": msg}, status)
 
+    MAX_BODY_BYTES = 8 * 1024 * 1024   # 请求体上限 8MB（远控帧单帧上限 3MB）
+
     def read_body(self):
         # HttpClient/JsonContent may send chunked transfer encoding (no
         # Content-Length). BaseHTTPRequestHandler does not decode it for us,
         # so handle it explicitly — otherwise the body silently reads as {}.
+        # 返回 None 表示体积超限，调用方回 413。
         te = (self.headers.get("Transfer-Encoding") or "").lower()
         if "chunked" in te:
             buf = bytearray()
@@ -295,6 +382,8 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 buf.extend(self.rfile.read(size))
                 self.rfile.read(2)  # CRLF after chunk
+                if len(buf) > self.MAX_BODY_BYTES:
+                    return None
             raw = bytes(buf)
         else:
             try:
@@ -303,6 +392,8 @@ class Handler(BaseHTTPRequestHandler):
                 length = 0
             if length <= 0:
                 return {}
+            if length > self.MAX_BODY_BYTES:
+                return None
             raw = self.rfile.read(length)
         if not raw:
             return {}
@@ -335,6 +426,8 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         query = parse_qs(parsed.query)
         body = self.read_body() if method in ("POST", "PUT", "DELETE") else {}
+        if body is None:
+            return self.err("请求体过大", 413)
 
         try:
             # 静态网页
@@ -342,7 +435,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.serve_file(os.path.join(WEB_DIR, "index.html"), "text/html; charset=utf-8")
             if method == "GET" and path.startswith("/web/"):
                 rel = path[len("/web/"):]
-                safe = os.path.normpath(rel).replace("..", "")
+                safe = os.path.normpath(rel).replace("..", "").replace("\\", "/").lstrip("/")
                 return self.serve_file(os.path.join(WEB_DIR, safe), guess_type(safe))
 
             # API
@@ -431,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
                         "members": len(t["members"]),
                         "pending": len([r for r in t["requests"] if r["status"] == "pending" and r.get("type", "join") != "leave"]),
                         "pendingLeave": len([r for r in t["requests"] if r["status"] == "pending" and r.get("type") == "leave"]),
-                        "online": len([m for m in t["members"] if m.get("statusText") == "在线"]),
+                        "online": len([m for m in t["members"] if member_online(t["code"], m)]),
                     } for t in DATA["teams"]])
 
             if path == "/api/teams" and method == "POST":
@@ -569,6 +662,7 @@ class Handler(BaseHTTPRequestHandler):
                     "members": [{"deviceId": m["deviceId"], "deviceName": m["deviceName"],
                                  "joinedAt": m["joinedAt"], "lastSeen": m["lastSeen"],
                                  "status": m.get("statusText", "在线"), "ip": m.get("ip", ""),
+                                 "online": member_online(code, m),
                                  "viewing": view_active(code, m["deviceId"])}
                                 for m in team["members"]],
                     "commands": cmds,
@@ -580,25 +674,33 @@ class Handler(BaseHTTPRequestHandler):
                 DATA["teams"].remove(team)
                 DATA["policies"].pop(code, None)
                 DATA["commands"] = [c for c in DATA["commands"] if c["teamCode"] != code]
-                save()
+                # 同步清理远控帧/观看会话，避免内存滞留
+                for k in [k for k in FRAMES if k[0] == code]:
+                    FRAMES.pop(k, None)
+                for k in [k for k in VIEW_PULLS if k[0] == code]:
+                    VIEW_PULLS.pop(k, None)
+                save(force=True)
                 log("warn", "删除团队", "%s (%s)" % (team["name"], code), team=code)
                 return self.ok({"ok": True})
 
             # 申请加入
             if method == "POST" and action == "join":
-                device_id = str(body.get("deviceId", "")).strip()
-                device_name = str(body.get("deviceName", "")).strip()
+                device_id = str(body.get("deviceId", "")).strip()[:64]
+                device_name = str(body.get("deviceName", "")).strip()[:64]
                 if not device_id or not device_name:
                     return self.err("设备信息不完整")
                 if any(m["deviceId"] == device_id for m in team["members"]):
                     return self.ok({"ok": True, "alreadyJoined": True})
+                pending_join = [r for r in team["requests"] if r["status"] == "pending" and r.get("type", "join") != "leave"]
+                if len(pending_join) >= 10:
+                    return self.err("待审批的加入申请过多，请通知管理员处理后重试")
                 team["requests"] = [r for r in team["requests"]
                                     if not (r["deviceId"] == device_id and r["status"] == "pending")]
                 req = {"id": new_id(), "type": "join", "deviceId": device_id, "deviceName": device_name,
                        "verificationCode": new_digits(6), "createdAt": hm(), "status": "pending",
                        "ip": self.client_address[0]}
                 team["requests"].append(req)
-                save()
+                save(force=True)
                 log("info", "加入申请", "%s" % device_name, team=code, device=device_name)
                 return self.ok({"ok": True, "requestId": req["id"], "team": team["name"]})
 
@@ -612,7 +714,14 @@ class Handler(BaseHTTPRequestHandler):
                 if req["status"] != "pending":
                     return self.err("该请求已处理")
                 if req["verificationCode"] != vin:
-                    return self.err("验证码不正确")
+                    # 验证码爆破防护：连错 5 次申请直接作废，须重新申请
+                    req["attempts"] = int(req.get("attempts", 0)) + 1
+                    if req["attempts"] >= 5:
+                        req["status"] = "rejected"
+                        save(force=True)
+                        return self.err("验证码错误次数过多，申请已失效，请重新申请")
+                    save()
+                    return self.err("验证码不正确（第 %d/5 次）" % req["attempts"])
                 token = new_id()
                 req["status"] = "approved"
                 team["members"].append({
@@ -620,7 +729,7 @@ class Handler(BaseHTTPRequestHandler):
                     "token": token, "joinedAt": now(), "lastSeen": hm(),
                     "statusText": "在线", "ip": req.get("ip", ""),
                 })
-                save()
+                save(force=True)
                 log("info", "成员加入", req["deviceName"], team=code, device=req["deviceName"])
                 return self.ok({"ok": True, "token": token, "deviceId": req["deviceId"], "team": team["name"]})
 
@@ -679,10 +788,16 @@ class Handler(BaseHTTPRequestHandler):
                 if req["status"] != "pending":
                     return self.err("该申请已处理")
                 if req["verificationCode"] != vin:
-                    return self.err("验证码不正确")
+                    req["attempts"] = int(req.get("attempts", 0)) + 1
+                    if req["attempts"] >= 5:
+                        req["status"] = "rejected"
+                        save(force=True)
+                        return self.err("验证码错误次数过多，申请已失效，请重新申请")
+                    save()
+                    return self.err("验证码不正确（第 %d/5 次）" % req["attempts"])
                 req["status"] = "approved"
                 team["members"] = [x for x in team["members"] if x is not m]
-                save()
+                save(force=True)
                 log("warn", "成员退出", m["deviceName"], team=code, device=m["deviceName"])
                 return self.ok({"ok": True})
 
@@ -750,6 +865,10 @@ class Handler(BaseHTTPRequestHandler):
 
             # ---- 策略 ----
             if method == "GET" and action == "policy":
+                # 需要成员 token：仅知道集控码不应能读到任何策略/远程配置
+                token = (query.get("token", [""])[0] or "").strip()
+                if not token or not next((m for m in team["members"] if m.get("token") == token), None):
+                    return self.ok({"ok": False, "error": "成员凭证已失效"}, 401)
                 return self.ok({"ok": True, "policy": DATA["policies"].get(code, default_policy())})
             if method == "PUT" and action == "policy" or (method == "POST" and action == "policy"):
                 pol = default_policy()
@@ -813,10 +932,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.err("未知操作", 404)
 
     def serve_file(self, path, ctype):
-        if not os.path.isfile(path):
+        # 静态文件必须落在 web/ 目录内（防目录穿越）
+        root = os.path.abspath(WEB_DIR)
+        full = os.path.abspath(path)
+        if full != root and not full.startswith(root + os.sep):
+            return self.err("文件不存在", 404)
+        if not os.path.isfile(full):
             return self.err("文件不存在: " + os.path.basename(path), 404)
         try:
-            data = open(path, "rb").read()
+            data = open(full, "rb").read()
             self._send(200, data, ctype)
         except Exception as e:
             self.err(str(e), 500)
@@ -856,7 +980,13 @@ def main():
         return
 
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    srv.daemon_threads = True
     ensure_default_admin()
+    # 后台落盘线程：把节流期间标脏的数据周期性写盘 + 清理内存表
+    flusher = threading.Thread(target=_flush_loop, daemon=True)
+    flusher.start()
+    import atexit
+    atexit.register(lambda: _save_state["dirty"] and save(force=True))
     print("=" * 56)
     print("  SevenEndpoint 集控云端服务端 v1.1")
     print("=" * 56)

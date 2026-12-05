@@ -200,12 +200,29 @@
   });
 
   // ---------- 数据加载 ----------
+  var _lastPolicyStamp = "";
+  var _refreshing = false;
+
   async function refreshAll() {
-    var h = await api("/api/health");
-    setConn(!!h.ok);
-    await loadTeams();
-    if (TEAM) await loadDetail(TEAM);
-    loadPage(currentPage());
+    if (_refreshing) return;           // 上一轮未完成不叠加
+    _refreshing = true;
+    $("btnRefresh").classList.add("refreshing");
+    try {
+      var h = await api("/api/health");
+      setConn(!!h.ok);
+      await loadTeams();
+      if (TEAM) await loadDetail(TEAM);
+      // 表单页（远程配置/策略/功能/黑名单）不随 10s 轮询重渲染，
+      // 否则正在编辑的未保存内容会被旧值覆盖；仅当云端策略真的变化时才刷新
+      var page = currentPage();
+      var isFormPage = page === "manage" || page === "policy" || page === "features" || page === "apps";
+      var stamp = DETAIL && DETAIL.policy ? (DETAIL.policy.updatedAt || "") : "";
+      if (!isFormPage || stamp !== _lastPolicyStamp) loadPage(page);
+      _lastPolicyStamp = stamp;
+    } finally {
+      _refreshing = false;
+      $("btnRefresh").classList.remove("refreshing");
+    }
   }
   function currentPage() {
     var a = document.querySelector(".nav-item.active"); return a ? a.dataset.page : "dashboard";
@@ -303,7 +320,7 @@
     $("devCount").textContent = t("devices.countV", { n: ms.length });
     if (!ms.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">' + t("devices.empty") + '</td></tr>'; return; }
     tb.innerHTML = ms.map(function (m) {
-      var on = m.status === "在线";
+      var on = m.online === true;   // 服务端按最后心跳时间计算，离线设备不再永远显示在线
       return "<tr><td><b>" + esc(m.deviceName) + "</b></td>" +
         "<td><span class='status-pill " + (on ? "on" : "") + "'><i class='d'></i>" + esc(on ? t("stat.online") : t("st.off")) + "</span></td>" +
         "<td>" + esc(m.ip || "—") + "</td><td>" + esc(rel(m.joinedAt)) + "</td><td>" + esc(rel(m.lastSeen)) + "</td>" +
@@ -314,7 +331,7 @@
     var b = e.target.closest("button[data-dev]"); if (!b) return;
     uiConfirm(t("devices.rmTitle"), t("devices.rmBody"), async function () {
       var d = await post("/api/teams/" + TEAM + "/remove", { deviceId: b.dataset.dev });
-      if (d.ok) { toast(t("msg.removed"), "ok"); await loadDetail(TEAM); renderDevices(); }
+      if (d.ok) { toast(t("msg.removed"), "ok"); await loadDetail(TEAM); await loadTeams(); renderDevices(); }
       else toast(d.error || t("msg.rmFail"), "err");
     });
   });
@@ -348,7 +365,9 @@
   async function rejectRequest(e) {
     var b = e.target.closest("button[data-rej]"); if (!b) return;
     await post("/api/teams/" + TEAM + "/reject", { requestId: b.dataset.rej });
-    toast(t("msg.rejected"), "ok"); await loadDetail(TEAM); renderRequests(); renderLeaves();
+    toast(t("msg.rejected"), "ok");
+    await loadDetail(TEAM); await loadTeams();   // 徽标/在线统计同步
+    renderRequests(); renderLeaves();
   }
   $("reqTable").addEventListener("click", rejectRequest);
   $("leaveTable").addEventListener("click", rejectRequest);
@@ -525,8 +544,10 @@
     var cmds = DETAIL && DETAIL.commands || [];
     if (!cmds.length) { box.innerHTML = '<div class="empty">' + t("cmd.none") + "</div>"; return; }
     box.innerHTML = cmds.slice(0, 8).map(function (c) {
+      var ct = t("ct." + c.type);
+      if (!ct || ct.indexOf("ct.") === 0) ct = c.type || "";   // 缺键回退原始类型名
       return "<div class='activity-item'><div class='a-time'>" + esc(rel(c.createdAt)) + "</div>" +
-        "<div class='a-body'><div class='a-action'>" + esc(TYPE_NAME[c.type] || c.type) +
+        "<div class='a-body'><div class='a-action'>" + esc(ct) +
         "<span class='badge-inline'>" + esc(t("st." + c.status)) + "</span></div>" +
         "<div class='a-detail'>" + esc(c.text || "") + "</div></div></div>";
     }).join("");

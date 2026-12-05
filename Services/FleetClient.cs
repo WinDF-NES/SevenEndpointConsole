@@ -139,10 +139,13 @@ public static class FleetClient
                   id, result, status })).ok;
 
     /// <summary>Pull the current fleet policy for this team. The server returns
-    /// the full policy object (feature toggles, app blacklist, global switches).</summary>
+    /// the full policy object (feature toggles, app blacklist, global switches).
+    /// The member token is required — knowing just the team code must not be
+    /// enough to read remote configuration.</summary>
     public static async Task<(bool ok, PolicyRow? policy)> GetPolicy()
     {
-        var r = await Send("GET", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/policy");
+        var r = await Send("GET", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/policy?token="
+                           + Uri.EscapeDataString(AppSettings.FleetToken));
         return (r.ok, r.policy);
     }
 

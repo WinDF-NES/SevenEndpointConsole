@@ -121,7 +121,16 @@ public static class FleetPolicy
         catch { }
     }
 
+    private static int _ticking;   // 重入保护：上一轮 tick 未完成（如服务端宕机时的超时等待）时跳过本轮
+
     private static async Task Tick()
+    {
+        if (Interlocked.Exchange(ref _ticking, 1) == 1) return;
+        try { await TickCore(); }
+        finally { Interlocked.Exchange(ref _ticking, 0); }
+    }
+
+    private static async Task TickCore()
     {
         if (string.IsNullOrEmpty(AppSettings.FleetToken) || string.IsNullOrEmpty(AppSettings.FleetTeamCode))
         {

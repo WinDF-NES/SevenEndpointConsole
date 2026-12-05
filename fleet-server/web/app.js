@@ -20,8 +20,6 @@
     { tag: "plugins", name: "插件管理" }, { tag: "set", name: "设置" },
     { tag: "about", name: "关于" }
   ];
-  var TYPE_NAME = { message: "消息通知", scan: "立即扫描", lock: "锁定屏幕", openurl: "打开网址",
-    refreshpolicy: "刷新策略", restart: "重启客户端", shutdown: "关闭计算机", exec: "执行命令" };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -49,7 +47,7 @@
   // 统一确认弹窗（替代原生 confirm）
   var _confirmCb = null;
   function uiConfirm(title, text, cb) {
-    $("confirmTitle").textContent = title || "确认操作";
+    $("confirmTitle").textContent = title || t("m.confirm");
     $("confirmText").textContent = text || "";
     _confirmCb = cb;
     $("confirmModal").hidden = false;
@@ -65,13 +63,13 @@
       var r = await fetch(apiBase() + path, opts);
       var d = await r.json();
       if (r.status === 401 && d.error === "auth_required" && !path.startsWith("/api/auth/") && !PREVIEW) {
-        showLogin("登录已过期，请重新登录");
-        return { ok: false, error: "未登录" };
+        showLogin(t("msg.expired"));
+        return { ok: false, error: t("msg.notLogin") };
       }
       return d;
     } catch (e) {
       setConn(false);
-      return { ok: false, error: "无法连接云端：" + e.message };
+      return { ok: false, error: t("msg.connFail", { e: e.message }) };
     }
   }
   function post(path, body) { return api(path, { method: "POST", body: JSON.stringify(body || {}) }); }
@@ -122,9 +120,9 @@
   async function doLogin() {
     var u = $("loginUser").value.trim(), p = $("loginPwd").value;
     var err = $("loginErr");
-    if (!u || !p) { err.textContent = "请输入用户名和密码"; err.hidden = false; return; }
+    if (!u || !p) { err.textContent = t("msg.fillLogin"); err.hidden = false; return; }
     err.hidden = true;
-    var btn = $("btnLogin"); btn.disabled = true; btn.textContent = "登录中…";
+    var btn = $("btnLogin"); btn.disabled = true; btn.textContent = t("msg.loggingIn");
     try {
       var r = await fetch(apiBase() + "/api/auth/login", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -135,11 +133,11 @@
         TOKEN = d.token; USER = d.username;
         localStorage.setItem("se_token", TOKEN); localStorage.setItem("se_user", USER);
         showApp();
-      } else { err.textContent = d.error || "登录失败"; err.hidden = false; }
+      } else { err.textContent = d.error || t("msg.loginFail"); err.hidden = false; }
     } catch (e) {
-      err.textContent = "无法连接云端：" + e.message; err.hidden = false;
+      err.textContent = t("msg.connFail", { e: e.message }); err.hidden = false;
     }
-    btn.disabled = false; btn.textContent = "登 录";
+    btn.disabled = false; btn.textContent = t("login.btn");
   }
   $("btnLogin").onclick = doLogin;
   $("loginPwd").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
@@ -158,7 +156,7 @@
     await post("/api/auth/logout", {});
     TOKEN = ""; USER = ""; localStorage.removeItem("se_token"); localStorage.removeItem("se_user");
     clearInterval(window._seTimer); window._seTimer = null;
-    showLogin("已退出登录");
+    showLogin(t("msg.loggedOut"));
   };
   $("btnChangePwd").onclick = function () {
     $("adminMenu").hidden = true;
@@ -170,17 +168,17 @@
   $("btnPwdCancel").onclick = function () { $("pwdModal").hidden = true; };
   $("btnPwdSave").onclick = async function () {
     var err = $("pwdErr");
-    if (!$("pwdNew").value || $("pwdNew").value.length < 6) { err.textContent = "新密码至少 6 位"; err.hidden = false; return; }
-    if ($("pwdNew").value !== $("pwdNew2").value) { err.textContent = "两次输入的新密码不一致"; err.hidden = false; return; }
+    if (!$("pwdNew").value || $("pwdNew").value.length < 6) { err.textContent = t("msg.pwdShort"); err.hidden = false; return; }
+    if ($("pwdNew").value !== $("pwdNew2").value) { err.textContent = t("msg.pwdMismatch"); err.hidden = false; return; }
     var d = await post("/api/auth/changepwd", { oldPassword: $("pwdOld").value, newPassword: $("pwdNew").value });
-    if (d.ok) { $("pwdModal").hidden = true; toast("密码已修改"); }
-    else { err.textContent = d.error || "修改失败"; err.hidden = false; }
+    if (d.ok) { $("pwdModal").hidden = true; toast(t("msg.pwdOk")); }
+    else { err.textContent = d.error || t("msg.pwdFail"); err.hidden = false; }
   };
   $("pwdModal").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnPwdSave").click(); });
 
   function setConn(on) {
     $("connDot").className = "dot " + (on ? "on" : "off");
-    $("connText").textContent = on ? "云端已连接" : "连接失败";
+    $("connText").textContent = on ? t("conn.ok") : t("conn.fail");
   }
 
   // ---------- 导航 ----------
@@ -191,10 +189,7 @@
     document.querySelectorAll(".page").forEach(function (p) {
       p.hidden = p.dataset.page !== page;
     });
-    var names = { dashboard: "概览", teams: "团队管理", devices: "设备管理", requests: "加入审批", leaves: "退出审批",
-      features: "功能限制", apps: "软件管控", policy: "全局策略", manage: "管理", command: "远程命令",
-      rdp: "远程桌面", history: "命令历史", logs: "日志审计", settings: "系统设置" };
-    $("crumbPage").textContent = names[page] || page;
+    $("crumbPage").textContent = t("nav." + page);
     $("content").scrollTop = 0;
     try { localStorage.setItem("se_page", page); } catch (e) { }
     loadPage(page);
@@ -220,7 +215,7 @@
     TEAMS = Array.isArray(d) ? d : [];
     var sel = $("teamSelect");
     var old = TEAM;
-    sel.innerHTML = '<option value="">未选择团队</option>' + TEAMS.map(function (t) {
+    sel.innerHTML = '<option value="">' + t("top.noTeam") + "</option>" + TEAMS.map(function (t) {
       return '<option value="' + esc(t.code) + '">' + esc(t.name) + " · " + esc(t.code) + "</option>";
     }).join("");
     if (old && TEAMS.some(function (t) { return t.code === old; })) TEAM = old;
@@ -265,95 +260,95 @@
   function renderWelcome() {
     var now = new Date();
     var h = now.getHours();
-    var hi = h < 6 ? "凌晨好" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好";
-    $("welcomeHi").textContent = hi + "，" + USER + " — 欢迎回到工作台";
-    var week = ["日", "一", "二", "三", "四", "五", "六"][now.getDay()];
-    $("welcomeDate").textContent = now.getFullYear() + " 年 " + (now.getMonth() + 1) + " 月 " +
-      now.getDate() + " 日 · 星期" + week;
+    var hi = h < 6 ? t("g.night") : h < 11 ? t("g.morning") : h < 13 ? t("g.noon") : h < 18 ? t("g.afternoon") : t("g.evening");
+    $("welcomeHi").textContent = t("g.hi", { hi: hi, user: USER });
+    var wk = t("wk");
+    $("welcomeDate").textContent = t("g.date", { y: now.getFullYear(), m: now.getMonth() + 1,
+      d: now.getDate(), w: wk[now.getDay()], wk: wk[now.getDay()] });
     renderDashActivity();
   }
 
   // ---------- 渲染 ----------
   function renderTeamTable() {
     var tb = $("teamTable").querySelector("tbody");
-    $("teamCount").textContent = TEAMS.length + " 个团队";
-    if (!TEAMS.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">还没有团队，先创建一个</td></tr>'; return; }
-    tb.innerHTML = TEAMS.map(function (t) {
-      return "<tr><td><b>" + esc(t.name) + "</b></td><td class='code'>" + esc(t.code) + "</td>" +
-        "<td>" + t.members + "</td><td>" + t.online + "</td><td>" + t.pending + "</td>" +
-        "<td>" + esc(rel(t.createdAt)) + "</td><td>" +
-        "<button class='btn small' data-act='select' data-code='" + esc(t.code) + "'>管理</button> " +
-        "<button class='btn small danger' data-act='delteam' data-code='" + esc(t.code) + "'>删除</button></td></tr>";
+    $("teamCount").textContent = t("teams.countV", { n: TEAMS.length });
+    if (!TEAMS.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">' + t("teams.empty") + '</td></tr>'; return; }
+    tb.innerHTML = TEAMS.map(function (tm) {
+      return "<tr><td><b>" + esc(tm.name) + "</b></td><td class='code'>" + esc(tm.code) + "</td>" +
+        "<td>" + tm.members + "</td><td>" + tm.online + "</td><td>" + tm.pending + "</td>" +
+        "<td>" + esc(rel(tm.createdAt)) + "</td><td>" +
+        "<button class='btn small' data-act='select' data-code='" + esc(tm.code) + "'>" + t("act.manage") + "</button> " +
+        "<button class='btn small danger' data-act='delteam' data-code='" + esc(tm.code) + "'>" + t("act.del") + "</button></td></tr>";
     }).join("");
   }
   $("teamTable").addEventListener("click", async function (e) {
     var b = e.target.closest("button[data-act]"); if (!b) return;
     if (b.dataset.act === "select") { TEAM = b.dataset.code; $("teamSelect").value = TEAM;
-      await loadDetail(TEAM); toast("已切换到团队 " + TEAM); go("devices"); }
+      await loadDetail(TEAM); toast(t("msg.switched", { c: TEAM })); go("devices"); }
     else if (b.dataset.act === "delteam") {
       var name = (TEAMS.find(function (t) { return t.code === b.dataset.code; }) || {}).name || b.dataset.code;
-      uiConfirm("删除团队", "确认删除团队「" + name + "」(" + b.dataset.code + ")？该团队的设备、策略与命令记录将一并清除，此操作不可恢复。", async function () {
+      uiConfirm(t("teams.delTitle"), t("teams.delBody", { name: name, code: b.dataset.code }), async function () {
         var d = await api("/api/teams/" + b.dataset.code, { method: "DELETE" });
-        if (d.ok) { if (TEAM === b.dataset.code) TEAM = ""; toast("已删除", "ok"); await refreshAll(); }
-        else toast(d.error || "删除失败", "err");
+        if (d.ok) { if (TEAM === b.dataset.code) TEAM = ""; toast(t("msg.deleted"), "ok"); await refreshAll(); }
+        else toast(d.error || t("msg.delFail"), "err");
       });
     }
   });
 
   function renderDevices() {
     var tb = $("devTable").querySelector("tbody");
-    if (!TEAM || !DETAIL) { $("devCount").textContent = "0 台设备";
-      tb.innerHTML = '<tr><td colspan="6" class="empty">请选择团队</td></tr>'; return; }
+    if (!TEAM || !DETAIL) { $("devCount").textContent = t("devices.countV", { n: 0 });
+      tb.innerHTML = '<tr><td colspan="6" class="empty">' + t("devices.emptySel") + '</td></tr>'; return; }
     var ms = DETAIL.members || [];
-    $("devCount").textContent = ms.length + " 台设备";
-    if (!ms.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">还没有设备加入</td></tr>'; return; }
+    $("devCount").textContent = t("devices.countV", { n: ms.length });
+    if (!ms.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">' + t("devices.empty") + '</td></tr>'; return; }
     tb.innerHTML = ms.map(function (m) {
       var on = m.status === "在线";
       return "<tr><td><b>" + esc(m.deviceName) + "</b></td>" +
-        "<td><span class='status-pill " + (on ? "on" : "") + "'><i class='d'></i>" + esc(m.status) + "</span></td>" +
+        "<td><span class='status-pill " + (on ? "on" : "") + "'><i class='d'></i>" + esc(on ? t("stat.online") : t("st.off")) + "</span></td>" +
         "<td>" + esc(m.ip || "—") + "</td><td>" + esc(rel(m.joinedAt)) + "</td><td>" + esc(rel(m.lastSeen)) + "</td>" +
-        "<td><button class='btn small danger' data-dev='" + esc(m.deviceId) + "'>移除</button></td></tr>";
+        "<td><button class='btn small danger' data-dev='" + esc(m.deviceId) + "'>" + t("act.remove") + "</button></td></tr>";
     }).join("");
   }
   $("devTable").addEventListener("click", async function (e) {
     var b = e.target.closest("button[data-dev]"); if (!b) return;
-    uiConfirm("移除设备", "确认移除该设备？移除后其成员凭证立即失效，需重新申请加入。", async function () {
+    uiConfirm(t("devices.rmTitle"), t("devices.rmBody"), async function () {
       var d = await post("/api/teams/" + TEAM + "/remove", { deviceId: b.dataset.dev });
-      if (d.ok) { toast("已移除", "ok"); await loadDetail(TEAM); renderDevices(); }
-      else toast(d.error || "移除失败", "err");
+      if (d.ok) { toast(t("msg.removed"), "ok"); await loadDetail(TEAM); renderDevices(); }
+      else toast(d.error || t("msg.rmFail"), "err");
     });
   });
 
   function renderRequests() {
     var tb = $("reqTable").querySelector("tbody");
     var reqs = DETAIL && (DETAIL.requests || []).filter(function (r) { return r.status === "pending" && r.type !== "leave"; }) || [];
-    $("reqCount").textContent = reqs.length + " 条";
-    if (!TEAM) { tb.innerHTML = '<tr><td colspan="5" class="empty">请选择团队</td></tr>'; return; }
-    if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无待处理加入申请</td></tr>'; return; }
+    $("reqCount").textContent = t("req.countV", { n: reqs.length });
+    if (!TEAM) { tb.innerHTML = '<tr><td colspan="5" class="empty">' + t("devices.emptySel") + '</td></tr>'; return; }
+    if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">' + t("req.none") + '</td></tr>'; return; }
     tb.innerHTML = reqs.map(function (r) {
       return "<tr><td><b>" + esc(r.deviceName) + "</b></td>" +
         "<td class='verify-code'>" + esc(r.verificationCode) + "</td>" +
         "<td>" + esc(r.ip || "—") + "</td><td>" + esc(rel(r.createdAt)) + "</td>" +
-        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>拒绝</button></td></tr>";
+        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>" + t("act.reject") + "</button></td></tr>";
     }).join("");
   }
   function renderLeaves() {
     var tb = $("leaveTable").querySelector("tbody");
     var reqs = DETAIL && (DETAIL.requests || []).filter(function (r) { return r.status === "pending" && r.type === "leave"; }) || [];
-    $("leaveCount").textContent = reqs.length + " 条";
-    if (!TEAM) { tb.innerHTML = '<tr><td colspan="5" class="empty">请选择团队</td></tr>'; return; }
-    if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无待处理退出申请</td></tr>'; return; }
+    $("leaveCount").textContent = t("req.countV", { n: reqs.length });
+    if (!TEAM) { tb.innerHTML = '<tr><td colspan="5" class="empty">' + t("devices.emptySel") + '</td></tr>'; return; }
+    if (!reqs.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">' + t("leaves.none") + '</td></tr>'; return; }
     tb.innerHTML = reqs.map(function (r) {
       return "<tr><td><b>" + esc(r.deviceName) + "</b></td>" +
         "<td class='verify-code'>" + esc(r.verificationCode) + "</td>" +
         "<td>" + esc(r.ip || "—") + "</td><td>" + esc(rel(r.createdAt)) + "</td>" +
-        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>驳回</button></td></tr>";
+        "<td><button class='btn small' data-rej='" + esc(r.id) + "'>" + t("act.dismiss") + "</button></td></tr>";
     }).join("");
   }
   async function rejectRequest(e) {
     var b = e.target.closest("button[data-rej]"); if (!b) return;
     await post("/api/teams/" + TEAM + "/reject", { requestId: b.dataset.rej });
-    toast("已拒绝", "ok"); await loadDetail(TEAM); renderRequests(); renderLeaves();
+    toast(t("msg.rejected"), "ok"); await loadDetail(TEAM); renderRequests(); renderLeaves();
   }
   $("reqTable").addEventListener("click", rejectRequest);
   $("leaveTable").addEventListener("click", rejectRequest);
@@ -362,7 +357,7 @@
     var grid = $("featureGrid");
     $("policyLockBar").hidden = !!TEAM;
     if (!TEAM) {
-      grid.innerHTML = '<div class="empty" style="padding:8px">请先在右上角选择团队，再配置功能限制</div>';
+      grid.innerHTML = '<div class="empty" style="padding:8px">' + t("feat.emptySel") + "</div>";
       return;
     }
     var pol = DETAIL && DETAIL.policy ? DETAIL.policy : { disabledFeatures: [] };
@@ -370,7 +365,7 @@
     grid.innerHTML = FEATURES.map(function (f) {
       var off = dis.indexOf(f.tag) >= 0;
       return "<div class='feature-item " + (off ? "disabled" : "") + "'>" +
-        "<div><div class='f-name'>" + esc(f.name) + "</div><div class='f-tag'>" + esc(f.tag) + "</div></div>" +
+        "<div><div class='f-name'>" + esc(t("f." + f.tag)) + "</div><div class='f-tag'>" + esc(f.tag) + "</div></div>" +
         "<input type='checkbox' class='switch' data-feat='" + f.tag + "' " + (off ? "" : "checked") + "></div>";
     }).join("");
   }
@@ -380,16 +375,16 @@
     var dis = [];
     $("featureGrid").querySelectorAll("input[data-feat]").forEach(function (i) { if (!i.checked) dis.push(i.dataset.feat); });
     var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({ disabledFeatures: dis }) });
-    if (d.ok) { DETAIL.policy = d.policy; toast("功能限制已下发 (" + dis.length + " 项禁用)"); renderFeatures(); }
-    else toast(d.error || "保存失败");
+    if (d.ok) { DETAIL.policy = d.policy; toast(t("msg.featSaved", { n: dis.length })); renderFeatures(); }
+    else toast(d.error || t("msg.saveFail"));
   }
 
   function renderApps() {
     var box = $("appList");
     var pol = DETAIL && DETAIL.policy ? DETAIL.policy : { blockedApps: [] };
     var apps = pol.blockedApps || [];
-    $("appCount").textContent = apps.length + " 项";
-    if (!apps.length) { box.innerHTML = '<span class="empty" style="padding:4px">暂无禁用软件</span>'; return; }
+    $("appCount").textContent = t("apps.countV", { n: apps.length });
+    if (!apps.length) { box.innerHTML = '<span class="empty" style="padding:4px">' + t("apps.none") + '</span>'; return; }
     box.innerHTML = apps.map(function (a) {
       return "<span class='chip'>" + esc(a) + "<span class='x' data-app='" + esc(a) + "'>×</span></span>";
     }).join("");
@@ -398,7 +393,7 @@
     var x = e.target.closest(".x"); if (!x || !TEAM) return;
     var pol = DETAIL.policy; var apps = (pol.blockedApps || []).filter(function (a) { return a !== x.dataset.app; });
     var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({ blockedApps: apps }) });
-    if (d.ok) { DETAIL.policy = d.policy; renderApps(); toast("已移除"); }
+    if (d.ok) { DETAIL.policy = d.policy; renderApps(); toast(t("msg.removed")); }
   });
 
   function renderPolicy() {
@@ -459,9 +454,9 @@
     $("cfgLockMinutes").value = (cfg.lockMinutes !== undefined && cfg.lockMinutes !== null) ? String(cfg.lockMinutes) : "";
   }
   $("btnSaveManage").onclick = async function () {
-    if (!TEAM) { toast("请先选择团队"); return; }
+    if (!TEAM) { toast(t("msg.selTeam")); return; }
     var qs = $("mgrQuietStart").value, qe = $("mgrQuietEnd").value;
-    if ((qs && !qe) || (!qs && qe)) { toast("停用时段需要开始与结束成对填写", "err"); return; }
+    if ((qs && !qe) || (!qs && qe)) { toast(t("msg.quietPair"), "err"); return; }
     // "不调整"的下拉/输入留空时不下发该键，客户端保持本地值
     var cfg = { fleetIntervalSec: parseInt($("mgrCfgInterval").value, 10) || 2 };
     cfg.autoRun = $("cfgAutoRun").checked;
@@ -508,8 +503,8 @@
       clientConfig: cfg
     }) });
     if (d.ok) { DETAIL.policy = d.policy; $("manageSaved").hidden = false;
-      setTimeout(function () { $("manageSaved").hidden = true; }, 2000); toast("管理设置已保存并下发"); }
-    else toast(d.error || "保存失败", "err");
+      setTimeout(function () { $("manageSaved").hidden = true; }, 2000); toast(t("msg.manageSaved")); }
+    else toast(d.error || t("msg.saveFail"), "err");
   };
   function defaultPolicy() { return { enabled: true, allowScan: true, allowCommands: true, allowView: true, allowControl: true, silentMode: false }; }
 
@@ -520,21 +515,19 @@
   function renderTargets() {
     var sel = $("cmdTarget");
     var ms = DETAIL && DETAIL.members || [];
-    sel.innerHTML = '<option value="all">全部设备</option>' + ms.map(function (m) {
+    sel.innerHTML = '<option value="all">' + t("cmd.all") + "</option>" + ms.map(function (m) {
       return '<option value="' + esc(m.deviceId) + '">' + esc(m.deviceName) + "</option>";
     }).join("");
   }
 
-  var STATUS_CN = { pending: "待执行", delivered: "已送达", done: "已完成", failed: "失败", blocked: "已拦截" };
-
   function renderCmdRecent() {
     var box = $("cmdRecent");
     var cmds = DETAIL && DETAIL.commands || [];
-    if (!cmds.length) { box.innerHTML = '<div class="empty">暂无命令</div>'; return; }
+    if (!cmds.length) { box.innerHTML = '<div class="empty">' + t("cmd.none") + "</div>"; return; }
     box.innerHTML = cmds.slice(0, 8).map(function (c) {
       return "<div class='activity-item'><div class='a-time'>" + esc(rel(c.createdAt)) + "</div>" +
         "<div class='a-body'><div class='a-action'>" + esc(TYPE_NAME[c.type] || c.type) +
-        "<span class='badge-inline'>" + esc(STATUS_CN[c.status] || c.status) + "</span></div>" +
+        "<span class='badge-inline'>" + esc(t("st." + c.status)) + "</span></div>" +
         "<div class='a-detail'>" + esc(c.text || "") + "</div></div></div>";
     }).join("");
   }
@@ -544,9 +537,9 @@
   function renderPager(el, total, page, cb) {
     var pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     if (pages <= 1) { el.innerHTML = ""; return; }
-    var html = "<button class='btn small' data-pg='" + (page - 1) + "'" + (page <= 0 ? " disabled" : "") + ">‹ 上一页</button>" +
-      "<span class='pager-info'>第 " + (page + 1) + " / " + pages + " 页 · 共 " + total + " 条</span>" +
-      "<button class='btn small' data-pg='" + (page + 1) + "'" + (page >= pages - 1 ? " disabled" : "") + ">下一页 ›</button>";
+    var html = "<button class='btn small' data-pg='" + (page - 1) + "'" + (page <= 0 ? " disabled" : "") + ">" + t("pg.prev") + "</button>" +
+      "<span class='pager-info'>" + t("pg.info", { p: page + 1, pages: pages, n: total }) + "</span>" +
+      "<button class='btn small' data-pg='" + (page + 1) + "'" + (page >= pages - 1 ? " disabled" : "") + ">" + t("pg.next") + "</button>";
     el.innerHTML = html;
     el.querySelectorAll("button[data-pg]").forEach(function (b) {
       b.onclick = function () { var p = parseInt(b.dataset.pg, 10); if (!isNaN(p) && p >= 0) cb(p); };
@@ -556,14 +549,14 @@
   function renderHistory() {
     var tb = $("histTable").querySelector("tbody");
     var cmds = DETAIL && DETAIL.commands || [];
-    $("histCount").textContent = cmds.length + " 条";
-    if (!cmds.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">暂无命令记录</td></tr>'; $("histPager").innerHTML = ""; return; }
+    $("histCount").textContent = t("req.countV", { n: cmds.length });
+    if (!cmds.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">' + t("hist.none") + '</td></tr>'; $("histPager").innerHTML = ""; return; }
     var slice = cmds.slice(HIST_PAGE * PAGE_SIZE, (HIST_PAGE + 1) * PAGE_SIZE);
     tb.innerHTML = slice.map(function (c) {
       var st = c.status === "pending" ? "pending" : (c.status === "done" ? "on" : "");
-      return "<tr><td>" + esc(rel(c.createdAt)) + "</td><td>" + esc(TYPE_NAME[c.type] || c.type) + "</td>" +
-        "<td>" + esc(c.text || "—") + "</td><td>" + esc(c.deviceId === "all" ? "全部" : (c.deviceId || "全部")) + "</td>" +
-        "<td><span class='status-pill " + st + "'><i class='d'></i>" + esc(STATUS_CN[c.status] || c.status) + "</span></td>" +
+      return "<tr><td>" + esc(rel(c.createdAt)) + "</td><td>" + esc(t("ct." + c.type)) + "</td>" +
+        "<td>" + esc(c.text || "—") + "</td><td>" + esc(c.deviceId === "all" ? t("opt.all") : (c.deviceId || t("opt.all"))) + "</td>" +
+        "<td><span class='status-pill " + st + "'><i class='d'></i>" + esc(t("st." + c.status)) + "</span></td>" +
         "<td>" + esc(c.result || "—") + "</td></tr>";
     }).join("");
     renderPager($("histPager"), cmds.length, HIST_PAGE, function (p) { HIST_PAGE = p; renderHistory(); });
@@ -574,7 +567,7 @@
   function renderDashActivity() {
     api("/api/activity?limit=8").then(function (d) {
       var box = $("dashActivity"); var logs = d.logs || [];
-      if (!logs.length) { box.innerHTML = '<div class="empty">暂无活动</div>'; return; }
+      if (!logs.length) { box.innerHTML = '<div class="empty">' + t("dash.none") + "</div>"; return; }
       box.innerHTML = logs.map(function (l) {
         return "<div class='activity-item'><div class='a-time'>" + esc(rel((l.time || "").slice(11))) + "</div>" +
           "<div class='a-body'><div class='a-action'>" + esc(l.action) +
@@ -588,7 +581,7 @@
     api("/api/activity?limit=500").then(function (d) {
       LOGS_CACHE = d.logs || [];
       var tb = $("logTable").querySelector("tbody");
-      if (!LOGS_CACHE.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">暂无日志</td></tr>'; $("logPager").innerHTML = ""; return; }
+      if (!LOGS_CACHE.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">' + t("logs.none") + '</td></tr>'; $("logPager").innerHTML = ""; return; }
       if (LOG_PAGE * PAGE_SIZE >= LOGS_CACHE.length) LOG_PAGE = 0;
       var slice = LOGS_CACHE.slice(LOG_PAGE * PAGE_SIZE, (LOG_PAGE + 1) * PAGE_SIZE);
       tb.innerHTML = slice.map(function (l) {
@@ -617,54 +610,85 @@
       }
   })();
 
-  $("btnRefresh").onclick = function () { refreshAll(); toast("已刷新"); };
+  // 顶栏界面语言选择器（19 种客户端语言；非完整表回退英文，切换后重载页面）
+  (function () {
+    var sel = $("langSel"); if (!sel) return;
+    var full = [], fb = [];
+    I18N.LANGS.forEach(function (l) { (l.full ? full : fb).push(l); });
+    if (full.length) {
+      var g1 = document.createElement("optgroup"); g1.label = t("opt.fullLang");
+      full.forEach(function (l) { var o = document.createElement("option"); o.value = l.id; o.textContent = l.name; g1.appendChild(o); });
+      sel.appendChild(g1);
+    }
+    if (fb.length) {
+      var g2 = document.createElement("optgroup"); g2.label = t("opt.fallbackLang");
+      fb.forEach(function (l) { var o = document.createElement("option"); o.value = l.id; o.textContent = l.name; g2.appendChild(o); });
+      sel.appendChild(g2);
+    }
+    sel.value = I18N.lang;
+    sel.onchange = function () { I18N.setLang(sel.value); location.reload(); };
+  })();
+
+  // 远程配置「客户端语言」下拉：与客户端语言清单完全一致（含注册语言）
+  (function () {
+    var sel = $("cfgLanguage"); if (!sel) return;
+    var g1 = document.createElement("optgroup"); g1.label = t("opt.fullLang");
+    var g2 = document.createElement("optgroup"); g2.label = t("opt.fallbackLang");
+    I18N.CLIENT_LANGS.forEach(function (p, i) {
+      var o = document.createElement("option"); o.value = p[0]; o.textContent = p[1];
+      (i < 18 ? g1 : g2).appendChild(o);
+    });
+    sel.appendChild(g1); sel.appendChild(g2);
+  })();
+
+  $("btnRefresh").onclick = function () { refreshAll(); toast(t("msg.refreshed")); };
   $("teamSelect").onchange = async function (e) { TEAM = e.target.value;
     HIST_PAGE = 0; LOG_PAGE = 0;
     if (TEAM) await loadDetail(TEAM); else DETAIL = null; loadPage(currentPage()); };
 
   $("btnCreateTeam").onclick = async function () {
-    var name = $("newTeamName").value.trim(); if (!name) { toast("请输入团队名称", "err"); return; }
+    var name = $("newTeamName").value.trim(); if (!name) { toast(t("msg.teamNameReq"), "err"); return; }
     var d = await post("/api/teams", { name: name });
     var box = $("createResult"); box.hidden = false;
-    if (d.ok) { box.innerHTML = "团队创建成功，集控码：<span class='code'>" + esc(d.code) + "</span> — 发给客户端输入";
-      $("newTeamName").value = ""; toast("团队已创建", "ok"); await loadTeams(); TEAM = d.code; $("teamSelect").value = TEAM; await loadDetail(TEAM); }
-    else { box.textContent = d.error || "创建失败"; toast(d.error || "创建失败", "err"); }
+    if (d.ok) { box.innerHTML = t("teams.created") + "<span class='code'>" + esc(d.code) + "</span>" + t("teams.send");
+      $("newTeamName").value = ""; toast(t("msg.teamCreated"), "ok"); await loadTeams(); TEAM = d.code; $("teamSelect").value = TEAM; await loadDetail(TEAM); }
+    else { box.textContent = d.error || t("msg.createFail"); toast(d.error || t("msg.createFail"), "err"); }
   };
   $("newTeamName").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnCreateTeam").click(); });
 
   $("btnAddApp").onclick = async function () {
     var a = $("newApp").value.trim().toLowerCase().replace(/\.exe$/i, "");
-    if (!a) { toast("请输入进程名", "err"); return; }
-    if (!TEAM) { toast("请先选择团队", "err"); return; }
+    if (!a) { toast(t("msg.procNameReq"), "err"); return; }
+    if (!TEAM) { toast(t("msg.selTeam"), "err"); return; }
     if (!DETAIL) await loadDetail(TEAM);
     var apps = (DETAIL.policy && DETAIL.policy.blockedApps || []).slice();
-    if (apps.indexOf(a) >= 0) { toast("已在列表中"); return; }
+    if (apps.indexOf(a) >= 0) { toast(t("msg.inList")); return; }
     apps.push(a);
     var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({ blockedApps: apps }) });
-    if (d.ok) { DETAIL.policy = d.policy; $("newApp").value = ""; renderApps(); toast("已添加 " + a, "ok"); }
-    else toast(d.error || "添加失败", "err");
+    if (d.ok) { DETAIL.policy = d.policy; $("newApp").value = ""; renderApps(); toast(t("msg.added", { a: a }), "ok"); }
+    else toast(d.error || t("msg.addFail"), "err");
   };
   $("newApp").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnAddApp").click(); });
 
   $("btnSavePolicy").onclick = async function () {
-    if (!TEAM) { toast("请先选择团队"); return; }
+    if (!TEAM) { toast(t("msg.selTeam")); return; }
     var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({
       enabled: $("polEnabled").checked, allowScan: $("polScan").checked,
       allowCommands: $("polCommands").checked, allowView: $("polView").checked,
       allowControl: $("polControl").checked, silentMode: $("polSilent").checked,
       note: $("polNote").value.trim() }) });
     if (d.ok) { DETAIL.policy = d.policy; $("policySaved").hidden = false;
-      setTimeout(function () { $("policySaved").hidden = true; }, 2000); toast("策略已保存"); }
+      setTimeout(function () { $("policySaved").hidden = true; }, 2000); toast(t("msg.policySaved")); }
   };
 
   $("btnSendCmd").onclick = async function () {
-    if (!TEAM) { toast("请先选择团队", "err"); return; }
+    if (!TEAM) { toast(t("msg.selTeam"), "err"); return; }
     var type = $("cmdType").value, target = $("cmdTarget").value, text = $("cmdText").value.trim();
     var d = await post("/api/teams/" + TEAM + "/commands", { type: type, deviceId: target, text: text, payload: {} });
     var box = $("cmdResult"); box.hidden = false;
-    if (d.ok) { box.textContent = "✓ 命令已下发 (" + (TYPE_NAME[type] || type) + ")";
-      $("cmdText").value = ""; toast("已下发", "ok"); await loadDetail(TEAM); renderCmdRecent(); }
-    else { box.textContent = d.error || "下发失败"; toast(d.error || "下发失败", "err"); }
+    if (d.ok) { box.textContent = t("cmd.sentV", { t: t("ct." + type) });
+      $("cmdText").value = ""; toast(t("msg.sent"), "ok"); await loadDetail(TEAM); renderCmdRecent(); }
+    else { box.textContent = d.error || t("msg.sendFail"); toast(d.error || t("msg.sendFail"), "err"); }
   };
   $("cmdText").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnSendCmd").click(); });
   document.querySelectorAll(".preset").forEach(function (p) {
@@ -672,18 +696,18 @@
   });
 
   $("btnClearLogs").onclick = function () {
-    uiConfirm("清空日志", "确认清空所有审计日志？清空后不可恢复。", async function () {
-      await post("/api/clearlogs", {}); LOG_PAGE = 0; toast("已清空", "ok"); renderLogs();
+    uiConfirm(t("logs.clearTitle"), t("logs.clearBody"), async function () {
+      await post("/api/clearlogs", {}); LOG_PAGE = 0; toast(t("msg.cleared"), "ok"); renderLogs();
     });
   };
 
   $("btnSaveApi").onclick = function () {
     API = $("apiBase").value.trim().replace(/\/+$/, "");
-    localStorage.setItem("se_api", API); toast("已保存，重新连接…"); refreshAll();
+    localStorage.setItem("se_api", API); toast(t("msg.savedReconn")); refreshAll();
   };
   $("btnSaveSrv").onclick = async function () {
     var d = await api("/api/settings", { method: "PUT", body: JSON.stringify({ serverName: $("srvName").value.trim() }) });
-    toast(d.ok ? "已保存" : "保存失败");
+    toast(d.ok ? t("msg.saved") : t("msg.saveFail"));
   };
 
   // ---------- 远程桌面 ----------
@@ -694,25 +718,25 @@
     var sel = $("rdpDevice");
     var old = RDP.device || sel.value;
     sel.innerHTML = ms.length ? ms.map(function (m) {
-      return '<option value="' + esc(m.deviceId) + '">' + esc(m.deviceName) + (m.viewing ? "（观看中）" : "") + "</option>";
-    }).join("") : '<option value="">团队内暂无设备</option>';
+      return '<option value="' + esc(m.deviceId) + '">' + esc(m.deviceName) + (m.viewing ? t("rdp.live") : "") + "</option>";
+    }).join("") : '<option value="">' + t("rdp.none") + "</option>";
     if (old && ms.some(function (m) { return m.deviceId === old; })) sel.value = old;
     updateRdpUi();
   }
 
   function updateRdpUi() {
-    $("btnWatch").textContent = RDP.watching ? "停止观看" : "开始观看";
+    $("btnWatch").textContent = RDP.watching ? t("rdp.stop") : t("rdp.watch");
     $("btnWatch").classList.toggle("danger", RDP.watching);
     var st = $("rdpStatus");
-    if (RDP.watching) st.textContent = "观看中 · " + RDP.device.slice(0, 8) + " · " + RDP.fps + " 帧/秒";
-    else st.textContent = "未开始";
+    if (RDP.watching) st.textContent = t("rdp.fps", { d: RDP.device.slice(0, 8), f: RDP.fps });
+    else st.textContent = t("rdp.na");
     $("rdpStage").classList.toggle("live", RDP.watching && $("rdpControl").checked);
   }
 
   function startWatch() {
-    if (!TEAM) { toast("请先选择团队", "err"); return; }
+    if (!TEAM) { toast(t("msg.selTeam"), "err"); return; }
     var dev = $("rdpDevice").value;
-    if (!dev) { toast("团队内暂无设备", "err"); return; }
+    if (!dev) { toast(t("rdp.none"), "err"); return; }
     RDP.watching = true; RDP.device = dev; RDP.frames = 0; RDP.fpsAt = Date.now(); RDP.lastTs = 0;
     $("rdpEmpty").hidden = true;
     $("rdpStage").classList.add("live");
@@ -821,7 +845,7 @@
   // ---------- 主题（浅色 / 深色 / 自动跟随系统） ----------
   var THEME_KEY = "se_theme";
   var THEME_ORDER = ["light", "dark", "auto"];
-  var THEME_NAME = { light: "浅色模式", dark: "深色模式", auto: "跟随系统" };
+  var THEME_NAME = { light: t("th.light"), dark: t("th.dark"), auto: t("th.auto") };
   var THEME_ICON = { light: "☀", dark: "☾", auto: "◐" };
   var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -835,7 +859,7 @@
     document.documentElement.classList.toggle("dark", dark);
     var icon = THEME_ICON[t];
     ["themeBtn", "loginThemeBtn"].forEach(function (id) {
-      var b = $(id); if (b) { b.textContent = icon; b.title = "当前：" + THEME_NAME[t] + "（点击切换）"; }
+      var b = $(id); if (b) { b.textContent = icon; b.title = t("th.title", { t: THEME_NAME[t] }); }
     });
   }
 
@@ -844,7 +868,7 @@
     var next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
     localStorage.setItem(THEME_KEY, next);
     applyTheme();
-    toast("已切换为" + THEME_NAME[next], "ok");
+    toast(t("msg.switchedTheme", { t: THEME_NAME[next] }), "ok");
   }
 
   ["themeBtn", "loginThemeBtn"].forEach(function (id) {

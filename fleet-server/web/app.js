@@ -417,21 +417,61 @@
     $("mgrQuietStart").value = pol.quietStart || "";
     $("mgrQuietEnd").value = pol.quietEnd || "";
     var cfg = pol.clientConfig || {};
-    $("mgrCfgEngine").checked = cfg.cloudEngine !== false;
     $("mgrCfgInterval").value = String(cfg.fleetIntervalSec || 2);
+    // 每个"不调整"控件置空；有值则回填
+    $("cfgAutoRun").checked = cfg.autoRun === true;
+    $("cfgUsbFloat").checked = cfg.usbFloat !== false;   // 客户端默认开
+    $("cfgUsbAutoScan").checked = cfg.usbAutoScan === true;
+    $("cfgLanguage").value = cfg.language || "";
+    $("cfgRegion").value = cfg.region || "";
+    $("cfgTheme").value = cfg.theme || "";
+    $("cfgBackdrop").value = cfg.backdrop || "";
+    $("cfgAccent").value = cfg.accent || "";
+    $("cfgCaveVisible").checked = cfg.caveVisible === true;
+    $("cfgScanModel").value = cfg.scanModel || "";
+    $("cfgScanMode").value = cfg.scanMode || "";
+    $("cfgDecision").value = cfg.decision || "";
+    $("cfgCloudEngine").checked = cfg.cloudEngine !== false;  // 默认开
+    $("cfgCloudGuard").checked = cfg.cloudGuard !== false;    // 默认开
+    $("cfgContextScan").checked = cfg.contextScan !== false;  // 默认开
+    $("cfgDefenseMode").checked = cfg.defenseMode === true;
+    $("cfgEnhancedMode").checked = cfg.enhancedMode !== false;
+    $("cfgProcessProtect").checked = cfg.processProtect !== false;
+    $("cfgFileProtect").checked = cfg.fileProtect !== false;
+    $("cfgFileModifyMonitor").checked = cfg.fileModifyMonitor !== false;
+    $("cfgPolicyAutoRepair").checked = cfg.policyAutoRepair !== false;
   }
   $("btnSaveManage").onclick = async function () {
     if (!TEAM) { toast("请先选择团队"); return; }
-    var pol = DETAIL && DETAIL.policy ? DETAIL.policy : {};
     var qs = $("mgrQuietStart").value, qe = $("mgrQuietEnd").value;
     if ((qs && !qe) || (!qs && qe)) { toast("停用时段需要开始与结束成对填写", "err"); return; }
+    // "不调整"的下拉/输入留空时不下发该键，客户端保持本地值
+    var cfg = { fleetIntervalSec: parseInt($("mgrCfgInterval").value, 10) || 2 };
+    cfg.autoRun = $("cfgAutoRun").checked;
+    cfg.usbFloat = $("cfgUsbFloat").checked;
+    cfg.usbAutoScan = $("cfgUsbAutoScan").checked;
+    if ($("cfgLanguage").value) cfg.language = $("cfgLanguage").value;
+    if ($("cfgRegion").value.trim()) cfg.region = $("cfgRegion").value.trim();
+    if ($("cfgTheme").value) cfg.theme = $("cfgTheme").value;
+    if ($("cfgBackdrop").value) cfg.backdrop = $("cfgBackdrop").value;
+    if ($("cfgAccent").value.trim()) cfg.accent = $("cfgAccent").value.trim();
+    cfg.caveVisible = $("cfgCaveVisible").checked;
+    if ($("cfgScanModel").value) cfg.scanModel = $("cfgScanModel").value;
+    if ($("cfgScanMode").value) cfg.scanMode = $("cfgScanMode").value;
+    if ($("cfgDecision").value) cfg.decision = $("cfgDecision").value;
+    cfg.cloudEngine = $("cfgCloudEngine").checked;
+    cfg.cloudGuard = $("cfgCloudGuard").checked;
+    cfg.contextScan = $("cfgContextScan").checked;
+    cfg.defenseMode = $("cfgDefenseMode").checked;
+    cfg.enhancedMode = $("cfgEnhancedMode").checked;
+    cfg.processProtect = $("cfgProcessProtect").checked;
+    cfg.fileProtect = $("cfgFileProtect").checked;
+    cfg.fileModifyMonitor = $("cfgFileModifyMonitor").checked;
+    cfg.policyAutoRepair = $("cfgPolicyAutoRepair").checked;
     var d = await api("/api/teams/" + TEAM + "/policy", { method: "PUT", body: JSON.stringify({
       antiKill: $("mgrAntiKill").checked,
       quietStart: qs, quietEnd: qe,
-      clientConfig: {
-        cloudEngine: $("mgrCfgEngine").checked,
-        fleetIntervalSec: parseInt($("mgrCfgInterval").value, 10) || 2
-      }
+      clientConfig: cfg
     }) });
     if (d.ok) { DETAIL.policy = d.policy; $("manageSaved").hidden = false;
       setTimeout(function () { $("manageSaved").hidden = true; }, 2000); toast("管理设置已保存并下发"); }

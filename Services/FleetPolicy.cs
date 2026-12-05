@@ -246,14 +246,7 @@ public static class FleetPolicy
         // would break the fleet link itself.
         if (policy.clientConfig is { Count: > 0 })
         {
-            try
-            {
-                if (policy.clientConfig.TryGetValue("cloudEngine", out var ce)
-                    && (ce.ValueKind == JsonValueKind.True || ce.ValueKind == JsonValueKind.False)
-                    && AppSettings.CloudEngine != ce.GetBoolean())
-                    AppSettings.SetCloudEngine(ce.GetBoolean());
-            }
-            catch { }
+            ApplyRemoteConfig(policy.clientConfig);
             // Heartbeat cadence change: retime the dispatcher timer in place.
             try
             {
@@ -269,6 +262,135 @@ public static class FleetPolicy
         if (BlockedApps.Count > 0 && !_quietSuspended) _ = Task.Run(SweepBlockedApps);
 
         if (report) PolicyChanged?.Invoke();
+    }
+
+    /// <summary>Cloud-tunable client settings. Every key maps to exactly one
+    /// of the app's own setters, so the remote console can adjust anything the
+    /// local settings page can — startup, appearance, cloud-scan behaviour,
+    /// real-time protection flags — while unknown or unlisted keys are ignored
+    /// by design. Applied on the UI thread (Apply runs from the dispatcher
+    /// timer), so theme/language changes repaint immediately.</summary>
+    private static void ApplyRemoteConfig(Dictionary<string, System.Text.Json.JsonElement> cfg)
+    {
+        foreach (var (key, el) in cfg)
+        {
+            try
+            {
+                switch (key)
+                {
+                    // ---- startup ----
+                    case "autoRun" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetAutoRun(el.GetBoolean());
+                        break;
+                    case "usbFloat" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetUsbFloat(el.GetBoolean());
+                        break;
+                    case "usbAutoScan" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetUsbAutoScan(el.GetBoolean());
+                        break;
+
+                    // ---- appearance & language ----
+                    case "language" when el.ValueKind == JsonValueKind.String:
+                        AppSettings.SetLanguage(el.GetString() ?? AppSettings.LanguageId);
+                        break;
+                    case "region" when el.ValueKind == JsonValueKind.String:
+                        AppSettings.SetRegion(el.GetString() ?? "");
+                        break;
+                    case "theme" when el.ValueKind == JsonValueKind.String:
+                        AppSettings.SetTheme(el.GetString() switch
+                        {
+                            "light" => ThemeMode.Light,
+                            "dark" => ThemeMode.Dark,
+                            _ => ThemeMode.Follow,
+                        });
+                        break;
+                    case "backdrop" when el.ValueKind == JsonValueKind.String:
+                        AppSettings.SetBackdrop(el.GetString() switch
+                        {
+                            "micaAlt" => BackdropKind.MicaAlt,
+                            "acrylic" => BackdropKind.Acrylic,
+                            "none" => BackdropKind.None,
+                            _ => BackdropKind.Mica,
+                        });
+                        break;
+                    case "caveVisible" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetCaveVisible(el.GetBoolean());
+                        break;
+                    case "accent" when el.ValueKind == JsonValueKind.String:
+                        AppSettings.SetAccent(el.GetString() ?? "");
+                        break;
+                    case "accentFollowSystem" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetAccentFollowSystem(el.GetBoolean());
+                        break;
+
+                    // ---- cloud scan ----
+                    case "cloudEngine" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetCloudEngine(el.GetBoolean());
+                        break;
+                    case "cloudGuard" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetCloudGuard(el.GetBoolean());
+                        break;
+                    case "contextScan" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetContextScan(el.GetBoolean());
+                        break;
+                    case "scanMode" when el.ValueKind == JsonValueKind.String:
+                        AppSettings.SetScanMode(el.GetString() switch
+                        {
+                            "quick" => AppSettings.CloudScanMode.Quick,
+                            "full" => AppSettings.CloudScanMode.Full,
+                            _ => AppSettings.CloudScanMode.Adaptive,
+                        });
+                        break;
+                    case "decision" when el.ValueKind == JsonValueKind.String:
+                        AppSettings.SetDecision(el.GetString() switch
+                        {
+                            "keep" => AppSettings.MalwarePolicy.Keep,
+                            "delete" => AppSettings.MalwarePolicy.Delete,
+                            "quarantine" => AppSettings.MalwarePolicy.Quarantine,
+                            _ => AppSettings.MalwarePolicy.Ask,
+                        });
+                        break;
+                    case "scanModel" when el.ValueKind == JsonValueKind.String:
+                        _ = PushScanModelAsync(el.GetString() ?? "");
+                        break;
+
+                    // ---- real-time protection feature flags ----
+                    case "defenseMode" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("DefenseMode", el.GetBoolean());
+                        break;
+                    case "enhancedMode" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("enhanced_mode", el.GetBoolean());
+                        break;
+                    case "processProtect" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("process_protect", el.GetBoolean());
+                        break;
+                    case "fileProtect" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("file_protect", el.GetBoolean());
+                        break;
+                    case "fileModifyMonitor" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("file_modify_monitor", el.GetBoolean());
+                        break;
+                    case "policyAutoRepair" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
+                        AppSettings.SetFlag("policy_autorepair", el.GetBoolean());
+                        break;
+                }
+            }
+            catch (Exception ex) { App.DevLog($"fleet.cfg {key}: {ex.Message}"); }
+        }
+    }
+
+    /// <summary>The scan model lives in the local engine service, not in
+    /// settings — push it over the engine API, best-effort.</summary>
+    private static async Task PushScanModelAsync(string model)
+    {
+        if (string.IsNullOrWhiteSpace(model)) return;
+        try
+        {
+            using var client = new EndpointClient();
+            await client.SetScanModelAsync(model);
+            App.DevLog("fleet.cfg scanModel -> " + model);
+        }
+        catch (Exception ex) { App.DevLog("fleet.cfg scanModel EX: " + ex.Message); }
     }
 
     /// <summary>True when <paramref name="now"/> falls inside the cloud quiet

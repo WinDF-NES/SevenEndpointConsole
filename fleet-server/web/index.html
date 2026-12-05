@@ -267,24 +267,99 @@ if(d)document.documentElement.classList.add("dark");}catch(e){}})();
           </div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h2>远程配置</h2><span class="count">批量下发给全团队客户端</span></div>
-          <div class="switch-list">
-            <label class="sw-row"><div><div class="sw-title">云扫描引擎</div><div class="sw-desc">控制客户端「下载守卫云扫描」开关（对应客户端设置内的云引擎）</div></div><input type="checkbox" id="mgrCfgEngine" class="switch"></label>
-          </div>
-          <div class="form-row" style="margin-top:12px">
+          <div class="panel-head"><h2>远程配置</h2><span class="count">批量下发全团队客户端设置</span></div>
+          <div class="form-row" style="margin-top:4px">
             <span style="align-self:center">心跳间隔</span>
             <select id="mgrCfgInterval" class="input" style="max-width:180px">
               <option value="2">2 秒（响应最快）</option>
               <option value="3">3 秒</option>
-              <option value="5">5 秒（默认）</option>
+              <option value="5">5 秒</option>
               <option value="10">10 秒（省资源）</option>
             </select>
             <span class="count" style="flex:1">客户端策略/命令响应速度</span>
           </div>
+
+          <div class="panel-head" style="margin-top:18px"><h2 style="font-size:14px">启动</h2></div>
+          <div class="switch-list">
+            <label class="sw-row"><div><div class="sw-title">开机自动启动</div><div class="sw-desc">登录 Windows 后自动启动控制台</div></div><input type="checkbox" id="cfgAutoRun" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">U盘浮窗</div><div class="sw-desc">插入存储设备时在桌面右下角浮入浮窗</div></div><input type="checkbox" id="cfgUsbFloat" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">插入后自动查杀</div><div class="sw-desc">插入存储设备后自动进行全盘查杀</div></div><input type="checkbox" id="cfgUsbAutoScan" class="switch"></label>
+          </div>
+
+          <div class="panel-head" style="margin-top:18px"><h2 style="font-size:14px">外观与语言</h2></div>
+          <div class="form-row" style="flex-wrap:wrap;gap:8px">
+            <select id="cfgLanguage" class="input" style="max-width:170px">
+              <option value="">（不调整）</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="en-US">English</option>
+            </select>
+            <input id="cfgRegion" class="input" placeholder="国家或地区（留空不调整）" style="max-width:220px">
+            <select id="cfgTheme" class="input" style="max-width:150px">
+              <option value="">外观（不调整）</option>
+              <option value="follow">跟随系统</option>
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+            </select>
+            <select id="cfgBackdrop" class="input" style="max-width:150px">
+              <option value="">材质（不调整）</option>
+              <option value="mica">Mica</option>
+              <option value="micaAlt">Mica Alt</option>
+              <option value="acrylic">Acrylic</option>
+              <option value="none">无</option>
+            </select>
+            <input id="cfgAccent" class="input" placeholder="主题色 hex（留空不调整）" style="max-width:190px">
+          </div>
+          <div class="switch-list" style="margin-top:8px">
+            <label class="sw-row"><div><div class="sw-title">回声洞入口</div><div class="sw-desc">在关于页显示回声洞入口</div></div><input type="checkbox" id="cfgCaveVisible" class="switch"></label>
+          </div>
+
+          <div class="panel-head" style="margin-top:18px"><h2 style="font-size:14px">云查杀</h2></div>
+          <div class="form-row" style="flex-wrap:wrap;gap:8px">
+            <select id="cfgScanModel" class="input" style="max-width:330px">
+              <option value="">扫描模型（不调整）</option>
+              <option value="seven-v3-flash">SevenEngine V3 Flash (2 concurrent, default)</option>
+              <option value="xdows-flash">Xdows Model — Flash</option>
+              <option value="xdows-standard">Xdows Model — Standard</option>
+              <option value="xdows-pro">Xdows Model — Pro</option>
+              <option value="xdows-adaptive">Xdows Model — Adaptive</option>
+              <option value="tanka2">Tanka2-Agent (DEF Project)</option>
+              <option value="seven">SevenEngine (legacy worker)</option>
+            </select>
+            <select id="cfgScanMode" class="input" style="max-width:150px">
+              <option value="">扫描类型（不调整）</option>
+              <option value="adaptive">自适应</option>
+              <option value="quick">快速（仅哈希）</option>
+              <option value="full">完整（总是上传）</option>
+            </select>
+            <select id="cfgDecision" class="input" style="max-width:170px">
+              <option value="">恶意文件处理（不调整）</option>
+              <option value="ask">每次询问</option>
+              <option value="quarantine">隔离</option>
+              <option value="delete">删除</option>
+              <option value="keep">保留</option>
+            </select>
+          </div>
+          <div class="switch-list" style="margin-top:8px">
+            <label class="sw-row"><div><div class="sw-title">SevenEngine 云引擎</div><div class="sw-desc">云端引擎需接入互联网，能及时获取最新威胁并采取措施</div></div><input type="checkbox" id="cfgCloudEngine" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">下载自动扫描</div><div class="sw-desc">新下载的可执行文件在云端扫描通过前无法打开</div></div><input type="checkbox" id="cfgCloudGuard" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">资源管理器右键扫描</div><div class="sw-desc">在文件上右键即可用云引擎扫描</div></div><input type="checkbox" id="cfgContextScan" class="switch"></label>
+          </div>
+
+          <div class="panel-head" style="margin-top:18px"><h2 style="font-size:14px">实时防护</h2></div>
+          <div class="switch-list">
+            <label class="sw-row"><div><div class="sw-title">仅防御模式</div><div class="sw-desc">不做进程扫描与拦截，仅保留主动防御与文件防护</div></div><input type="checkbox" id="cfgDefenseMode" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">增强防护</div><div class="sw-desc">启用额外的检测引擎</div></div><input type="checkbox" id="cfgEnhancedMode" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">进程防护</div><div class="sw-desc">监控并阻断恶意进程启动</div></div><input type="checkbox" id="cfgProcessProtect" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">文件防护</div><div class="sw-desc">监控文件创建/删除/重命名</div></div><input type="checkbox" id="cfgFileProtect" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">修改监控</div><div class="sw-desc">监控文件内容修改</div></div><input type="checkbox" id="cfgFileModifyMonitor" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title">策略自动修复</div><div class="sw-desc">解除 CMD/任务管理器/注册表工具禁用，并修复安全选项</div></div><input type="checkbox" id="cfgPolicyAutoRepair" class="switch"></label>
+          </div>
+
           <div class="form-row" style="margin-top:16px">
             <button class="btn primary" id="btnSaveManage">保存管理设置</button>
-            <span id="manageSaved" class="saved-hint" hidden>✓ 已保存并下发</span>
+            <span class="count">客户端设置页已展示的选项将被远程值覆盖；「不调整」项保持客户端本地值</span>
           </div>
+          <div id="manageSaved" class="saved-hint" hidden>✓ 已保存并下发</div>
         </div>
       </section>
 

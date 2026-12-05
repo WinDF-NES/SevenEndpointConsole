@@ -413,8 +413,11 @@ public sealed class CloudScanClient : IDisposable
     {
         try
         {
+            // The cloud validates the field name: "md5" or "sha256". A bare
+            // "hash" key is rejected with 400, which used to silently disable
+            // every hash-only lookup (the caller then fell through to upload).
             using var content = new StringContent(
-                JsonSerializer.Serialize(new { hash = hexHash.ToLowerInvariant() }),
+                JsonSerializer.Serialize(new { sha256 = hexHash.ToLowerInvariant() }),
                 System.Text.Encoding.UTF8, "application/json");
             using var resp = await _http.PostAsync(Url("/api/scan/hash"), content, ct);
             if (!resp.IsSuccessStatusCode) return null;

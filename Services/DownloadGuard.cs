@@ -93,6 +93,27 @@ public static class DownloadGuard
     /// shell can answer threat prompts with the same key the guard used.</summary>
     public const string LockSuffix = ".sevendownload";
 
+    /// <summary>True when the file is one of our own builds. The SevenML cloud
+    /// model flags the compressed single-file bundle as packed malware (score
+    /// 100 vs threshold 99 — measured, not guessed), so the guard must never
+    /// scan itself. Identification is by ProductName metadata, which survives
+    /// every rebuild without maintaining a hash list.</summary>
+    public static bool IsOwnBuild(string path)
+    {
+        try
+        {
+            var mine = System.Diagnostics.FileVersionInfo.GetVersionInfo(Environment.ProcessPath ?? "");
+            if (string.IsNullOrEmpty(mine.ProductName)) return false;
+            var target = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+            return !string.IsNullOrEmpty(target.ProductName)
+                && string.Equals(target.ProductName, mine.ProductName, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>Browser temp names must never be scanned in place — the file
     /// only becomes interesting once the browser renames it to its final name.</summary>
     private static readonly HashSet<string> TempExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -313,6 +334,14 @@ public static class DownloadGuard
             App.DevLog($"cloud guard mz={looks}");
             if (!looks) return; // not our business
 
+            // Never scan our own installer — the cloud model false-positives on
+            // it, and quarantining the console is worse than any miss.
+            if (IsOwnBuild(originalPath))
+            {
+                App.DevLog($"cloud guard skip own build {originalPath}");
+                return;
+            }
+
             var size = TrySize(originalPath);
             if (size is > CloudScanClient.MaxUploadBytes)
             {
@@ -381,6 +410,17 @@ public static class DownloadGuard
             // toast the user is looking at instead of in nothing at all.
             ScanStarted?.Invoke(Path.GetFileName(full));
             ScanEnded?.Invoke(why);
+            return;
+        }
+
+        // The cloud false-positives on our own bundle; an explicit right-click
+        // scan of it would end with the guard quarantining the console. Answer
+        // "clean" straight away instead of shipping the file to the model.
+        if (IsOwnBuild(full))
+        {
+            App.DevLog($"manual scan skip own build {full}");
+            ScanStarted?.Invoke(Path.GetFileName(full));
+            ScanEnded?.Invoke("clean");
             return;
         }
 

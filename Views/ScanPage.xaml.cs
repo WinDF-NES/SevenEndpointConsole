@@ -339,6 +339,12 @@ public sealed partial class ScanPage : Page
             if (outcome.Canceled || ct.IsCancellationRequested) { canceled = true; break; }
         }
 
+        // The model false-positives on our own bundle (measured: cloud score 100
+        // vs threshold 99). Drop self-detections so a full-disk scan never ends
+        // with the console reporting — or quarantining — itself.
+        all.RemoveAll(f => DownloadGuard.IsOwnBuild(f.File));
+        threats = all.Count;
+
         return new ScanRun(all, checkedCount, threats, skipped, errors,
             timedOut, truncated, canceled);
     }, string.Join(", ", targets));

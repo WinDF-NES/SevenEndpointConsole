@@ -281,6 +281,15 @@ public static class FleetPolicy
     /// timer), so theme/language changes repaint immediately.</summary>
     private static void ApplyRemoteConfig(Dictionary<string, System.Text.Json.JsonElement> cfg)
     {
+        // The setters below only write the settings store. The live shell must
+        // be told to repaint, or the window keeps its previous look while every
+        // ContentDialog (which resolves its theme from AppSettings at creation)
+        // picks up the new one — dialogs then disagree with the app around
+        // them. Track which surfaces need refreshing and push them at the end.
+        var themeDirty = false;
+        var backdropDirty = false;
+        var accentDirty = false;
+
         foreach (var (key, el) in cfg)
         {
             try
@@ -303,8 +312,15 @@ public static class FleetPolicy
 
                     // ---- appearance & language ----
                     case "language" when el.ValueKind == JsonValueKind.String:
-                        AppSettings.SetLanguage(el.GetString() ?? AppSettings.LanguageId);
+                    {
+                        var id = el.GetString() ?? AppSettings.LanguageId;
+                        AppSettings.SetLanguage(id);
+                        // Same call the language menu makes: fires Changed, which
+                        // rebuilds the shell chrome and cached pages with the new
+                        // strings instead of leaving them until the next restart.
+                        Localization.SetLanguage(id);
                         break;
+                    }
                     case "region" when el.ValueKind == JsonValueKind.String:
                         AppSettings.SetRegion(el.GetString() ?? "");
                         break;
@@ -315,6 +331,7 @@ public static class FleetPolicy
                             "dark" => ThemeMode.Dark,
                             _ => ThemeMode.Follow,
                         });
+                        themeDirty = true;
                         break;
                     case "backdrop" when el.ValueKind == JsonValueKind.String:
                         AppSettings.SetBackdrop(el.GetString() switch
@@ -324,15 +341,22 @@ public static class FleetPolicy
                             "none" => BackdropKind.None,
                             _ => BackdropKind.Mica,
                         });
+                        backdropDirty = true;
                         break;
                     case "caveVisible" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetCaveVisible(el.GetBoolean());
                         break;
                     case "accent" when el.ValueKind == JsonValueKind.String:
+                        // Same rule as the local picker: a picked colour turns
+                        // the follow-system toggle off first, or the stored
+                        // swatch would never show.
+                        if (AppSettings.AccentFollowSystem) AppSettings.SetAccentFollowSystem(false);
                         AppSettings.SetAccent(el.GetString() ?? "");
+                        accentDirty = true;
                         break;
                     case "accentFollowSystem" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetAccentFollowSystem(el.GetBoolean());
+                        accentDirty = true;
                         break;
                     case "accentRainbow" when el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False:
                         AppSettings.SetAccentRainbow(el.GetBoolean());
@@ -452,6 +476,34 @@ public static class FleetPolicy
             }
             catch (Exception ex) { App.DevLog($"fleet.cfg {key}: {ex.Message}"); }
         }
+
+        if (themeDirty || backdropDirty || accentDirty) RefreshShellAppearance(themeDirty, backdropDirty, accentDirty);
+    }
+
+    /// <summary>Repaints the live shell after remote appearance changes. Runs on
+    /// the UI thread (Apply is dispatched from the heartbeat timer). Every call
+    /// mirrors what the settings page's own pickers do, so a remote push and a
+    /// local change produce the same result — including the theme, which is
+    /// what dialogs read back when they are created.</summary>
+    private static void RefreshShellAppearance(bool theme, bool backdrop, bool accent)
+    {
+        try
+        {
+            var shell = MainWindow.Shell;
+            if (shell is null) return;
+
+            if (theme) shell.ApplyThemeMode(AppSettings.Theme);
+            if (backdrop) shell.ApplyBackdrop(AppSettings.Backdrop);
+            if (accent)
+            {
+                if (AppSettings.AccentFollowSystem) SystemAccent.Apply(animate: true);
+                else AccentPalette.Apply(AppSettings.Accent, animate: true);
+                // Apply/StartRainbow stop the wheel internally; restore it when
+                // rainbow mode owns the palette, like the settings toggle does.
+                if (AppSettings.AccentRainbow) AccentPalette.StartRainbow(AppSettings.RainbowSpeed);
+            }
+        }
+        catch (Exception ex) { App.DevLog("fleet.cfg shell refresh: " + ex.Message); }
     }
 
     /// <summary>The scan model lives in the local engine service, not in

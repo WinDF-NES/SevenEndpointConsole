@@ -626,6 +626,10 @@ public sealed partial class MainWindow : Window
             PrimaryButtonText = T("Plug_ConfirmYes"),
             CloseButtonText = T("Plug_ConfirmNo"),
             DefaultButton = ContentDialogButton.Close,
+            // Dialogs live on the popup layer and resolve Default against the
+            // OS, not this window's theme — stamp the app's choice on them.
+            RequestedTheme = SevenEndpoint.Console.Services.ShellTheme.Resolve(
+                SevenEndpoint.Console.Services.AppSettings.Theme),
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         if (!SevenEndpoint.Console.Services.PluginStore.Delete(id)) return;

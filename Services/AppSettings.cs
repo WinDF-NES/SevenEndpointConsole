@@ -271,10 +271,14 @@ public static class AppSettings
     /// and remote desktop. While off the client sends nothing and executes
     /// nothing, even if a cached team join still exists on disk.</summary>
     public static bool FleetEnabled { get; private set; }
+    /// <summary>Raised whenever the fleet master switch flips, so the shell can
+    /// show/hide the fleet rail entry without a restart.</summary>
+    public static event Action? FleetEnabledChanged;
     public static void SetFleetEnabled(bool on)
     {
         if (FleetEnabled == on) return;
         FleetEnabled = on; Save();
+        FleetEnabledChanged?.Invoke();
     }
 
     /// <summary>Pending leave request id. Leaving a team — whether via the

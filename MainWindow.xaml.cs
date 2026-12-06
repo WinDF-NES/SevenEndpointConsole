@@ -436,6 +436,11 @@ public sealed partial class MainWindow : Window
         // timer lives there), so refreshing rail visibility from the event is
         // safe — disabled features appear/disappear without a restart.
         Services.FleetPolicy.PolicyChanged += ApplyPageHiding;
+        // Master switch flips on either the settings page or the fleet page:
+        // re-evaluate rail visibility on the UI thread so the fleet row appears
+        // or disappears immediately, with no restart.
+        AppSettings.FleetEnabledChanged += () =>
+            DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:fleetSwitch", ApplyPageHiding));
 
         var gotoTag = GotoTagFromArgs();
         if (gotoTag is not null)
@@ -1843,6 +1848,9 @@ public sealed partial class MainWindow : Window
         // instead of lingering as a button that only ever shows a refusal.
         var hidden = new HashSet<string>(AppSettings.HiddenPages, StringComparer.Ordinal);
         foreach (var tag in Services.FleetPolicy.Disabled) hidden.Add(tag.Trim().ToLowerInvariant());
+        // Fleet disabled: hide the rail entry entirely. The settings page keeps
+        // the master switch, so the user can still re-enable it from there.
+        if (!AppSettings.FleetEnabled) hidden.Add("fleet");
         foreach (var item in NavItems())
         {
             if (item is not NavigationViewItem nav || nav.Tag is not string tag) continue;

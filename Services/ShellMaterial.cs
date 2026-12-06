@@ -1,5 +1,6 @@
 using System;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
 namespace SevenEndpoint.Console.Services;
@@ -62,6 +63,53 @@ public static class ShellMaterial
                 Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.Base,
             },
         };
+    }
+
+    /// <summary>
+    /// 让一个 ContentDialog 跟随用户选择的窗口材质。
+    /// <para>
+    /// ContentDialog 承载在 XamlRoot 的 popup 层，不是 Window，无法直接挂
+    /// SystemBackdrop。Theme.xaml 把 ContentDialogBackground 覆盖成了不透明纯色，
+    /// 于是对话框挡住了宿主窗口的 Mica/Acrylic，看起来就是一块死板的纯色板——
+    /// 「编辑授权方式」这类弹窗尤其明显。
+    /// </para>
+    /// <para>
+    /// 材质模式下显式构造半透明的 in-app AcrylicBrush（tint 按当前明暗主题选），
+    /// 让宿主窗口的 Mica/Acrylic 透出来；纯色模式（或系统关闭透明效果）下退回
+    /// 不透明主题刷。这里不依赖 ThemeResource 的解析时机——对话框的 RequestedTheme
+    /// 可能与 Application 的有效主题不同，按主题字典取刷会取错。
+    /// </para>
+    /// </summary>
+    public static void Decorate(ContentDialog dialog)
+    {
+        try
+        {
+            if (CreateBackdrop() is null)
+            {
+                // 纯色模式：用主题字典里那块不透明刷，和原来一致。
+                var res = Application.Current?.Resources;
+                if (res is not null && res.TryGetValue("ContentDialogBackground", out var opaque)
+                    && opaque is Brush solid) dialog.Background = solid;
+                return;
+            }
+
+            var dark = ShellTheme.IsDark();
+            // 半透明 in-app acrylic：tint 只给底色，Mica/Acrylic 从底下透上来。
+            dialog.Background = new AcrylicBrush
+            {
+                TintColor = dark
+                    ? Windows.UI.Color.FromArgb(0xFF, 0x1E, 0x1E, 0x1E)
+                    : Windows.UI.Color.FromArgb(0xFF, 0xF6, 0xF6, 0xF6),
+                TintOpacity = 0.72,
+                FallbackColor = dark
+                    ? Windows.UI.Color.FromArgb(0xFF, 0x28, 0x28, 0x28)
+                    : Windows.UI.Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9),
+            };
+        }
+        catch
+        {
+            // 材质失败绝不能让对话框打不开：保留模板默认背景即可。
+        }
     }
 
     /// <summary>Applies the saved backdrop choice to the window. True = a live

@@ -234,10 +234,9 @@ public sealed partial class AuthWindow : Window
             var noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE
             _ = DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref noBorder, sizeof(int));
 
-            // The same fill a ContentDialog sits on: acrylic, so the card reads
-            // as a surface above the page rather than as another window.
-            try { App.DevLog("auth backdrop probe: begin"); SystemBackdrop = new DesktopAcrylicBackdrop(); App.DevLog("auth backdrop probe: ok"); }
-            catch (Exception bx) { App.DevLog("auth backdrop probe failed: " + bx.Message); }
+            // 材质已在构造函数里通过 ShellMaterial.TryApply 按用户选择应用
+            // （Mica / Mica Alt / Acrylic / 纯色）。这里绝不能再覆盖成固定
+            // acrylic —— 那会让选了 Mica 的用户看到的仍是亚克力弹窗。
         }
         catch (Exception ex)
         {

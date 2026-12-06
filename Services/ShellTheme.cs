@@ -31,11 +31,16 @@ public static class ShellTheme
     };
 
     /// <summary>
-    /// Stamps the current light-dark choice onto a dialog. Call it before
-    /// <c>ShowAsync</c>; after that the theme is already resolved and baked.
+    /// Stamps the current light-dark choice and the saved window material onto
+    /// a dialog. Call it before <c>ShowAsync</c>; after that the theme is already
+    /// resolved and baked. Material lives here alongside the theme so a dialog
+    /// and the window behind it can never disagree on either.
     /// </summary>
     public static void ApplyTo(ContentDialog dialog)
-        => dialog.RequestedTheme = Resolve(AppSettings.Theme);
+    {
+        dialog.RequestedTheme = Resolve(AppSettings.Theme);
+        ShellMaterial.Decorate(dialog);
+    }
 
     /// <summary>
     /// Whether the shell is currently dark, resolved the same way the shell

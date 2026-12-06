@@ -294,9 +294,10 @@ public sealed partial class FleetPage : Page
     // ------------------------------------------------------------- browser
     private async void OnOpenBrowser(object sender, RoutedEventArgs e)
     {
+        // 部署地址已锁定；直接进入集控控制台的 Web 管理页，而不是官网首页。
         try
         {
-            await Windows.System.Launcher.LaunchUriAsync(new Uri(FleetCloud.BaseUrl + "/"));
+            await Windows.System.Launcher.LaunchUriAsync(new Uri(FleetCloud.BaseUrl + "/web/"));
         }
         catch (Exception ex) { JoinStatus.Text = ex.Message; }
     }

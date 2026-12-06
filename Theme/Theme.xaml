@@ -28,6 +28,8 @@
             <SolidColorBrush x:Key="Panel" Color="#B3FFFFFF"/>
             <SolidColorBrush x:Key="PanelSolid" Color="#FFF9F9F9"/>
             <SolidColorBrush x:Key="ContentDialogBackground" Color="#FFF9F9F9"/>
+            <!-- 按钮悬停高亮：半透明黑，叠在任意底色的按钮上都能读出变深。 -->
+            <SolidColorBrush x:Key="ButtonHoverHighlight" Color="#14000000"/>
             <SolidColorBrush x:Key="Border" Color="#0F000000"/>
             <!-- TextFillColorPrimary / Secondary / Tertiary. -->
             <SolidColorBrush x:Key="Text" Color="#E4000000"/>
@@ -138,6 +140,8 @@
             <SolidColorBrush x:Key="Panel" Color="#0DFFFFFF"/>
             <SolidColorBrush x:Key="PanelSolid" Color="#FF282828"/>
             <SolidColorBrush x:Key="ContentDialogBackground" Color="#FF282828"/>
+            <!-- 按钮悬停高亮：半透明白，深色底上读出变亮。 -->
+            <SolidColorBrush x:Key="ButtonHoverHighlight" Color="#1FFFFFFF"/>
             <SolidColorBrush x:Key="Border" Color="#19FFFFFF"/>
             <SolidColorBrush x:Key="Text" Color="#FFFFFFFF"/>
             <SolidColorBrush x:Key="Muted" Color="#C5FFFFFF"/>
@@ -392,41 +396,60 @@
          The two named keys below only add layout, because the pages reference
          them by name. They are not skins. -->
 
-    <!-- Stateless button template: the template carries NO visual states for
-         PointerOver / Pressed / Focus, so hovering, pressing or focusing any
-         button produces no visual change at all. Only Disabled is kept (40%
-         dim) so a disabled control still reads as disabled. The resting look
-         (fill, border, corner radius, padding) comes from whatever setters
-         the based-on style provides via TemplateBinding. -->
+    <!-- Button template with one hover affordance: PointerOver / Pressed fade
+         in a translucent highlight layer over the resting fill — colour only,
+         no scale or movement. Focus/keyboard states stay on the platform.
+         Disabled dims the whole button to 40%. The resting look (fill, border,
+         corner radius, padding) still comes from the based-on style. -->
     <Style x:Key="StaticButtonStyle" TargetType="Button"
            BasedOn="{StaticResource DefaultButtonStyle}">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="RootBorder"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Padding="{TemplateBinding Padding}">
+                    <Grid x:Name="RootGrid">
+                        <Border x:Name="RootBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}"/>
+                        <!-- 悬停高亮层：铺满按钮、叠在底填充之上，不改动按钮原本配色。 -->
+                        <Border x:Name="HoverLayer"
+                                Background="{ThemeResource ButtonHoverHighlight}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Opacity="0" IsHitTestVisible="False"/>
                         <ContentPresenter Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           Foreground="{TemplateBinding Foreground}"
+                                          Padding="{TemplateBinding Padding}"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverLayer"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.1"/>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverLayer"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0"/>
+                                    </Storyboard>
+                                </VisualState>
                                 <VisualState x:Name="Disabled">
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="RootBorder"
+                                        <DoubleAnimation Storyboard.TargetName="RootGrid"
                                                          Storyboard.TargetProperty="Opacity"
                                                          To="0.4" Duration="0"/>
                                     </Storyboard>
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                    </Border>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -443,30 +466,50 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="RootBorder"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Padding="{TemplateBinding Padding}">
+                    <Grid x:Name="RootGrid">
+                        <Border x:Name="RootBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}"/>
+                        <!-- 悬停高亮层：铺满按钮、叠在底填充之上，不改动按钮原本配色。 -->
+                        <Border x:Name="HoverLayer"
+                                Background="{ThemeResource ButtonHoverHighlight}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Opacity="0" IsHitTestVisible="False"/>
                         <ContentPresenter Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           Foreground="{TemplateBinding Foreground}"
+                                          Padding="{TemplateBinding Padding}"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverLayer"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.1"/>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverLayer"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0"/>
+                                    </Storyboard>
+                                </VisualState>
                                 <VisualState x:Name="Disabled">
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="RootBorder"
+                                        <DoubleAnimation Storyboard.TargetName="RootGrid"
                                                          Storyboard.TargetProperty="Opacity"
                                                          To="0.4" Duration="0"/>
                                     </Storyboard>
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                    </Border>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

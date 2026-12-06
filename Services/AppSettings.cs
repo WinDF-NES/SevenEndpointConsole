@@ -281,6 +281,24 @@ public static class AppSettings
         FleetEnabledChanged?.Invoke();
     }
 
+    /// <summary>Anti-kill self-guard. This is ONE setting shared by the local
+    /// Settings page and the fleet console's "Enable anti-kill" switch: when a
+    /// hard kill hits the client it comes straight back (headless `--guard`
+    /// relaunch) instead of dropping into the crash-diagnostics recovery
+    /// environment. Persisted here so a local toggle survives restart and the
+    /// cloud can drive the exact same field via FleetPolicy. Off by default —
+    /// arming a resurrection guard is an explicit decision.</summary>
+    public static bool AntiKill { get; private set; }
+    /// <summary>Raised when the anti-kill switch flips (local or remote), so an
+    /// open Settings page can repaint its toggle without a restart.</summary>
+    public static event Action<bool>? AntiKillChanged;
+    public static void SetAntiKill(bool on)
+    {
+        if (AntiKill == on) return;
+        AntiKill = on; Save();
+        AntiKillChanged?.Invoke(on);
+    }
+
     /// <summary>Pending leave request id. Leaving a team — whether via the
     /// fleet page or by turning the master switch off — needs the admin's
     /// verification code, so the request survives a restart until it is
@@ -826,6 +844,7 @@ public static class AppSettings
             FleetServerUrl = DefaultFleetServerUrl;
             FleetPolicyJson = data.FleetPolicyJson ?? "";
             FleetEnabled = data.FleetEnabled ?? false;
+            AntiKill = data.AntiKill ?? false;
             FleetLeaveRequestId = data.FleetLeaveRequestId ?? "";
             if (data.Stars is not null)
                 foreach (var s in data.Stars) _stars.Add(s);
@@ -1193,6 +1212,7 @@ public static class AppSettings
                 FleetServerUrl = FleetServerUrl,
                 FleetPolicyJson = FleetPolicyJson,
                 FleetEnabled = FleetEnabled,
+                AntiKill = AntiKill,
                 FleetLeaveRequestId = FleetLeaveRequestId,
                 Stars = _stars.ToList(),
                 InstallCounts = new Dictionary<string, int>(_installs),
@@ -1279,6 +1299,7 @@ public static class AppSettings
         public string? FleetServerUrl { get; set; }
         public string? FleetPolicyJson { get; set; }
         public bool? FleetEnabled { get; set; }
+        public bool? AntiKill { get; set; }
         public string? FleetLeaveRequestId { get; set; }
         public List<string>? Stars { get; set; }
         public Dictionary<string, int>? InstallCounts { get; set; }

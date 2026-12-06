@@ -1060,6 +1060,8 @@ public static class Localization
         ["Rule_SelfProtectDesc"] = "拒绝未提权进程结束或篡改控制台，锁定期间同样生效",
         ["Rule_LockHarden"] = "锁屏策略加固",
         ["Rule_LockHardenDesc"] = "以管理员策略在锁定期间禁止注销、关机与任务管理器",
+        ["Rule_AntiKill"] = "进程防杀",
+        ["Rule_AntiKillDesc"] = "被强制结束进程时直接自动重启，不进入恢复环境。与集控后台的防杀是同一个开关",
 
     };
     // ============================ zh-TW ============================
@@ -3372,6 +3374,8 @@ public static class Localization
         ["Rule_SelfProtectDesc"] = "Denies unelevated attempts to kill or tamper with the console, also while locked",
         ["Rule_LockHarden"] = "Lock-screen policy hardening",
         ["Rule_LockHardenDesc"] = "Administrator policy blocks sign-out, shutdown and Task Manager while the screen is locked",
+        ["Rule_AntiKill"] = "Process anti-kill",
+        ["Rule_AntiKillDesc"] = "Relaunch straight away when the process is force-killed, without entering the recovery environment. Shares one switch with the fleet console's anti-kill option",
     };
 
     // ============================ ja-JP ============================

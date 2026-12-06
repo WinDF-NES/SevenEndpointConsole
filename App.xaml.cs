@@ -22,6 +22,11 @@ public partial class App : Application
         // settings.json, and a crash may land before OnLaunched runs.
         AppSettings.Load();
 
+        // Arm the anti-kill guard from the persisted setting (local Settings
+        // switch or fleet console — they share this one field). The event keeps
+        // the guard in sync for the rest of the process when either side flips.
+        AppSettings.AntiKillChanged += (_) => ApplyAntiKillGuard();
+
         // The saved language has to be live before the first window exists: the
         // disabled screen can be raised straight from OnLaunched, and its text
         // is read once per second from whatever Localization currently holds.
@@ -344,6 +349,20 @@ public partial class App : Application
         _selfGuard = null;
     }
 
+    /// <summary>Single arming point for the anti-kill guard. AppSettings.AntiKill
+    /// is the one true state shared by the local Settings switch and the fleet
+    /// console's "Enable anti-kill" policy: whichever flips it lands here, so
+    /// the running guard always mirrors the persisted setting. Idempotent —
+    /// Save()/startup re-apply the same value without spawning a second watcher.
+    /// Safe from the constructor too: before OnLaunched the guard process has
+    /// not been identified yet, but EnsureSelfGuard simply no-ops when the
+    /// process is already headless (it only ever runs in the interactive one).</summary>
+    public static void ApplyAntiKillGuard()
+    {
+        if (AppSettings.AntiKill) EnsureSelfGuard();
+        else StopSelfGuard();
+    }
+
     /// <summary>Handles `--guard <pid>`: watch the given process; when it exits
     /// without the per-pid watchdog event being set (i.e. it was killed) start
     /// a fresh main process. Returns true when the args match and this run is
@@ -416,6 +435,11 @@ public partial class App : Application
         {
             return;
         }
+
+        // Arm the persisted anti-kill guard now that this is confirmed the
+        // interactive instance (the headless guard returned above). No-op when
+        // the setting is off; idempotent when it is already armed.
+        ApplyAntiKillGuard();
 
         // An elevated worker: this process was started only to perform one
         // administrative operation and must not show anything. Checked before

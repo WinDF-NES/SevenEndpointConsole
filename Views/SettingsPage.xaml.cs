@@ -36,6 +36,9 @@ public sealed partial class SettingsPage : Page
             // section that the service has already closed. Listen for that.
             AccessControl.ManagementLockChanged += OnManageLockChanged;
             AppSettings.FlagChanged += OnStoredFlagChanged;
+            // The fleet console can flip anti-kill remotely; mirror it into the
+            // local toggle live instead of waiting for a page rebuild.
+            AppSettings.AntiKillChanged += OnAntiKillChanged;
         };
 
         // Leaving the section locks it, so coming back asks again instead of
@@ -44,6 +47,7 @@ public sealed partial class SettingsPage : Page
         {
             AccessControl.ManagementLockChanged -= OnManageLockChanged;
             AppSettings.FlagChanged -= OnStoredFlagChanged;
+            AppSettings.AntiKillChanged -= OnAntiKillChanged;
             _vm.SettingRows.CollectionChanged -= OnSettingRowsChanged;
             AccessControl.LockManagement();
             // The uptime ticker must not outlive the page (nor the window it
@@ -661,6 +665,11 @@ public sealed partial class SettingsPage : Page
             RuleToggle("rule_selfprotect", T("Rule_SelfProtect"))));
         ProtectionPanel.Children.Add(NewCard(T("Rule_LockHarden"), T("Rule_LockHardenDesc"),
             RuleToggle("rule_lockharden", T("Rule_LockHarden"))));
+        // Process anti-kill: shared with the fleet console's "Enable anti-kill"
+        // policy — one persisted field, so a hard-killed client restarts straight
+        // away (no crash-diagnostics recovery) wherever the switch was flipped.
+        ProtectionPanel.Children.Add(NewCard(T("Rule_AntiKill"), T("Rule_AntiKillDesc"),
+            NewAntiKillToggle()));
 
         // ---- permission-chain watchers ----
         ProtectionPanel.Children.Add(NewGroupHeader(T("Set_PermHeader")));
@@ -1030,6 +1039,30 @@ public sealed partial class SettingsPage : Page
 
     private ToggleSwitch? _usbFloatSwitch;
     private ToggleSwitch? _usbAutoScanSwitch;
+    private ToggleSwitch? _antiKillSwitch;
+
+    /// <summary>One shared anti-kill switch — the fleet console writes the same
+    /// AppSettings field. Reflect a remote flip into the visible toggle without
+    /// raising Toggled (which would echo the change back through SetAntiKill).</summary>
+    private void OnAntiKillChanged(bool on)
+    {
+        if (_antiKillSwitch is null) return;
+        UiSafe.Run("settings.antiKill", () =>
+        {
+            if (_antiKillSwitch.IsOn != on) _antiKillSwitch.IsOn = on;
+        });
+    }
+
+    /// <summary>Local half of the shared anti-kill switch. Writing the field is
+    /// enough: AppSettings.AntiKillChanged arms/disarms the guard process.</summary>
+    private ToggleSwitch NewAntiKillToggle()
+    {
+        var toggle = new ToggleSwitch { IsOn = AppSettings.AntiKill };
+        AutomationProperties.SetName(toggle, T("Rule_AntiKill"));
+        toggle.Toggled += (_, _) => AppSettings.SetAntiKill(toggle.IsOn);
+        _antiKillSwitch = toggle;
+        return toggle;
+    }
 
     // ===================== cloud engine card =====================
 

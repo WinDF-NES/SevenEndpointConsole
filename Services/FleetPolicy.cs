@@ -21,7 +21,6 @@ public static class FleetPolicy
     private static bool _running;
     private static int _appSweepTick;
     private static int _diagCount;
-    private static bool _antiKill;
     private static string _quietStart = "";
     private static string _quietEnd = "";
     private static bool _quietSuspended;
@@ -105,11 +104,12 @@ public static class FleetPolicy
         FleetScreen.SetControlAllowed(true);
         _quietStart = _quietEnd = "";
         _quietSuspended = false;
-        if (_antiKill)
-        {
-            _antiKill = false;
-            App.StopSelfGuard();
-        }
+        // Anti-kill is one shared persisted setting (local Settings + fleet
+        // console). Disabling fleet control returns the machine to a clean,
+        // ungoverned state, so clear it through the setter — that fires
+        // AntiKillChanged, which both disarms the guard and repaints the
+        // Settings toggle instead of leaving them out of sync.
+        if (AppSettings.AntiKill) AppSettings.SetAntiKill(false);
         PolicyChanged?.Invoke();
         App.DevLog("fleet.policy: disabled via settings — all enforcement lifted");
     }
@@ -288,15 +288,12 @@ public static class FleetPolicy
 
         FleetScreen.SetControlAllowed(policy.allowControl);
 
-        // Anti-kill: cloud decides whether a hard-killed client restarts
-        // directly (self-guard) instead of falling into the crash-diagnostics
-        // recovery environment.
-        if (policy.antiKill != _antiKill)
-        {
-            _antiKill = policy.antiKill;
-            if (_antiKill) App.EnsureSelfGuard();
-            else App.StopSelfGuard();
-        }
+        // Anti-kill: one shared setting. The fleet console's switch writes the
+        // SAME field the local Settings page uses, through SetAntiKill — its
+        // change event arms/disarms the guard and repaints an open Settings
+        // page. No private mirror: a local toggle and a remote policy can never
+        // disagree about whether the self-guard is live.
+        AppSettings.SetAntiKill(policy.antiKill);
 
         // Quiet window bounds ("HH:MM" pair; empty = always enforcing).
         _quietStart = policy.quietStart ?? "";

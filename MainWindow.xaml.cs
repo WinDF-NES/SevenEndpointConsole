@@ -441,6 +441,28 @@ public sealed partial class MainWindow : Window
         // or disappears immediately, with no restart.
         AppSettings.FleetEnabledChanged += () =>
             DispatcherQueue.TryEnqueue(() => UiSafe.Run("MainWindow.xaml.cs:fleetSwitch", ApplyPageHiding));
+        // Cloud no longer recognises this endpoint (team deleted / code dead /
+        // member removed): the policy engine has already cleaned up locally.
+        // Surface why, on the UI thread, without blocking the caller.
+        Services.FleetPolicy.MembershipInvalidated += reason =>
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                try
+                {
+                    var root = RootGrid.XamlRoot;
+                    if (root is null) return;   // window tearing down
+                    var dlg = new ContentDialog
+                    {
+                        XamlRoot = root,
+                        Title = Localization.T("Fleet_InvalidTitle"),
+                        Content = reason + "\n" + Localization.T("Fleet_InvalidBody"),
+                        CloseButtonText = Localization.T("Action_OK"),
+                    };
+                    ShellTheme.ApplyTo(dlg);
+                    await dlg.ShowAsync();
+                }
+                catch (Exception ex) { App.DevLog("fleet invalid dialog: " + ex.Message); }
+            });
 
         var gotoTag = GotoTagFromArgs();
         if (gotoTag is not null)

@@ -42,7 +42,12 @@ public sealed partial class FleetPage : Page
         InitializeComponent();
         _instance = this;
         FleetPolicy.CommandExecuted += OnPolicyCommandExecuted;
-        Unloaded += (_, _) => { FleetPolicy.CommandExecuted -= OnPolicyCommandExecuted; };
+        FleetPolicy.MembershipInvalidated += OnMembershipInvalidated;
+        Unloaded += (_, _) =>
+        {
+            FleetPolicy.CommandExecuted -= OnPolicyCommandExecuted;
+            FleetPolicy.MembershipInvalidated -= OnMembershipInvalidated;
+        };
         ApplyStrings();
 
         var id = AppSettings.EnsureFleetDeviceId();
@@ -80,6 +85,20 @@ public sealed partial class FleetPage : Page
         TeamLabel.Text = T("Fleet_Team");
         CommandHeader.Text = T("Fleet_SendCmd");
         LeaveButton.Content = T("Fleet_Leave");
+    }
+
+    private void OnMembershipInvalidated(string reason)
+    {
+        try
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                RefreshClient();
+                CommandList.ItemsSource = null;
+                _lastHeartbeat = "";
+            });
+        }
+        catch { }
     }
 
     // ------------------------------------------------------------- client UI
@@ -129,7 +148,7 @@ public sealed partial class FleetPage : Page
         if (name.Length == 0) { DeviceNameBox.Text = Environment.MachineName; name = Environment.MachineName; }
         AppSettings.SetFleetDeviceName(name);
         if (!string.IsNullOrEmpty(AppSettings.FleetToken) && !_busy)
-            await FleetClient.Heartbeat(name);
+            _ = await FleetClient.Heartbeat(name);   // invalidation is handled by the global policy engine
     }
 
     private async void OnJoin(object sender, RoutedEventArgs e)

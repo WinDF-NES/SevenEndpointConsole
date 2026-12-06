@@ -25,11 +25,15 @@ public static class FleetPolicy
     private static string _quietStart = "";
     private static string _quietEnd = "";
     private static bool _quietSuspended;
+    private static int _invalidHits;   // consecutive membership-invalidation signals (heartbeat + policy)
 
     /// <summary>Raised when a command is executed, so the Fleet page can log it.</summary>
     public static event Action<string, string>? CommandExecuted; // (time, description)
     /// <summary>Raised when the applied policy changes.</summary>
     public static event Action? PolicyChanged;
+    /// <summary>Raised when the cloud reports the team code / membership is no
+    /// longer valid and the client has auto-left. Carries a human reason.</summary>
+    public static event Action<string>? MembershipInvalidated;
 
     /// <summary>During the cloud-configured quiet window enforcement pauses:
     /// disabled features become reachable again and process sweeps / remote
@@ -143,19 +147,31 @@ public static class FleetPolicy
         // heartbeat + policy are independent; one failing must not skip the other
         try
         {
-            var (hbOk, viewerAttached) = await FleetClient.Heartbeat(AppSettings.FleetDeviceName);
+            var (hbOk, viewerAttached, hbInvalid) = await FleetClient.Heartbeat(AppSettings.FleetDeviceName);
             if (_diagCount <= 2) App.DevLog("fleet.policy.hb: ok=" + hbOk + " view=" + viewerAttached);
-            // Remote-view session: stream frames only while the console watches
-            // AND the current policy permits it.
-            FleetScreen.SetView(viewerAttached, Allow("allowView"));
+            if (hbInvalid)
+            {
+                if (NoteInvalidHit("heartbeat")) return;
+            }
+            else
+            {
+                // Remote-view session: stream frames only while the console watches
+                // AND the current policy permits it.
+                FleetScreen.SetView(viewerAttached, Allow("allowView"));
+            }
         }
         catch (Exception ex) { App.DevLog("fleet.policy.hb EX: " + ex.Message); }
 
         try
         {
-            var (ok, policy) = await FleetClient.GetPolicy();
-            if (ok && policy is not null)
+            var (ok, policy, polInvalid) = await FleetClient.GetPolicy();
+            if (polInvalid)
             {
+                if (NoteInvalidHit("policy")) return;
+            }
+            else if (ok && policy is not null)
+            {
+                _invalidHits = 0;   // a healthy policy reply proves membership is intact
                 var stamp = JsonSerializer.Serialize(policy);
                 if (stamp != _policyStamp)
                 {
@@ -198,6 +214,43 @@ public static class FleetPolicy
                 ExecuteCommand(cmd);
         }
         catch { }
+    }
+
+    /// <summary>
+    /// One invalidation signal from the cloud. A single reply is not enough to
+    /// kick the machine out — a transient proxy/cloud hiccup must not look like
+    /// a revoked membership. Two consecutive hits across the heartbeat+policy
+    /// pair (≈ one tick) confirm it, then the client auto-leaves.
+    /// Returns true when the caller must abort the current tick (we just left).
+    /// </summary>
+    private static bool NoteInvalidHit(string source)
+    {
+        var hits = ++_invalidHits;
+        App.DevLog("fleet.policy.invalid: " + source + " (" + hits + "/2)");
+        if (hits < 2) return false;
+
+        _invalidHits = 0;
+        AutoLeave("团队码已失效或成员资格被移除");
+        return true;
+    }
+
+    /// <summary>
+    /// The cloud no longer recognises this endpoint (team deleted / code dead /
+    /// member removed). Mirror the verified-leave cleanup locally: wipe the
+    /// membership state, turn the master switch off and lift every enforcement
+    /// so the machine returns to a clean, ungoverned state. No server round-trip
+    /// is possible or needed — the server already considers us out.
+    /// </summary>
+    private static void AutoLeave(string reason)
+    {
+        App.DevLog("fleet.policy.auto-leave: " + reason);
+        AppSettings.SetFleetLeaveRequestId("");
+        AppSettings.ClearFleetState();
+        AppSettings.SetFleetEnabled(false);
+        Disable();   // stop the engine, clear restrictions, cancel anti-kill guard
+
+        try { MembershipInvalidated?.Invoke(reason); }
+        catch (Exception ex) { App.DevLog("fleet.policy.auto-leave notify EX: " + ex.Message); }
     }
 
     private static int _fastPolling;

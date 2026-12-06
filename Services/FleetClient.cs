@@ -18,6 +18,7 @@ public static class FleetClient
     {
         public bool ok { get; set; }
         public string error { get; set; } = "";
+        public int statusCode { get; set; }   // HTTP status, for membership-invalidation detection
         public string requestId { get; set; } = "";
         public string verificationCode { get; set; } = "";
         public string token { get; set; } = "";
@@ -78,8 +79,13 @@ public static class FleetClient
             var text = await res.Content.ReadAsStringAsync();
             if (path.Contains("heartbeat") && _diagHits++ < 3)
                 App.DevLog("fleet.client.hb: url=" + url + " status=" + (int)res.StatusCode + " resp=" + text);
-            try { return JsonSerializer.Deserialize<Reply>(text) ?? new(); }
-            catch (Exception) { return new Reply { ok = false, error = "云端响应无效" }; }
+            try
+            {
+                var reply = JsonSerializer.Deserialize<Reply>(text) ?? new();
+                reply.statusCode = (int)res.StatusCode;
+                return reply;
+            }
+            catch (Exception) { return new Reply { ok = false, error = "云端响应无效", statusCode = (int)res.StatusCode }; }
         }
         catch (Exception ex)
         {
@@ -107,11 +113,23 @@ public static class FleetClient
         return (r.ok, r.error, r.token, r.team);
     }
 
-    public static async Task<(bool ok, bool view)> Heartbeat(string status)
+    /// <summary>
+    /// Membership invalidation means the endpoint can no longer be managed:
+    /// the team was deleted / the code is dead (404), or the member was removed
+    /// so its token was revoked (heartbeat &amp; policy reply with a 401-style
+    /// "成员凭证已失效"). Transient failures (timeout, bad JSON, 5xx) carry
+    /// none of these markers and are deliberately NOT treated as invalidation.
+    /// </summary>
+    public static bool IsMembershipInvalid(string error, int statusCode)
+        => error.Contains("成员凭证已失效")
+           || error.Contains("团队不存在")
+           || error.Contains("集控码无效");
+
+    public static async Task<(bool ok, bool view, bool invalidated)> Heartbeat(string status)
     {
         var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/heartbeat",
             new { token = AppSettings.FleetToken, status });
-        return (r.ok, r.view);
+        return (r.ok, r.view, IsMembershipInvalid(r.error, r.statusCode));
     }
 
     /// <summary>Upload one JPEG frame of the screen for a live-view session.
@@ -142,11 +160,11 @@ public static class FleetClient
     /// the full policy object (feature toggles, app blacklist, global switches).
     /// The member token is required — knowing just the team code must not be
     /// enough to read remote configuration.</summary>
-    public static async Task<(bool ok, PolicyRow? policy)> GetPolicy()
+    public static async Task<(bool ok, PolicyRow? policy, bool invalidated)> GetPolicy()
     {
         var r = await Send("GET", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/policy?token="
                            + Uri.EscapeDataString(AppSettings.FleetToken));
-        return (r.ok, r.policy);
+        return (r.ok, r.policy, IsMembershipInvalid(r.error, r.statusCode));
     }
 
     /// <summary>Step 1 of leaving a team: file a leave request. Like joining,

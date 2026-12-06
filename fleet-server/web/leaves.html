@@ -13,26 +13,13 @@ var t=window.__themeParam||localStorage.getItem("se_theme")||"auto";
 var d=t==="dark"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
 if(d)document.documentElement.classList.add("dark");}catch(e){})();
 </script>
+<script>(function(){try{
+if(new URLSearchParams(location.search).get("preview")==="1")return;
+if(!localStorage.getItem("se_token"))location.replace("/web/login.html?next="+encodeURIComponent(location.pathname+location.search));
+}catch(e){}})();</script>
 <link rel="stylesheet" href="/web/styles.css">
 </head>
 <body data-page="leaves">
-
-<!-- 登录页 -->
-<div class="login-page" id="loginPage">
-  <div class="login-card">
-    <div class="login-logo"><img src="/web/sevenendpoint.png" alt="SevenEndpoint"></div>
-    <div class="login-title" data-i18n="login.title">集控管理平台</div>
-    <div class="login-sub" data-i18n="login.sub">SevenEndpoint Console · 管理员登录</div>
-    <div class="login-form">
-      <input id="loginUser" class="login-input" data-i18n-ph="login.user" placeholder="用户名" autocomplete="username">
-      <input id="loginPwd" class="login-input" type="password" data-i18n-ph="login.pwd" placeholder="密码" autocomplete="current-password">
-      <div class="login-err" id="loginErr" hidden></div>
-      <button class="login-btn" id="btnLogin" data-i18n="login.btn">登 录</button>
-    </div>
-    <div class="login-foot" data-i18n="login.foot">首次部署默认账号 <b>admin / admin123</b>，登录后请立即修改密码</div>
-  </div>
-  <button class="theme-btn fixed" id="loginThemeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）">◐</button>
-</div>
 
 <!-- 主应用 -->
 <div class="app" id="app" hidden>

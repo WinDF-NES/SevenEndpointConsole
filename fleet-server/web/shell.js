@@ -57,7 +57,7 @@
       var r = await fetch(apiBase() + path, opts);
       var d = await r.json();
       if (r.status === 401 && d.error === "auth_required" && !path.startsWith("/api/auth/") && !PREVIEW) {
-        showLogin(t("msg.expired"));
+        goLogin("expired");
         return { ok: false, error: t("msg.notLogin") };
       }
       return d;
@@ -75,18 +75,16 @@
   }
 
   // ---------- 登录 / 会话 ----------
-  function showLogin(msg) {
+  // 未登录统一跳到独立登录页，带上回跳地址与原因
+  function goLogin(reason) {
     clearInterval(window._seTimer); window._seTimer = null;
-    $("app").hidden = true;
-    $("loginPage").style.display = "flex";
-    var err = $("loginErr");
-    if (msg) { err.textContent = msg; err.hidden = false; } else err.hidden = true;
-    $("loginPwd").value = "";
-    setTimeout(function () { $("loginUser").focus(); }, 50);
+    var next = location.pathname + location.search;
+    var url = "/web/login.html?next=" + encodeURIComponent(next);
+    if (reason) url += "&reason=" + encodeURIComponent(reason);
+    location.replace(url);
   }
   function showApp() {
-    $("loginPage").style.display = "none";
-    $("app").hidden = false;
+    var app = $("app"); if (app) app.hidden = false;
     $("adminName").textContent = USER;
     $("menuUser").textContent = USER;
     $("adminAvatar").textContent = USER.charAt(0).toUpperCase();
@@ -109,32 +107,10 @@
     if (PREVIEW) { USER = localStorage.getItem("se_user") || "admin";
       // 让后续 page-*.js 的同步 register 先执行，再挂载页面
       await Promise.resolve(); showApp(); return; }
-    if (!TOKEN) { showLogin(); return; }
+    if (!TOKEN) { goLogin(); return; }
     var d = await api("/api/auth/me");
     if (d.ok) { USER = d.username; showApp(); }
-    else { TOKEN = ""; USER = ""; localStorage.removeItem("se_token"); showLogin(); }
-  }
-  async function doLogin() {
-    var u = $("loginUser").value.trim(), p = $("loginPwd").value;
-    var err = $("loginErr");
-    if (!u || !p) { err.textContent = t("msg.fillLogin"); err.hidden = false; return; }
-    err.hidden = true;
-    var btn = $("btnLogin"); btn.disabled = true; btn.textContent = t("msg.loggingIn");
-    try {
-      var r = await fetch(apiBase() + "/api/auth/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: u, password: p })
-      });
-      var d = await r.json();
-      if (d.ok) {
-        TOKEN = d.token; USER = d.username;
-        localStorage.setItem("se_token", TOKEN); localStorage.setItem("se_user", USER);
-        showApp();
-      } else { err.textContent = d.error || t("msg.loginFail"); err.hidden = false; }
-    } catch (e) {
-      err.textContent = t("msg.connFail", { e: e.message }); err.hidden = false;
-    }
-    btn.disabled = false; btn.textContent = t("login.btn");
+    else { TOKEN = ""; USER = ""; localStorage.removeItem("se_token"); localStorage.removeItem("se_user"); goLogin("expired"); }
   }
 
   // ---------- 数据加载（公共） ----------
@@ -209,9 +185,6 @@
   $("btnConfirmOk").onclick = function () { $("confirmModal").hidden = true; if (_confirmCb) _confirmCb(); _confirmCb = null; };
   $("btnConfirmCancel").onclick = function () { $("confirmModal").hidden = true; _confirmCb = null; };
   $("confirmModal").addEventListener("click", function (e) { if (e.target === $("confirmModal")) { $("confirmModal").hidden = true; _confirmCb = null; } });
-  $("btnLogin").onclick = doLogin;
-  $("loginPwd").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
-  $("loginUser").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginPwd").focus(); });
   $("adminMenuBtn").onclick = function (e) { var m = $("adminMenu"); m.hidden = !m.hidden; e.stopPropagation(); };
   document.addEventListener("click", function (e) { if (!$("adminMenuBtn").contains(e.target)) $("adminMenu").hidden = true; });
   // data-goto 磁贴/链接跳转（多页面）
@@ -225,7 +198,7 @@
     await post("/api/auth/logout", {});
     TOKEN = ""; USER = ""; localStorage.removeItem("se_token"); localStorage.removeItem("se_user");
     clearInterval(window._seTimer); window._seTimer = null;
-    showLogin(t("msg.loggedOut"));
+    goLogin("loggedOut");
   };
   $("btnChangePwd").onclick = function () {
     $("adminMenu").hidden = true;

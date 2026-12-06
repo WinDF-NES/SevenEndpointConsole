@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/web/sevenendpoint.png">
+<title>全局策略 · SevenEndpoint 集控平台</title>
+<script>
+(function(){try{
+var p=new URLSearchParams(location.search).get("theme");
+if(p)window.__themeParam=p;
+var t=window.__themeParam||localStorage.getItem("se_theme")||"auto";
+var d=t==="dark"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+if(d)document.documentElement.classList.add("dark");}catch(e){})();
+</script>
+<link rel="stylesheet" href="/web/styles.css">
+</head>
+<body data-page="policy">
+
+<!-- 登录页 -->
+<div class="login-page" id="loginPage">
+  <div class="login-card">
+    <div class="login-logo"><img src="/web/sevenendpoint.png" alt="SevenEndpoint"></div>
+    <div class="login-title" data-i18n="login.title">集控管理平台</div>
+    <div class="login-sub" data-i18n="login.sub">SevenEndpoint Console · 管理员登录</div>
+    <div class="login-form">
+      <input id="loginUser" class="login-input" data-i18n-ph="login.user" placeholder="用户名" autocomplete="username">
+      <input id="loginPwd" class="login-input" type="password" data-i18n-ph="login.pwd" placeholder="密码" autocomplete="current-password">
+      <div class="login-err" id="loginErr" hidden></div>
+      <button class="login-btn" id="btnLogin" data-i18n="login.btn">登 录</button>
+    </div>
+    <div class="login-foot" data-i18n="login.foot">首次部署默认账号 <b>admin / admin123</b>，登录后请立即修改密码</div>
+  </div>
+  <button class="theme-btn fixed" id="loginThemeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）">◐</button>
+</div>
+
+<!-- 主应用 -->
+<div class="app" id="app" hidden>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><img src="/web/sevenendpoint.png" alt="SevenEndpoint"></div>
+      <div class="brand-text">
+        <div class="brand-title" data-i18n="brand">集控管理平台</div>
+        <div class="brand-sub">SevenEndpoint Console</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-group">
+        <div class="nav-group-title" data-i18n="navg.work">工作台</div>
+        <a class="nav-item" data-page="dashboard" href="/"><span class="ni ico-dash"></span><span data-i18n="nav.dashboard">概览</span></a>
+        <a class="nav-item" data-page="teams" href="/web/teams.html"><span class="ni ico-team"></span><span data-i18n="nav.teams">团队管理</span></a>
+        <a class="nav-item" data-page="devices" href="/web/devices.html"><span class="ni ico-device"></span><span data-i18n="nav.devices">设备管理</span></a>
+        <a class="nav-item" data-page="requests" href="/web/requests.html"><span class="ni ico-approve"></span><span data-i18n="nav.requests">加入审批</span><span class="badge" id="navReqBadge" hidden>0</span></a>
+        <a class="nav-item" data-page="leaves" href="/web/leaves.html"><span class="ni ico-leave"></span><span data-i18n="nav.leaves">退出审批</span><span class="badge" id="navLeaveBadge" hidden>0</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title" data-i18n="navg.policy">策略与管控</div>
+        <a class="nav-item" data-page="features" href="/web/features.html"><span class="ni ico-shield"></span><span data-i18n="nav.features">功能限制</span></a>
+        <a class="nav-item" data-page="apps" href="/web/apps.html"><span class="ni ico-ban"></span><span data-i18n="nav.apps">软件管控</span></a>
+        <a class="nav-item active" data-page="policy" href="/web/policy.html"><span class="ni ico-setting"></span><span data-i18n="nav.policy">全局策略</span></a>
+        <a class="nav-item" data-page="manage" href="/web/manage.html"><span class="ni ico-shield"></span><span data-i18n="nav.manage">管理</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title" data-i18n="navg.ops">运维</div>
+        <a class="nav-item" data-page="command" href="/web/command.html"><span class="ni ico-term"></span><span data-i18n="nav.command">远程命令</span></a>
+        <a class="nav-item" data-page="rdp" href="/web/rdp.html"><span class="ni ico-screen"></span><span data-i18n="nav.rdp">远程桌面</span></a>
+        <a class="nav-item" data-page="history" href="/web/history.html"><span class="ni ico-history"></span><span data-i18n="nav.history">命令历史</span></a>
+        <a class="nav-item" data-page="logs" href="/web/logs.html"><span class="ni ico-log"></span><span data-i18n="nav.logs">日志审计</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title" data-i18n="navg.sys">系统</div>
+        <a class="nav-item" data-page="settings" href="/web/settings.html"><span class="ni ico-gear"></span><span data-i18n="nav.settings">系统设置</span></a>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="dot" id="connDot"></span><span id="connText" data-i18n="conn.connecting">连接中…</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><span data-i18n="brand">集控平台</span><span class="sep">/</span><span id="crumbPage">全局策略</span></div>
+      <div class="topbar-right">
+        <div class="team-switch">
+          <label data-i18n="top.cur">当前团队</label>
+          <select id="teamSelect"><option value="" data-i18n="top.noTeam">未选择团队</option></select>
+        </div>
+        <button class="btn ghost" id="btnRefresh" data-i18n="top.refresh" title="刷新">↻ 刷新</button>
+        <select id="langSel" class="input" style="max-width:130px" data-i18n-title="top.lang" title="界面语言"></select>
+        <button class="theme-btn" id="themeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）">◐</button>
+        <div class="admin" id="adminMenuBtn">
+          <div class="avatar" id="adminAvatar" data-i18n="top.admin">管</div>
+          <div class="admin-name" id="adminName" data-i18n="top.adminName">管理员</div>
+          <span class="caret">▾</span>
+          <div class="admin-menu" id="adminMenu" hidden>
+            <div class="admin-menu-head">
+              <div class="avatar big" id="menuAvatar" data-i18n="top.admin">管</div>
+              <div><div class="menu-user" id="menuUser">admin</div><div class="menu-role" data-i18n="top.role">管理员</div></div>
+            </div>
+            <div class="admin-menu-item" id="btnChangePwd" data-i18n="top.chpwd">修改密码</div>
+            <div class="admin-menu-item danger" id="btnLogout" data-i18n="top.logout">退出登录</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <section class="page">
+<div class="page-head"><h1 data-i18n="pol.h1">全局策略</h1><p data-i18n="pol.desc">团队级总开关与策略说明</p></div>
+        <div class="panel">
+          <div class="panel-head"><h2 data-i18n="pol.title">策略开关</h2></div>
+          <div class="switch-list">
+            <label class="sw-row"><div><div class="sw-title" data-i18n="pol.enabled">启用集控策略</div><div class="sw-desc" data-i18n="pol.enabledDesc">关闭后客户端不再应用任何策略</div></div><input type="checkbox" id="polEnabled" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title" data-i18n="pol.scan">允许客户端主动扫描</div><div class="sw-desc" data-i18n="pol.scanDesc">关闭后客户端扫描功能不可用</div></div><input type="checkbox" id="polScan" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title" data-i18n="pol.commands">允许接收远程命令</div><div class="sw-desc" data-i18n="pol.commandsDesc">关闭后客户端忽略云端下发的命令</div></div><input type="checkbox" id="polCommands" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title" data-i18n="pol.view">允许观看屏幕</div><div class="sw-desc" data-i18n="pol.viewDesc">关闭后客户端不上传截屏流，远程桌面不可用</div></div><input type="checkbox" id="polView" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title" data-i18n="pol.control">允许远程控制鼠标键盘</div><div class="sw-desc" data-i18n="pol.controlDesc">关闭后观看仍可用，但无法操控客户端</div></div><input type="checkbox" id="polControl" class="switch"></label>
+            <label class="sw-row"><div><div class="sw-title" data-i18n="pol.silent">静默模式</div><div class="sw-desc" data-i18n="pol.silentDesc">命令执行时不弹出提示</div></div><input type="checkbox" id="polSilent" class="switch"></label>
+          </div>
+          <div class="form-row" style="margin-top:16px"><input id="polNote" class="input" data-i18n-ph="pol.notePh" placeholder="策略备注（可选）"><button class="btn primary" id="btnSavePolicy" data-i18n="pol.save">保存策略</button></div>
+          <div id="policySaved" class="saved-hint" hidden>✓</div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal-mask" id="confirmModal" hidden>
+  <div class="modal">
+    <div class="modal-title" id="confirmTitle">确认操作</div>
+    <div class="confirm-text" id="confirmText"></div>
+    <div class="modal-btns">
+      <button class="btn" id="btnConfirmCancel" data-i18n="m.cancel">取消</button>
+      <button class="btn danger" id="btnConfirmOk" data-i18n="m.ok">确认</button>
+    </div>
+  </div>
+</div>
+<!-- 修改密码弹窗 -->
+<div class="modal-mask" id="pwdModal" hidden>
+  <div class="modal">
+    <div class="modal-title" data-i18n="m.pwd">修改密码</div>
+    <input id="pwdOld" class="login-input" type="password" data-i18n-ph="m.oldPh" placeholder="原密码">
+    <input id="pwdNew" class="login-input" type="password" data-i18n-ph="m.newPh" placeholder="新密码（至少 6 位）">
+    <input id="pwdNew2" class="login-input" type="password" data-i18n-ph="m.new2Ph" placeholder="确认新密码">
+    <div class="login-err" id="pwdErr" hidden></div>
+    <div class="modal-btns">
+      <button class="btn" id="btnPwdCancel" data-i18n="m.cancel">取消</button>
+      <button class="btn primary" id="btnPwdSave" data-i18n="m.save">保存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="/web/i18n.js"></script>
+<script src="/web/shell.js"></script>
+<script src="/web/page-policy.js"></script>
+</body>
+</html>

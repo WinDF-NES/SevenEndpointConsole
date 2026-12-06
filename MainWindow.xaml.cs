@@ -455,7 +455,7 @@ public sealed partial class MainWindow : Window
                     {
                         XamlRoot = root,
                         Title = Localization.T("Fleet_InvalidTitle"),
-                        Content = reason + "\n" + Localization.T("Fleet_InvalidBody"),
+                        Content = Localization.T("Fleet_InvalidBody"),
                         CloseButtonText = Localization.T("Action_OK"),
                     };
                     ShellTheme.ApplyTo(dlg);

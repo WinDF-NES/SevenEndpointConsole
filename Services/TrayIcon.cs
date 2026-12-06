@@ -237,22 +237,60 @@ public sealed class TrayIcon : IDisposable
     /// <summary>
     /// Icon comes out of the running executable itself: a single-file publish has
     /// no Assets folder on disk, so the .ico next to the app cannot be assumed.
-    /// Falls back to the generic application icon, and then to the shield if the
-    /// exe somehow carries none.
+    /// The tray carries its own dedicated artwork embedded as "Tray.TrayIcon.ico"
+    /// (green shield terminal, distinct from the window icon); it wins when
+    /// present. Falls back to the generic application icon, and then to the
+    /// shield if the exe somehow carries none.
     /// </summary>
     private void LoadIcons()
     {
+        // Preferred: the dedicated tray artwork bundled with the assembly.
         try
         {
-            var exe = Environment.ProcessPath;
-            if (!string.IsNullOrEmpty(exe))
+            var asm = typeof(TrayIcon).Assembly;
+            using var s = asm.GetManifestResourceStream("Tray.TrayIcon.ico");
+            if (s is { Length: > 0 })
             {
-                var large = new IntPtr[1];
-                var small = new IntPtr[1];
-                if (ExtractIconEx(exe!, 0, large, small, 1) > 0)
+                using var ms = new MemoryStream();
+                s.CopyTo(ms);
+                var bytes = ms.ToArray();
+
+                // GDI+ cannot always consume multi-frame ICOs straight from a
+                // stream, but LoadImage(LR_LOADFROMFILE) reads them natively.
+                // Write once to a scratch file, take both sizes, then clean up.
+                var tmp = Path.Combine(Path.GetTempPath(),
+                    "sevenendpoint-tray-" + Guid.NewGuid().ToString("N") + ".ico");
+                try
                 {
-                    _icon = large[0];
-                    _smallIcon = small[0];
+                    File.WriteAllBytes(tmp, bytes);
+                    _icon = LoadImage(IntPtr.Zero, tmp, IMAGE_ICON, 32, 32, LR_LOADFROMFILE);
+                    _smallIcon = LoadImage(IntPtr.Zero, tmp, IMAGE_ICON, 16, 16, LR_LOADFROMFILE);
+                }
+                finally
+                {
+                    try { File.Delete(tmp); } catch { /* scratch file only */ }
+                }
+            }
+        }
+        catch
+        {
+            // fall through to the exe icon
+        }
+
+        try
+        {
+            if (_icon == IntPtr.Zero || _smallIcon == IntPtr.Zero)
+            {
+                var exe = Environment.ProcessPath;
+                if (!string.IsNullOrEmpty(exe))
+                {
+                    var large = new IntPtr[1];
+                    var small = new IntPtr[1];
+                    if (ExtractIconEx(exe!, 0, large, small, 1) > 0)
+                    {
+                        if (_icon == IntPtr.Zero) _icon = large[0];
+                        if (_smallIcon == IntPtr.Zero) _smallIcon = small[0];
+                    }
                 }
             }
         }
@@ -477,4 +515,11 @@ public sealed class TrayIcon : IDisposable
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr LoadIcon(IntPtr hInstance, IntPtr lpIconName);
+
+    private const uint IMAGE_ICON = 1;
+    private const uint LR_LOADFROMFILE = 0x00000010;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadImage(IntPtr hInstance, string lpszName,
+        uint uType, int cxDesired, int cyDesired, uint fuLoad);
 }

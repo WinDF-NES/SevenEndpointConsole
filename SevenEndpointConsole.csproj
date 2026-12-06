@@ -104,6 +104,12 @@
     <EmbeddedResource Include="Assets\Rules\*.txt">
       <LogicalName>Rule.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <!-- Tray icon: the notification area uses its own dedicated artwork
+         (green shield terminal), separate from the window/app icon.
+         Embedded so single-file publish can always reach it. -->
+    <EmbeddedResource Include="Assets\SevenEndpointConsoleTray.ico">
+      <LogicalName>Tray.TrayIcon.ico</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <!-- The GitHub plugins/ directory is the store's upstream. Shipping the

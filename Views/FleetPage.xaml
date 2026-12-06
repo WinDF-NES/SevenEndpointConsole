@@ -33,10 +33,12 @@
                         <TextBlock x:Name="ServerUrlLabel" Text="云端地址" FontSize="12"
                                    Foreground="{ThemeResource Muted}" VerticalAlignment="Center"/>
                         <TextBox x:Name="ServerUrlBox" Width="280" FontFamily="Consolas" FontSize="12"
-                                 PlaceholderText="http://127.0.0.1:29531" VerticalAlignment="Center"/>
-                        <Button x:Name="SaveServerButton" Click="OnSaveServer" Content="保存" VerticalAlignment="Center"/>
+                                 PlaceholderText="https://sevenep.newera2625.top" VerticalAlignment="Center"
+                                 IsReadOnly="True" IsTabStop="False"/>
+                        <Button x:Name="SaveServerButton" Click="OnSaveServer" Content="保存" VerticalAlignment="Center"
+                                Visibility="Collapsed"/>
                         <TextBlock x:Name="ServerStatus" FontSize="12" Foreground="{ThemeResource Muted}"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center" Text="部署地址已锁定"/>
                     </StackPanel>
                 </StackPanel>
                 <!-- Covered by the app-wide stateless button template:

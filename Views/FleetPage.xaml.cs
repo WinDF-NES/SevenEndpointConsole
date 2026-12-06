@@ -51,6 +51,8 @@ public sealed partial class FleetPage : Page
             AppSettings.SetFleetDeviceName(Environment.MachineName);
         DeviceNameBox.Text = AppSettings.FleetDeviceName;
         ServerUrlBox.Text = AppSettings.FleetServerUrl;
+        ServerUrlBox.IsReadOnly = true;
+        ServerUrlBox.IsTabStop = false;
 
         _timer = DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(6);
@@ -124,26 +126,12 @@ public sealed partial class FleetPage : Page
         JoinButton.IsEnabled = !joined && !_busy;
     }
 
-    private async void OnSaveServer(object sender, RoutedEventArgs e)
+    private void OnSaveServer(object sender, RoutedEventArgs e)
     {
-        var url = ServerUrlBox.Text.Trim();
-        if (url.Length == 0) { ServerUrlBox.Text = AppSettings.FleetServerUrl; return; }
-        if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
-            !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-        {
-            ServerStatus.Text = "地址需以 http:// 或 https:// 开头";
-            return;
-        }
-        AppSettings.SetFleetServerUrl(url);
-        ServerStatus.Text = "连接测试…";
-        try
-        {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-            var text = await http.GetStringAsync(AppSettings.FleetServerUrl + "/api/health");
-            ServerStatus.Text = text.Contains("\"ok\":true") || text.Contains("\"ok\": true")
-                ? "✓ 已连接" : "无法连接云端";
-        }
-        catch (Exception) { ServerStatus.Text = "无法连接云端，请检查地址与服务"; }
+        // Deployment address is locked; the save button is hidden and this
+        // handler only restores the locked value as a defensive measure.
+        ServerUrlBox.Text = AppSettings.FleetServerUrl;
+        ServerStatus.Text = "部署地址已锁定";
     }
 
     private async void OnSaveDevice(object sender, RoutedEventArgs e)

@@ -246,15 +246,16 @@ public static class AppSettings
     public static string FleetRequestId { get; private set; } = "";
     public static string FleetStatus { get; private set; } = "";
 
-    /// <summary>Central cloud base URL. Defaults to the on-prem server on this
-    /// machine; users can point it at a remote deployment in Settings.</summary>
-    public const string DefaultFleetServerUrl = "http://127.0.0.1:29531";
+    /// <summary>Central cloud base URL. Locked to the deployment endpoint so a
+    /// client always reports to the same console; the value cannot be changed
+    /// from the UI or by an older settings.json found on disk.</summary>
+    public const string DefaultFleetServerUrl = "https://sevenep.newera2625.top";
     public static string FleetServerUrl { get; private set; } = DefaultFleetServerUrl;
     public static void SetFleetServerUrl(string url)
     {
-        url = string.IsNullOrWhiteSpace(url) ? DefaultFleetServerUrl : url.Trim().TrimEnd('/');
-        if (FleetServerUrl == url) return;
-        FleetServerUrl = url; Save();
+        // Endpoint is locked to the deployment domain; ignore any caller.
+        if (FleetServerUrl == DefaultFleetServerUrl) return;
+        FleetServerUrl = DefaultFleetServerUrl; Save();
     }
     /// <summary>Last policy snapshot received from the cloud (JSON), applied at
     /// startup so restrictions survive a restart even before the first poll.</summary>
@@ -816,7 +817,9 @@ public static class AppSettings
             FleetToken = data.FleetToken ?? "";
             FleetRequestId = data.FleetRequestId ?? "";
             FleetStatus = data.FleetStatus ?? "";
-            if (!string.IsNullOrWhiteSpace(data.FleetServerUrl)) FleetServerUrl = data.FleetServerUrl.TrimEnd('/');
+            // Endpoint is deployment-locked: always override whatever an older
+            // settings.json may contain (e.g. a local 127.0.0.1 endpoint).
+            FleetServerUrl = DefaultFleetServerUrl;
             FleetPolicyJson = data.FleetPolicyJson ?? "";
             FleetEnabled = data.FleetEnabled ?? false;
             FleetLeaveRequestId = data.FleetLeaveRequestId ?? "";

@@ -1955,14 +1955,17 @@ public sealed partial class SettingsPage : Page
 
         var card = new Border
         {
-            // Match the native SettingsCard surface exactly. Reading the brush
-            // out of Application.Resources is theme-fragile (the merged theme
-            // dictionaries can hand back the other theme's value), so take the
-            // colour straight from the page's own light/dark ramp. The Fluent
-            // key also rendered a shade too grey next to the sibling cards.
+            // Semi-transparent on purpose: this card must let the window's
+            // Mica/Acrylic backdrop show through, exactly like the native
+            // SettingsCard rows beside it. An opaque fill (the old 0xFF grey)
+            // killed the material and made this one card read as a dead flat
+            // block. Take the alpha/colour straight from the theme's Panel
+            // brush values (light #B3FFFFFF, dark #0DFFFFFF) instead of via
+            // ThemeBrush(): the merged dictionaries can hand back the other
+            // theme's value, which also made sibling text invisible once.
             Background = new SolidColorBrush(ActualTheme == ElementTheme.Dark
-                ? Windows.UI.Color.FromArgb(0xFF, 0x2D, 0x2D, 0x2D)
-                : Windows.UI.Color.FromArgb(0xFF, 0xFD, 0xFD, 0xFE)),
+                ? Windows.UI.Color.FromArgb(0x0D, 0xFF, 0xFF, 0xFF)
+                : Windows.UI.Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
             BorderBrush = ThemeBrush("CardStrokeColorDefaultBrush"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),

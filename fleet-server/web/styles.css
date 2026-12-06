@@ -1,32 +1,32 @@
-/* SevenEndpoint 集控管理平台 — 简洁风格（浅色 / 深色 / 自动跟随系统）
-   设计原则：黑白灰主色 + 少量状态色；边框分层、无渐变、无装饰性阴影；
+/* SevenEndpoint 集控管理平台 — 简洁蓝色主题（浅色 / 深色 / 自动跟随系统）
+   设计原则：蓝色主色 + 中性冷灰底 + 少量状态色；边框分层、无渐变、无装饰性阴影；
    所有类名与旧版一致，功能零变动。 */
 :root{
-  --brand:#18181b; --brand-d:#3f3f46; --brand-l:#f4f4f5;
-  --bg:#fafafa; --panel:#fff; --panel2:#f4f4f5; --line:#e4e4e7; --line2:#ececee;
-  --text:#18181b; --muted:#71717a; --ph:#a1a1aa;
+  --brand:#2563eb; --brand-d:#1d4ed8; --brand-l:#eff6ff; --on-brand:#fff;
+  --bg:#f6f8fc; --panel:#fff; --panel2:#f1f5fb; --line:#dce4f0; --line2:#e9eef7;
+  --text:#0f172a; --muted:#64748b; --ph:#94a3b8;
   --shadow:none;
-  --ok:#16a34a; --warn:#ca8a04; --danger:#dc2626; --cyan:#0e7490;
-  --soft-ok:#f0fdf4; --soft-warn:#fefce8; --soft-err:#fef2f2; --soft-info:#f4f4f5;
-  --off:#f4f4f5; --off-t:#a1a1aa;
-  --chip:#f4f4f5; --chip-x:#e4e4e7; --chip-x-t:#71717a;
-  --track:#d4d4d8; --scroll:#d4d4d8; --btn-h-b:#d4d4d8;
+  --ok:#16a34a; --warn:#ca8a04; --danger:#dc2626; --cyan:#0891b2;
+  --soft-ok:#f0fdf4; --soft-warn:#fefce8; --soft-err:#fef2f2; --soft-info:#eff6ff;
+  --off:#eef2f8; --off-t:#94a3b8;
+  --chip:#eff4fb; --chip-x:#dbe4f0; --chip-x-t:#64748b;
+  --track:#cbd5e1; --scroll:#cbd5e1; --btn-h-b:#cbd5e1;
   --danger-b:#fecaca; --danger-h:#fef2f2;
-  --toast-bg:#18181b; --toast-t:#fafafa;
-  --sidebar:#fafafa; --sidebar-t:#52525b;
+  --toast-bg:#1e3a8a; --toast-t:#fff;
+  --sidebar:#f4f7fd; --sidebar-t:#475569;
 }
 html.dark{
   color-scheme:dark;
-  --brand:#fafafa; --brand-d:#e4e4e7; --brand-l:#26262a;
-  --bg:#0f0f10; --panel:#161617; --panel2:#202022; --line:#28282c; --line2:#202023;
-  --text:#e4e4e7; --muted:#8b8b93; --ph:#5b5b63;
-  --soft-ok:#122a1c; --soft-warn:#2a2410; --soft-err:#2c1414; --soft-info:#202022;
-  --off:#202022; --off-t:#6b6b73;
-  --chip:#202022; --chip-x:#2e2e33; --chip-x-t:#9d9da6;
-  --track:#3a3a40; --scroll:#34343a; --btn-h-b:#3a3a40;
+  --brand:#3b82f6; --brand-d:#60a5fa; --brand-l:#1e3a8a; --on-brand:#fff;
+  --bg:#0b1220; --panel:#111c2e; --panel2:#1b2940; --line:#26364f; --line2:#1c2a3f;
+  --text:#e2e8f0; --muted:#94a3b8; --ph:#64748b;
+  --soft-ok:#122a1c; --soft-warn:#2a2410; --soft-err:#2c1414; --soft-info:#1b2940;
+  --off:#1b2940; --off-t:#94a3b8;
+  --chip:#1b2940; --chip-x:#2b3d59; --chip-x-t:#cbd5e1;
+  --track:#2b3d59; --scroll:#2b3d59; --btn-h-b:#2b3d59;
   --danger-b:#5c2323; --danger-h:#231313;
-  --toast-bg:#26262a; --toast-t:#e4e4e7;
-  --sidebar:#0f0f10; --sidebar-t:#a1a1aa;
+  --toast-bg:#1e3a8a; --toast-t:#fff;
+  --sidebar:#0b1220; --sidebar-t:#cbd5e1;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -48,7 +48,7 @@ body{margin:0;font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-seri
 .nav-group-title{font-size:11px;color:var(--muted);padding:6px 12px;margin-bottom:2px;letter-spacing:.5px}
 .nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--sidebar-t);transition:background .12s;user-select:none}
 .nav-item:hover{background:var(--panel2);color:var(--text)}
-.nav-item.active{background:var(--brand);color:var(--bg);font-weight:500}
+.nav-item.active{background:var(--brand);color:var(--on-brand);font-weight:500}
 .badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;min-width:18px;height:18px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
 .nav-item.active .badge{background:var(--bg);color:var(--text)}
 .sidebar-foot{height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
@@ -62,7 +62,7 @@ body{margin:0;font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-seri
 .nav-item.active .ni{filter:invert(1) opacity(1)}
 html.dark .ni{filter:invert(1) opacity(.7)}
 html.dark .nav-item:hover .ni{filter:invert(1);opacity:.9}
-html.dark .nav-item.active .ni{filter:brightness(0) saturate(0);opacity:1}
+html.dark .nav-item.active .ni{filter:invert(1) opacity(1)}
 /* 图标统一用 --ico 变量：nav 直接着色，磁贴在 ::before 上着色 */
 .ico-dash{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Crect x='3' y='3' width='7' height='7'/%3E%3Crect x='14' y='3' width='7' height='7'/%3E%3Crect x='3' y='14' width='7' height='7'/%3E%3Crect x='14' y='14' width='7' height='7'/%3E%3C/svg%3E");background-image:var(--ico)}
 .ico-team{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 20c0-3 3-5 6-5s6 2 6 5'/%3E%3Cpath d='M16 4a3 3 0 0 1 0 6M18 20c0-2-1-3.5-3-4.5'/%3E%3C/svg%3E");background-image:var(--ico)}
@@ -107,7 +107,7 @@ html.dark .nav-item.active .ni{filter:brightness(0) saturate(0);opacity:1}
 .count{font-size:12px;color:var(--muted)}
 .btn{border:1px solid var(--line);background:var(--panel);color:var(--text);height:32px;padding:0 14px;border-radius:6px;font-size:13px;cursor:pointer;transition:background .12s,border-color .12s;font-family:inherit}
 .btn:hover{background:var(--panel2)}
-.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--bg)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 .btn.primary:hover{background:var(--brand-d)}
 .btn.ghost{background:transparent}
 .btn.small{height:28px;padding:0 10px;font-size:12px}
@@ -178,7 +178,7 @@ input.input{flex:1}
 .switch:checked{background:var(--brand)}
 .switch:checked::after{left:19px}
 html.dark .switch:checked{background:var(--brand)}
-html.dark .switch:checked::after{background:#18181b}
+html.dark .switch:checked::after{background:#fff}
 
 /* ---------- chips ---------- */
 .chip-list{display:flex;flex-wrap:wrap;gap:9px;min-height:40px}
@@ -252,7 +252,7 @@ code{background:var(--chip);padding:1px 6px;border-radius:4px;font:12px Consolas
 .login-input{height:38px;border:1px solid var(--line);border-radius:6px;padding:0 12px;font-size:13px;outline:none;width:100%;background:var(--panel);color:var(--text)}
 .login-input:focus{border-color:var(--muted)}
 .login-err{background:var(--soft-err);color:var(--danger);font-size:12px;padding:8px 11px;border-radius:6px}
-.login-btn{height:40px;border:none;border-radius:6px;background:var(--brand);color:var(--bg);font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;font-family:inherit;letter-spacing:4px}
+.login-btn{height:40px;border:none;border-radius:6px;background:var(--brand);color:var(--on-brand);font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;font-family:inherit;letter-spacing:4px}
 .login-btn:hover{background:var(--brand-d)}
 .login-foot{margin-top:18px;font-size:11px;color:var(--muted);line-height:1.6}
 .login-foot b{color:var(--text)}

@@ -50,9 +50,6 @@ public sealed partial class FleetPage : Page
         if (string.IsNullOrWhiteSpace(AppSettings.FleetDeviceName))
             AppSettings.SetFleetDeviceName(Environment.MachineName);
         DeviceNameBox.Text = AppSettings.FleetDeviceName;
-        ServerUrlBox.Text = AppSettings.FleetServerUrl;
-        ServerUrlBox.IsReadOnly = true;
-        ServerUrlBox.IsTabStop = false;
 
         _timer = DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(6);
@@ -69,7 +66,7 @@ public sealed partial class FleetPage : Page
     private void ApplyStrings()
     {
         TitleText.Text = T("Fleet_Title");
-        DescText.Text = T("Fleet_Desc") + "  " + T("Fleet_LocalCloud");
+        DescText.Text = T("Fleet_Desc");
         OpenBrowserButton.Content = T("Fleet_OpenBrowser");
         DeviceLabel.Text = T("Fleet_Device") + " ID";
         DeviceNameBox.Header = T("Fleet_DeviceName");
@@ -124,14 +121,6 @@ public sealed partial class FleetPage : Page
             JoinStatus.Text = sent ? T("Fleet_JoinSent") : "";
         }
         JoinButton.IsEnabled = !joined && !_busy;
-    }
-
-    private void OnSaveServer(object sender, RoutedEventArgs e)
-    {
-        // Deployment address is locked; the save button is hidden and this
-        // handler only restores the locked value as a defensive measure.
-        ServerUrlBox.Text = AppSettings.FleetServerUrl;
-        ServerStatus.Text = "部署地址已锁定";
     }
 
     private async void OnSaveDevice(object sender, RoutedEventArgs e)

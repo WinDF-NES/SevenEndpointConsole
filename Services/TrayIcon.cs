@@ -36,17 +36,7 @@ public sealed class TrayIcon : IDisposable
     private const int NIF_ICON = 0x00000002;
     private const int NIF_TIP = 0x00000004;
     private const int NIF_INFO = 0x00000010;
-    private const int NIF_GUID = 0x00000008;
     private const int NIF_SHOWTIP = 0x00000080;
-
-    // A single, product-wide identity for the tray icon. The shell keys icons
-    // by (hWnd, uID); with a random window class per process, every launch (or
-    // multi-instance) added a *different* icon, and a hard-killed process left
-    // its icon orphaned until Explorer was restarted. NIF_GUID makes the shell
-    // treat every instance as the same icon: a new launch modifies/replaces the
-    // existing one instead of stacking a second. Keep this GUID stable across
-    // builds — changing it would split the identity again.
-    private static readonly Guid TrayGuid = new("7E9C4A12-6B3D-4F58-9A0E-2D5C8F1B7A64");
 
     // balloon look
     private const int NIIF_NONE = 0x00000000;
@@ -119,28 +109,16 @@ public sealed class TrayIcon : IDisposable
             LoadIcons();
             var data = Data(NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP);
             _added = Shell_NotifyIcon(NIM_ADD, ref data);
-            if (!_added)
-            {
-                // The shell already owns this GUID icon — either another live
-                // instance, or one orphaned by a hard kill. Modify it so this
-                // process becomes the icon's callback owner and the tray shows
-                // exactly ONE icon pointing at the running console.
-                _added = Shell_NotifyIcon(NIM_MODIFY, ref data);
-                App.DevLog("tray: GUID icon already present, took ownership via NIM_MODIFY");
-            }
 
             // Version 4 is what Windows 11 actually speaks: the event arrives in
             // the LOWORD of wParam and the click point in lParam. Under the legacy
-            // default, a single left click sends nothing at all. NIF_GUID needs
-            // uID=0 and the same guidItem.
+            // default, a single left click sends nothing at all.
             var ver = new NOTIFYICONDATA
             {
                 cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
                 hWnd = _hwnd,
-                uID = 0,
-                uFlags = NIF_GUID,
+                uID = 1,
                 uTimeout = 4,
-                guidItem = TrayGuid,
             };
             var versioned = Shell_NotifyIcon(NIM_SETVERSION, ref ver);
 
@@ -226,8 +204,7 @@ public sealed class TrayIcon : IDisposable
             {
                 cbSize = Marshal.SizeOf<NOTIFYICONIDENTIFIER>(),
                 hWnd = _hwnd,
-                uID = 0,
-                guidItem = TrayGuid,
+                uID = 1,
             };
             return Shell_NotifyIconGetRect(ref id, out var rect) == 0 ? rect : default;
         }
@@ -245,20 +222,15 @@ public sealed class TrayIcon : IDisposable
             tip = Trim(tip + " · " + _status, 127);
         }
 
-        // NIF_GUID: the shell identifies this icon by TrayGuid, not by
-        // (hWnd, uID). uID must be 0 when NIF_GUID is set. This is what keeps a
-        // single icon on screen across restarts, multi-instance launches and
-        // orphaned icons from a hard-killed previous process.
         return new NOTIFYICONDATA
         {
             cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
             hWnd = _hwnd,
-            uID = 0,
-            uFlags = flags | NIF_GUID,
+            uID = 1,
+            uFlags = flags,
             uCallbackMessage = (int)CallbackMessage,
             hIcon = _smallIcon != IntPtr.Zero ? _smallIcon : _icon,
             szTip = Trim(tip, 127),
-            guidItem = TrayGuid,
         };
     }
 
@@ -386,9 +358,7 @@ public sealed class TrayIcon : IDisposable
                 {
                     cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
                     hWnd = _hwnd,
-                    uID = 0,
-                    uFlags = NIF_GUID,
-                    guidItem = TrayGuid,
+                    uID = 1,
                 };
                 Shell_NotifyIcon(NIM_DELETE, ref data);
             }

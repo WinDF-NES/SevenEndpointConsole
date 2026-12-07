@@ -301,7 +301,32 @@ public sealed class InterceptionRow
     /// <summary>Localisation key of a cloud action, null for engine rows.</summary>
     public string? CloudAction { get; }
 
-    public string Time => Item.TimeStr ?? "-";
+    /// <summary>Uniform clock column: the engine and the download guard feed
+    /// mixed stamps ("10:15", "09:41:07", full dates), which made the time
+    /// column ragged. Today shows "HH:mm"; anything older gains its date.</summary>
+    public string Time => FormatTime(Item.TimeStr);
+
+    private static string FormatTime(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "-";
+        var s = raw.Trim();
+        var formats = new[]
+        {
+            "HH:mm:ss", "HH:mm",
+            "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-ddTHH:mm:ss",
+        };
+        DateTime t;
+        if (DateTime.TryParseExact(s, formats,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out t) ||
+            DateTime.TryParse(s, out t))
+        {
+            return t.Date == DateTime.Today
+                ? t.ToString("HH:mm")
+                : t.ToString("MM-dd HH:mm");
+        }
+        return s;
+    }
     public string Type => Resolve(Item.Type);
     public string Name => Item.Name ?? "-";
     public string Path => Item.Path ?? "-";

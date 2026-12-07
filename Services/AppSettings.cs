@@ -246,17 +246,13 @@ public static class AppSettings
     public static string FleetRequestId { get; private set; } = "";
     public static string FleetStatus { get; private set; } = "";
 
-    /// <summary>Central cloud base URL. Locked to the deployment endpoint so a
-    /// client always reports to the same console; the value cannot be changed
-    /// from the UI or by an older settings.json found on disk.</summary>
+    /// <summary>Deployment endpoint — the ONLY place this address exists in the
+    /// whole product. It is a compile-time const: there is no setter, no UI field,
+    /// no settings.json key and no plugin override that can change it.</summary>
     public const string DefaultFleetServerUrl = "https://sevenep.newera2625.top";
-    public static string FleetServerUrl { get; private set; } = DefaultFleetServerUrl;
-    public static void SetFleetServerUrl(string url)
-    {
-        // Endpoint is locked to the deployment domain; ignore any caller.
-        if (FleetServerUrl == DefaultFleetServerUrl) return;
-        FleetServerUrl = DefaultFleetServerUrl; Save();
-    }
+    /// <summary>Read-only alias of the locked const. Kept so existing call sites
+    /// keep compiling while the address itself can never be reassigned.</summary>
+    public static string FleetServerUrl => DefaultFleetServerUrl;
     /// <summary>Last policy snapshot received from the cloud (JSON), applied at
     /// startup so restrictions survive a restart even before the first poll.</summary>
     public static string FleetPolicyJson { get; private set; } = "";
@@ -839,9 +835,6 @@ public static class AppSettings
             FleetToken = data.FleetToken ?? "";
             FleetRequestId = data.FleetRequestId ?? "";
             FleetStatus = data.FleetStatus ?? "";
-            // Endpoint is deployment-locked: always override whatever an older
-            // settings.json may contain (e.g. a local 127.0.0.1 endpoint).
-            FleetServerUrl = DefaultFleetServerUrl;
             FleetPolicyJson = data.FleetPolicyJson ?? "";
             FleetEnabled = data.FleetEnabled ?? false;
             AntiKill = data.AntiKill ?? false;
@@ -1209,7 +1202,6 @@ public static class AppSettings
                 FleetToken = FleetToken,
                 FleetRequestId = FleetRequestId,
                 FleetStatus = FleetStatus,
-                FleetServerUrl = FleetServerUrl,
                 FleetPolicyJson = FleetPolicyJson,
                 FleetEnabled = FleetEnabled,
                 AntiKill = AntiKill,
@@ -1296,7 +1288,6 @@ public static class AppSettings
         public string? FleetToken { get; set; }
         public string? FleetRequestId { get; set; }
         public string? FleetStatus { get; set; }
-        public string? FleetServerUrl { get; set; }
         public string? FleetPolicyJson { get; set; }
         public bool? FleetEnabled { get; set; }
         public bool? AntiKill { get; set; }

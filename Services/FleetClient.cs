@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
 
 namespace SevenEndpoint.Console.Services;
@@ -85,7 +85,7 @@ public static class FleetClient
                 reply.statusCode = (int)res.StatusCode;
                 return reply;
             }
-            catch (Exception) { return new Reply { ok = false, error = "云端响应无效", statusCode = (int)res.StatusCode }; }
+            catch (Exception) { return new Reply { ok = false, error = "云管理响应无效", statusCode = (int)res.StatusCode }; }
         }
         catch (Exception ex)
         {
@@ -97,12 +97,19 @@ public static class FleetClient
     /// <summary>Client side of the join handshake. Returns the request id;
     /// the verification code is deliberately NOT returned here — the operator
     /// reads it in the cloud console and tells the user, as the real flow.</summary>
-    public static async Task<(bool ok, string error, string requestId, string team)> RequestJoin(
-        string code, string deviceId, string deviceName)
+    /// <summary>
+    /// v1.3 server: join is a direct bind — the bind code plus the 6-digit PIN
+    /// shown on the console "My devices" page; the server validates the PIN and
+    /// returns the member token immediately (no approval round-trip). Legacy
+    /// servers ignore the pin, create a pending request and return only a
+    /// requestId, so callers must branch on whether a token came back.
+    /// </summary>
+    public static async Task<(bool ok, string error, string requestId, string token, string team)> RequestJoin(
+        string code, string deviceId, string deviceName, string pin)
     {
         var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(code.Trim().ToUpperInvariant()) + "/join",
-            new { deviceId, deviceName });
-        return (r.ok, r.error, r.requestId, r.team);
+            new { deviceId, deviceName, pin });
+        return (r.ok, r.error, r.requestId, r.token, r.team);
     }
 
     public static async Task<(bool ok, string error, string token, string team)> Verify(
@@ -121,9 +128,12 @@ public static class FleetClient
     /// none of these markers and are deliberately NOT treated as invalidation.
     /// </summary>
     public static bool IsMembershipInvalid(string error, int statusCode)
-        => error.Contains("成员凭证已失效")
-           || error.Contains("团队不存在")
-           || error.Contains("集控码无效");
+        => error.Contains("成员凭证已失效")      // 新版：空间移除成员
+           || error.Contains("绑定码无效")        // 新版：404 绑定码无效或空间不存在
+           || error.Contains("空间不存在")        // 新版：空间被删除
+           || error.Contains("设备不在我的空间内")
+           || error.Contains("团队不存在")        // 兼容旧版服务端
+           || error.Contains("集控码无效");       // 兼容旧版服务端
 
     public static async Task<(bool ok, bool view, bool invalidated)> Heartbeat(string status)
     {
@@ -172,7 +182,7 @@ public static class FleetClient
     /// must ask the operator for it, so leaving is a two-sided handshake.</summary>
     public static async Task<(bool ok, string error, string requestId)> RequestLeave()
     {
-        if (string.IsNullOrEmpty(AppSettings.FleetTeamCode)) return (false, "未加入任何团队", "");
+        if (string.IsNullOrEmpty(AppSettings.FleetTeamCode)) return (false, "未接入云管理", "");
         var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/leave-request",
             new { token = AppSettings.FleetToken });
         return (r.ok, r.error, r.requestId);
@@ -182,7 +192,7 @@ public static class FleetClient
     /// the console. Success means the membership (and the token) is gone.</summary>
     public static async Task<(bool ok, string error)> VerifyLeave(string requestId, string verificationCode)
     {
-        if (string.IsNullOrEmpty(AppSettings.FleetTeamCode)) return (false, "未加入任何团队");
+        if (string.IsNullOrEmpty(AppSettings.FleetTeamCode)) return (false, "未接入云管理");
         var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/leave-verify",
             new { token = AppSettings.FleetToken, requestId, code = verificationCode.Trim() });
         return (r.ok, r.error);

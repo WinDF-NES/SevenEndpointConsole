@@ -464,6 +464,34 @@ public sealed partial class MainWindow : Window
                 catch (Exception ex) { App.DevLog("fleet invalid dialog: " + ex.Message); }
             });
 
+        // Local engine (SevenEndpoint Security) stopped answering or was never
+        // detected this session: tell the user what to check, once per episode.
+        ViewModels.ConsoleViewModel.EngineConnectionLost += () =>
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                try
+                {
+                    var root = RootGrid.XamlRoot;
+                    if (root is null) return;   // window tearing down
+                    var dlg = new ContentDialog
+                    {
+                        XamlRoot = root,
+                        Title = Localization.T("Engine_OfflineTitle"),
+                        Content = Localization.T("Engine_OfflineBody"),
+                        PrimaryButtonText = Localization.T("Engine_OfflineOpen"),
+                        CloseButtonText = Localization.T("Action_OK"),
+                        DefaultButton = ContentDialogButton.Close,
+                    };
+                    ShellTheme.ApplyTo(dlg);
+                    if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+                    {
+                        await Windows.System.Launcher.LaunchUriAsync(
+                            new Uri("https://sevenep.newera2625.top"));
+                    }
+                }
+                catch (Exception ex) { App.DevLog("engine offline dialog: " + ex.Message); }
+            });
+
         var gotoTag = GotoTagFromArgs();
         if (gotoTag is not null)
         {
@@ -1969,7 +1997,7 @@ public sealed partial class MainWindow : Window
                 Title = "功能已被限制",
                 Content = new Microsoft.UI.Xaml.Controls.TextBlock
                 {
-                    Text = "「" + name + "」已被集控策略禁用，如需使用请联系管理员。",
+                    Text = "「" + name + "」已被云管理策略禁用，如需使用请联系云管理所有者。",
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                 },
                 CloseButtonText = "知道了",
@@ -1988,7 +2016,7 @@ public sealed partial class MainWindow : Window
         "logs" => "日志", "scan" => "病毒扫描", "cloud" => "云端扫描",
         "perm" => "权限管理", "cleanup" => "垃圾清理", "boost" => "性能优化",
         "store" => "插件商店", "plugins" => "插件管理", "set" => "设置",
-        "about" => "关于", "fleet" => "集控中心", _ => tag,
+        "about" => "关于", "fleet" => "集控", _ => tag,
     };
 
     /// <summary>Entry point for a cloud "scan" command. Brings the shell forward

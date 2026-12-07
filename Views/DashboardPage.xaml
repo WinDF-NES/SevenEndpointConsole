@@ -10,7 +10,7 @@
          everything below them — two hundred pixels of nothing — was dead space,
          which on a 1280x860 window is the first thing anyone notices. Each card
          scrolls its own list, so the page itself never needs to scroll. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
     <Grid x:Name="Root" Margin="36,24,36,24">
         <Grid.RenderTransform>
@@ -20,16 +20,19 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
+
+        <!-- Everything above the two list cards lives in one measurable host:
+             the code-behind reads its height and gives the cards whatever is
+             left of the viewport, so they stretch with the window instead of
+             stopping at a fixed 300px and leaving dead space below. -->
+        <StackPanel x:Name="TopHost" Grid.Row="0">
 
         <!-- Region restrictions have to be visible somewhere permanent.
              A capability that silently does nothing is worse than no
              capability at all: the user keeps pressing a button that
              will never work and never learns why. -->
-        <InfoBar x:Name="RegionBar" Grid.Row="0"
+        <InfoBar x:Name="RegionBar"
                  Severity="Warning" IsOpen="False" IsClosable="False"
                  Title="{Binding Strings.Dash_RegionRestricted}"
                  Margin="0,0,0,14"/>
@@ -40,7 +43,7 @@
              status glyph, one loud line, one quiet line — carried by the same
              brushes the stat cards below resolve, so the two can never
              disagree. -->
-        <Border Grid.Row="1" Style="{ThemeResource CardBorderStyle}" Margin="0,0,0,16">
+        <Border Style="{ThemeResource CardBorderStyle}" Margin="0,0,0,16">
             <Grid Margin="24,20,24,20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -73,7 +76,7 @@
         <!-- Protection leads the row (it is the headline state), followed by
              the three counters. Every card keeps its own status brush on both
              icon and value so a red verdict never sits on a green chip. -->
-        <Grid Grid.Row="2" Margin="0,0,0,16">
+        <Grid Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="14"/>
@@ -105,10 +108,14 @@
              body/widgets.json (stat / progress / list / buttons / free XAML).
              The host packs them into flow rows under the stat cards. No
              widgets, no row: the host collapses itself entirely. -->
-        <StackPanel x:Name="PluginWidgetsHost" Grid.Row="3" Margin="0,0,0,16"/>
+        <StackPanel x:Name="PluginWidgetsHost" Margin="0,0,0,16"/>
+        </StackPanel>
 
         <!-- ============ recent lists ============ -->
-        <Grid Grid.Row="4" Height="300" Margin="0,0,0,0">
+        <!-- Height starts at 300 and is recomputed by the code-behind on every
+             viewport / top-content size change: cards fill the leftover space
+             and both stay exactly the same height. -->
+        <Grid x:Name="RecentGrid" Grid.Row="1" Height="300" Margin="0,0,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="16"/>
@@ -224,9 +231,9 @@
                         <StackPanel>
                             <Grid Background="{ThemeResource ThBg}" Padding="18,10,18,10">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.25*"/>
+                                    <ColumnDefinition Width="110"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="150"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="{Binding Strings.Col_Time}"
                                            Style="{ThemeResource TableHeaderText}"
@@ -249,9 +256,9 @@
                                                 Padding="18,10,18,10">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="1.25*"/>
+                                                    <ColumnDefinition Width="110"/>
                                                     <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="150"/>
                                                 </Grid.ColumnDefinitions>
                                                 <!-- NoWrap + ellipsis keeps every row one
                                                      line high and stops the timestamp

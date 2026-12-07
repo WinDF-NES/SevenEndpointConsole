@@ -27,6 +27,44 @@ public sealed partial class DashboardPage : Page
         // screen; the Loaded rebuild covers every other arrival.
         Services.PluginWidgets.Changed += OnPluginWidgetsChanged;
         Unloaded += (_, _) => Services.PluginWidgets.Changed -= OnPluginWidgetsChanged;
+
+        // Adaptive card height: the two recent-list cards take whatever height
+        // is left below the top content, and both share it — no fixed 300px
+        // strip with dead space under it on tall windows. Re-measured when the
+        // viewport resizes and when anything above (InfoBar, plugin widgets)
+        // changes size. Floor of 280 keeps the page usable when the window is
+        // small, at which point it scrolls like before.
+        PageScroll.SizeChanged += (_, _) => QueueCardHeightUpdate();
+        TopHost.SizeChanged += (_, _) => QueueCardHeightUpdate();
+    }
+
+    /// <summary>Deferred to the next dispatcher frame: setting RecentGrid.Height
+    /// inside a SizeChanged callback would mutate layout mid-pass.</summary>
+    private void QueueCardHeightUpdate()
+    {
+        if (_cardHeightQueued) return;
+        _cardHeightQueued = true;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            _cardHeightQueued = false;
+            UpdateRecentCardHeight();
+        });
+    }
+
+    private bool _cardHeightQueued;
+
+    private void UpdateRecentCardHeight()
+    {
+        try
+        {
+            var top = TopHost.ActualHeight;
+            var rootV = Root.Margin.Top + Root.Margin.Bottom;
+            var avail = PageScroll.ViewportHeight - top - rootV;
+            var h = Math.Max(280, Math.Floor(avail));
+            if (Math.Abs(RecentGrid.Height - h) > 0.5)
+                RecentGrid.Height = h;
+        }
+        catch { }
     }
 
     private void OnPluginWidgetsChanged()

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -230,7 +230,7 @@ public static class FleetPolicy
         if (hits < 2) return false;
 
         _invalidHits = 0;
-        AutoLeave("团队码已失效或成员资格被移除");
+        AutoLeave("绑定码已失效或设备已被移出云管理");
         return true;
     }
 
@@ -778,7 +778,7 @@ public static class FleetPolicy
         var root = App.MainWindow?.Content as FrameworkElement;
         var dialog = new ContentDialog
         {
-            Title = "集控消息",
+            Title = "云管理消息",
             Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
             CloseButtonText = "知道了",
         };

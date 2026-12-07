@@ -1,4 +1,4 @@
-using Microsoft.UI.Dispatching;
+﻿using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SevenEndpoint.Console.Services;
@@ -18,6 +18,7 @@ public sealed partial class FleetPage : Page
     private readonly DispatcherQueueTimer _timer;
     private bool _busy;
     private string _lastHeartbeat = "";
+    private string _lastStatusKey = "";
     private static FleetPage? _instance;
 
     /// <summary>Forwarded from the global policy engine so a "scan" command can
@@ -55,6 +56,10 @@ public sealed partial class FleetPage : Page
         if (string.IsNullOrWhiteSpace(AppSettings.FleetDeviceName))
             AppSettings.SetFleetDeviceName(Environment.MachineName);
         DeviceNameBox.Text = AppSettings.FleetDeviceName;
+        // Seed the bind code ONCE. RefreshClient() runs every 6s and must never
+        // overwrite what the user is typing -- a blind assignment here used to
+        // wipe the box mid-typing, which looked like "cannot type the bind code".
+        CodeBox.Text = AppSettings.FleetTeamCode;
 
         _timer = DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(6);
@@ -119,25 +124,31 @@ public sealed partial class FleetPage : Page
                 ? AppSettings.FleetTeamCode : AppSettings.FleetTeamName + " · " + AppSettings.FleetTeamCode;
             HeartbeatText.Text = T("Fleet_Heartbeat") + ": " + _lastHeartbeat;
         }
-        else
-        {
-            CodeBox.Text = AppSettings.FleetTeamCode;
-        }
+        // Deliberately NOT touching CodeBox.Text here: this method is called by
+        // the 6s timer, and re-assigning even the same value resets the caret and
+        // erases in-progress input. Seeded once in the constructor, cleared on leave.
         var sent = !string.IsNullOrEmpty(AppSettings.FleetRequestId);
+        var statusKey = leavePending ? "leave" : sent ? "sent" : "";
         if (leavePending)
         {
             // The code box now belongs to the leave handshake.
             VerifyBox.IsEnabled = !_busy;
             VerifyButton.IsEnabled = !_busy;
             VerifyButton.Content = T("Fleet_LeaveConfirm");
-            JoinStatus.Text = T("Fleet_LeaveSent");
         }
         else
         {
-            VerifyBox.IsEnabled = sent || joined;
+            VerifyBox.IsEnabled = !_busy;   // v1.3: the PIN is typed here BEFORE joining
             VerifyButton.IsEnabled = (sent || joined) && !_busy;
             VerifyButton.Content = T("Fleet_Verify");
-            JoinStatus.Text = sent ? T("Fleet_JoinSent") : "";
+        }
+        // Only rewrite the status line when the underlying state changes, so a
+        // transient error / "request sent" message is not erased on every tick.
+        if (statusKey != _lastStatusKey)
+        {
+            _lastStatusKey = statusKey;
+            JoinStatus.Text = leavePending ? T("Fleet_LeaveSent")
+                            : sent ? T("Fleet_JoinSent") : "";
         }
         JoinButton.IsEnabled = !joined && !_busy;
     }
@@ -155,14 +166,25 @@ public sealed partial class FleetPage : Page
     {
         if (_busy) return;
         var code = CodeBox.Text.Trim().ToUpperInvariant();
-        if (code.Length < 4) { JoinStatus.Text = T("Fleet_CodeHint"); return; }
+        var pin = VerifyBox.Text.Trim();
+        if (code.Length < 4 || pin.Length == 0) { JoinStatus.Text = T("Fleet_CodeHint"); return; }
         _busy = true; RefreshClient();
         try
         {
-            var (ok, error, requestId, team) = await FleetClient.RequestJoin(
-                code, AppSettings.EnsureFleetDeviceId(), AppSettings.FleetDeviceName);
-            if (ok)
+            var (ok, error, requestId, token, team) = await FleetClient.RequestJoin(
+                code, AppSettings.EnsureFleetDeviceId(), AppSettings.FleetDeviceName, pin);
+            if (ok && !string.IsNullOrEmpty(token))
             {
+                // v1.3 direct bind: token came back, membership is effective now.
+                AppSettings.SetFleetState(code, team, token, "", "joined");
+                AppSettings.SetFleetEnabled(true);
+                App.GuardSync("fleet.policy.start", () => Services.FleetPolicy.Start(DispatcherQueue));
+                VerifyBox.Text = "";
+                JoinStatus.Text = "";
+            }
+            else if (ok)
+            {
+                // Legacy server: no token, only a pending request id.
                 AppSettings.SetFleetState(code, team, "", requestId, "pending");
                 JoinStatus.Text = T("Fleet_JoinSent");
             }
@@ -190,7 +212,7 @@ public sealed partial class FleetPage : Page
                     VerifyBox.Text = "";
                     await FinishLeave();
                 }
-                else if (error.Contains("凭证已失效"))
+                else if (error.Contains("凭证已失效") || error.Contains("绑定码无效") || error.Contains("空间不存在"))
                 {
                     // The admin already removed this device server-side; the
                     // goal (out of the team) is achieved either way.
@@ -272,6 +294,10 @@ public sealed partial class FleetPage : Page
         App.GuardSync("fleet.policy.disable", () => Services.FleetPolicy.Disable());
         CommandList.ItemsSource = null;
         _lastHeartbeat = "";
+        // Membership is gone: clear both boxes so the next join starts fresh
+        // (RefreshClient no longer resets them).
+        CodeBox.Text = "";
+        VerifyBox.Text = "";
         RefreshClient();
         await ShowRestartDialog();
     }
@@ -313,7 +339,7 @@ public sealed partial class FleetPage : Page
     // ------------------------------------------------------------- browser
     private async void OnOpenBrowser(object sender, RoutedEventArgs e)
     {
-        // 部署地址已锁定；直接进入集控控制台的 Web 管理页，而不是官网首页。
+        // 部署地址已锁定；直接进入「云管理」Web 工作台，而不是官网首页。
         try
         {
             await Windows.System.Launcher.LaunchUriAsync(new Uri(FleetCloud.BaseUrl + "/web/"));

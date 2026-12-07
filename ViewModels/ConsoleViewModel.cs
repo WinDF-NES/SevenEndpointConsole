@@ -338,6 +338,13 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
         private set => Set(ref _scanModel, value);
     }
 
+    /// <summary>Raised once per session-segment when the local engine stops
+    /// answering (or never answers after startup), so MainWindow can show a
+    /// "SevenEndpoint Security is not running" dialog. Re-armed on reconnect.</summary>
+    public static event Action? EngineConnectionLost;
+    private bool _dialogArmed = true;          // armed = allowed to fire next
+    private int _disconnectedPolls = 0;
+
     public string ApiBaseUrl
     {
         get => _apiBaseUrl;
@@ -349,6 +356,41 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
     /// <summary>When the last port scan ran, so a dead engine does not cost
     /// ten failed connections on every poll.</summary>
     private DateTime _discoverAt = DateTime.MinValue;
+
+    /// <summary>Fire EngineConnectionLost at most once per loss episode:
+    /// either on a real connected-to-dead transition, or after several
+    /// consecutive failed polls when the engine was never up this session.
+    /// Re-armed the moment the engine answers again.</summary>
+    private void NotifyEngineLost(bool wasConnected)
+    {
+        if (!_dialogArmed)
+        {
+            return;
+        }
+        bool shouldFire;
+        if (wasConnected)
+        {
+            shouldFire = true;                       // engine died mid-session
+        }
+        else
+        {
+            _disconnectedPolls++;
+            shouldFire = _disconnectedPolls >= 3;    // ~5s of polls, never seen it
+        }
+        if (!shouldFire)
+        {
+            return;
+        }
+        _dialogArmed = false;                        // one dialog per episode
+        try
+        {
+            EngineConnectionLost?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("engine lost event: " + ex.Message);
+        }
+    }
 
     /// <summary>Finds the engine's console port, at most every ten seconds.
     /// The scan itself is cheap but not free: each candidate is a socket that
@@ -422,6 +464,7 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
             var stale = IsConnected || _demoApplied;
             IsConnected = false;
             SetPhase(EnginePhase.Disconnected);
+            NotifyEngineLost(stale);
             // Developer switch: a fixed sample stands in for the engine so the
             // shell can be shown without one. It fills the lists and the two
             // counters only — the security switches keep their own stored
@@ -443,6 +486,8 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
 
         _demoApplied = false;
         IsConnected = true;
+        _disconnectedPolls = 0;
+        _dialogArmed = true;
         // An engine that answers with no payload at all is an environment
         // fault, not a healthy connection worth painting green.
         var empty = state.Settings is null && state.Stats is null

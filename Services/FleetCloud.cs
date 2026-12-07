@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
@@ -16,14 +16,12 @@ namespace SevenEndpoint.Console.Services;
 public static class FleetCloud
 {
     public const int Port = 29531;
-    /// <summary>The cloud endpoint the client talks to. Defaults to the on-prem
-    /// server on this machine; can be pointed at a remote deployment.</summary>
-    public static string BaseUrl => AppSettings.FleetServerUrl;
-    /// <summary>True when the configured endpoint is the local loopback server,
-    /// in which case the embedded fallback server may be started.</summary>
-    public static bool IsLocal =>
-        AppSettings.FleetServerUrl.Contains("127.0.0.1") ||
-        AppSettings.FleetServerUrl.Contains("localhost");
+    /// <summary>The cloud endpoint the client talks to. Hard-locked to the
+    /// deployment const — the address cannot be changed anywhere in the app.</summary>
+    public static string BaseUrl => AppSettings.DefaultFleetServerUrl;
+    /// <summary>The endpoint is a public domain, never loopback, so the embedded
+    /// fallback server is never started.</summary>
+    public static bool IsLocal => false;
 
     private static readonly object Gate = new();
     private static TcpListener? _listener;
@@ -181,7 +179,7 @@ public static class FleetCloud
         if (method == "POST" && path == "/api/teams")
         {
             var name = JsonString(body, "name");
-            if (string.IsNullOrWhiteSpace(name)) return Bad("团队名称不能为空");
+            if (string.IsNullOrWhiteSpace(name)) return Bad("云管理名称不能为空");
             lock (Gate)
             {
                 var team = new Team
@@ -317,7 +315,7 @@ public static class FleetCloud
                     // The browser console on this machine has no member token;
                     // local simulation allows the admin (empty token) to send.
                     if (t is null || (token.Length > 0 && !t.Members.Any(m => m.Token == token)))
-                        return Bad("无权向该团队下发命令");
+                        return Bad("无权向该设备下发命令");
                     _data.Commands.Add(new CommandRow
                     {
                         Id = Guid.NewGuid().ToString("N"), TeamCode = code,
@@ -470,7 +468,7 @@ public static class FleetCloud
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SevenEndpoint 集控云端（本地模拟）</title>
+<title>SevenEndpoint 云管理（本地模拟）</title>
 <style>
 :root{color-scheme:dark;--bg:#11151a;--panel:#1a2027;--line:#2b333d;--text:#e8edf2;--muted:#93a0ae;--accent:#4aa8ff;--gold:#eac54f;--danger:#e06666}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
@@ -491,25 +489,25 @@ th{color:var(--muted);font-weight:500}.verify{color:var(--gold);font:700 17px Co
 </style>
 </head>
 <body><div class="wrap">
-<h1>集控云端 <span class="pill">本地模拟</span></h1>
-<div class="sub">127.0.0.1:29531 · 数据仅保存在本机 · 客户端填入集控码后，在这里读取验证码并告知客户端</div>
+<h1>云管理 <span class="pill">本地模拟</span></h1>
+<div class="sub">127.0.0.1:29531 · 数据仅保存在本机 · 客户端填入绑定码后，在这里读取验证码并告知客户端</div>
 
 <div class="card">
-  <h2>创建团队 / 集控群</h2>
-  <div class="row"><input id="teamName" placeholder="团队名称，例如：机房 A 区" style="min-width:280px">
-  <button class="primary" id="createBtn">创建团队</button></div>
+  <h2>创建云管理</h2>
+  <div class="row"><input id="teamName" placeholder="云管理名称，例如：机房 A 区" style="min-width:280px">
+  <button class="primary" id="createBtn">创建云管理</button></div>
   <div id="created" class="note"></div>
 </div>
 
 <div class="card">
-  <h2>团队列表</h2>
+  <h2>云管理列表</h2>
   <div id="teams"><div class="empty">加载中…</div></div>
 </div>
 
 <div class="card">
-  <h2>团队详情 · 加入请求 / 成员 / 命令</h2>
+  <h2>云管理详情 · 接入申请 / 设备 / 命令</h2>
   <div class="row"><select id="teamSelect"></select></div>
-  <div id="detail" style="margin-top:16px"><div class="empty">选择一个团队</div></div>
+  <div id="detail" style="margin-top:16px"><div class="empty">选择一个云管理</div></div>
 </div>
 
 <script>
@@ -523,10 +521,10 @@ async function refreshTeams(){
   const sel = $('teamSelect'); const old = sel.value;
   sel.innerHTML = (d||[]).map(t=>`<option value="${t.code}">${t.name} · ${t.code} · ${t.members} 成员 / ${t.pending} 待审</option>`).join('');
   if(old && (d||[]).some(t=>t.code===old)) sel.value=old;
-  $('teams').innerHTML = (d&&d.length) ? `<table><tr><th>团队</th><th>集控码</th><th>成员</th><th>待审</th><th>创建于</th></tr>`+
+  $('teams').innerHTML = (d&&d.length) ? `<table><tr><th>云管理</th><th>绑定码</th><th>设备</th><th>待审</th><th>创建于</th></tr>`+
     d.map(t=>`<tr><td>${t.name}</td><td class="code">${t.code}</td><td>${t.members}</td><td>${t.pending}</td><td>${t.createdAt}</td></tr>`).join('')+`</table>`
-    : '<div class="empty">还没有团队，先创建一个。</div>';
-  if(sel.value) detail(sel.value); else $('detail').innerHTML='<div class="empty">选择一个团队</div>';
+    : '<div class="empty">还没有云管理，先创建一个。</div>';
+  if(sel.value) detail(sel.value); else $('detail').innerHTML='<div class="empty">选择一个云管理</div>';
 }
 async function detail(code){
   const d = await api('/api/teams/'+code);
@@ -538,7 +536,7 @@ async function detail(code){
   const members = (d.members||[]).length ? `<table><tr><th>设备</th><th>状态</th><th>加入时间</th><th>最后心跳</th><th></th></tr>`+
     d.members.map(m=>`<tr><td>${m.deviceName}</td><td>${m.status}</td><td>${m.joinedAt}</td><td>${m.lastSeen}</td><td><button class="danger" onclick="remove('${code}','${m.deviceId}')">移除</button></td></tr>`).join('')+`</table>`
     : '<div class="empty">还没有成员</div>';
-  $('detail').innerHTML = `<div class="row" style="margin-bottom:14px"><span>集控码</span><span class="code">${d.code}</span><span class="pill">${d.name}</span></div>`+
+  $('detail').innerHTML = `<div class="row" style="margin-bottom:14px"><span>绑定码</span><span class="code">${d.code}</span><span class="pill">${d.name}</span></div>`+
     `<h2>待处理加入请求 <span class="pill">验证码给客户端输入</span></h2>${requestHtml}`+
     `<h2 style="margin-top:22px">成员</h2>${members}`+
     `<h2 style="margin-top:22px">下发命令</h2><div class="row"><input id="cmdText" placeholder="例如：立即扫描 / 锁定屏幕" style="min-width:300px">
@@ -546,7 +544,7 @@ async function detail(code){
 }
 $('createBtn').onclick = async () => {
   const d = await api('/api/teams',{method:'POST',body:JSON.stringify({name:$('teamName').value})});
-  if(d.ok){ $('created').innerHTML = `团队创建成功，集控码：<span class="code">${d.code}</span> — 在控制台客户端输入此码`; $('teamName').value=''; refreshTeams(); }
+  if(d.ok){ $('created').innerHTML = `云管理创建成功，绑定码：<span class="code">${d.code}</span> — 在控制台客户端输入此码`; $('teamName').value=''; refreshTeams(); }
   else $('created').textContent = d.error || '创建失败';
 };
 $('teamSelect').onchange = e => detail(e.target.value);

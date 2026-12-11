@@ -284,32 +284,91 @@ class Plugin(CW2Plugin):
         if self._notifier_ready or self._disposed:
             return
         self._notifier_ready = True
+        provider_id = "com.windf.bridge-link.notify"
         try:
             notification = getattr(self.api, "notification", None)
             if notification is None:
                 print("[SevenEndpoint/CW2] host has no notification API; toasts disabled")
                 return
-            provider = notification.register_provider(
-                provider_id="com.windf.bridge-link.notify",
+            # Absolute icon path: relative names may not resolve from the host's
+            # working directory and can abort provider registration.
+            icon_path = ""
+            try:
+                from pathlib import Path
+                candidate = Path(__file__).resolve().parent / "icon.png"
+                if candidate.exists():
+                    icon_path = str(candidate)
+            except Exception:
+                pass
+            kwargs = dict(
+                provider_id=provider_id,
                 name="SevenEndpoint 防护提醒",
-                icon="icon.png",
                 use_system_notify=True,
             )
+            if icon_path:
+                kwargs["icon"] = icon_path
+            provider = None
+            try:
+                provider = notification.register_provider(**kwargs)
+            except TypeError:
+                # Older hosts may not accept use_system_notify / icon kwargs.
+                try:
+                    provider = notification.register_provider(provider_id, "SevenEndpoint 防护提醒")
+                except Exception:
+                    provider = None
+            if provider is None:
+                # register may return None when the provider already exists.
+                for getter in (
+                    lambda: notification.get_provider(provider_id),
+                    lambda: notification.get_provider(provider_id, "SevenEndpoint 防护提醒"),
+                ):
+                    try:
+                        provider = getter()
+                        if provider is not None:
+                            break
+                    except Exception:
+                        continue
             self._notifier = provider
+            if provider is None:
+                print("[SevenEndpoint/CW2] notification provider returned None; toasts disabled")
         except Exception as error:
             print(f"[SevenEndpoint/CW2] notification provider unavailable: {error}")
             self._notifier = None
 
     def _notify(self, title: str, content: str) -> None:
         """Push one toast. All failures are swallowed — notifications are a
-        convenience, never a reason to break the data link."""
+        convenience, never a reason to break the data link.
+
+        The real host signature (see Class-Widgets-2 notification/provider.py)
+        is a positional Slot: push(int level, str title, str message,
+        int duration, bool closable). The SDK markdown doc's
+        ``push(title=..., content=...)`` example is outdated; passing those
+        keywords raises TypeError on 0.6.x/0.7.x hosts. Try the real signature
+        first, then fall back to the documented keyword form for older hosts.
+        """
         provider = self._notifier
         if provider is None or self._disposed:
             return
-        try:
-            provider.push(title=title, content=content)
-        except Exception as error:
-            print(f"[SevenEndpoint/CW2] notification push failed: {error}")
+        # NotificationLevel.INFO = 0, WARNING = 2.
+        level = 0
+        attempts = (
+            (lambda: provider.push(level, title, content, 4000, True)),
+            (lambda: provider.push(title=title, message=content)),
+            (lambda: provider.push(title=title, content=content)),
+        )
+        for push in attempts:
+            try:
+                push()
+                return
+            except (TypeError, ValueError) as error:
+                # Signature mismatch: try the next calling convention.
+                last_error = error
+                continue
+            except Exception as error:
+                print(f"[SevenEndpoint/CW2] notification push failed: {error}")
+                return
+        else:
+            print(f"[SevenEndpoint/CW2] notification push failed (all signatures): {last_error}")
 
     def _evaluate_notifications(self, payload: dict[str, Any]) -> None:
         """Console-pushed test notice + scan lifecycle, mirroring the CI-side

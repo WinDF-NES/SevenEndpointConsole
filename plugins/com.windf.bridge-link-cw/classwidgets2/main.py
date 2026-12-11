@@ -642,7 +642,35 @@ class Plugin(CW2Plugin):
                 for target in self._models
             }
 
+        # "Bridge reachable" and "engine actually running" are two different
+        # facts. The console answers on the bridge even while its engine is
+        # off, and it then reports protectionStatus="未连接" / engine="off".
+        # Painting that green was the bug behind "未连接 shows in green":
+        # a green label with the word "not connected" in it reads as broken.
+        engine_off = self._engine_off(protection)
+        status_offline = self._status_offline(protection["status"])
+        # Master switch off (console up, engine up, realtime protection paused)
+        # is a deliberate state, not a fault: orange, not green, not grey.
+        paused = (not engine_off) and self._status_paused(protection["status"])
+
+        if not online:
+            security_value, security_tone = "未连接", "muted"
+        elif engine_off or status_offline:
+            security_value, security_tone = "引擎离线", "muted"
+        elif paused or self._status_abnormal(protection["status"]):
+            security_value, security_tone = protection["status"], "danger"
+        else:
+            security_value, security_tone = protection["status"], "ok"
+
         scan_value = f"扫描中 {scan['percent']}%" if scan["active"] else (scan["verdict"] or "空闲")
+        if not online:
+            scan_value, scan_tone, scan_progress = "未连接", "muted", 0
+        elif engine_off:
+            scan_value, scan_tone, scan_progress = "引擎离线", "muted", 0
+        else:
+            scan_tone = "accent" if scan["active"] else "muted"
+            scan_progress = scan["percent"]
+
         security_detail = (
             f"引擎 {protection['engine']} · 拦截 {protection['interceptions']} · 隔离 {protection['quarantine']}"
             if online else "等待本机 Bridge 连接"
@@ -650,21 +678,21 @@ class Plugin(CW2Plugin):
         return {
             "security": {
                 "title": "SevenEndpoint 安全状态",
-                "value": protection["status"] if online else "未连接",
+                "value": security_value,
                 "detail": security_detail,
-                "tone": "ok" if online else "muted",
+                "tone": security_tone,
                 "progress": scan["percent"],
                 "online": online,
             },
             "scan": {
                 "title": "SevenEndpoint 实时扫描",
-                "value": scan_value if online else "未连接",
+                "value": scan_value,
                 "detail": (
                     f"{scan['source']} · {scan['checked']}/{scan['total']} · {scan['current']}"
                     if online else f"127.0.0.1:{bridge['port']}"
                 ),
-                "tone": "accent" if scan["active"] else "muted",
-                "progress": scan["percent"] if online else 0,
+                "tone": scan_tone,
+                "progress": scan_progress,
                 "online": online,
             },
             "course": {
@@ -698,3 +726,32 @@ class Plugin(CW2Plugin):
             return int(value or 0)
         except (TypeError, ValueError, OverflowError):
             return 0
+
+    # ---- state vocabulary ---------------------------------------------------
+    # The bridge answers on localhost even when the console's engine is not
+    # running, so reachability alone says nothing about protection. These three
+    # predicates translate the console's own status strings (zh-Hans, zh-Hant
+    # and en tables) into the widget's tone vocabulary.
+    _ENGINE_OFF = ("off", "", "unknown", "未知", "none", "null")
+
+    @classmethod
+    def _engine_off(cls, protection: dict[str, Any]) -> bool:
+        engine = str(protection.get("engine") or "").strip().lower()
+        return engine in cls._ENGINE_OFF
+
+    @staticmethod
+    def _status_offline(status: Any) -> bool:
+        text = str(status or "").strip().lower()
+        return any(token in text for token in (
+            "未连接", "未連線", "not connected", "offline", "disconnected", "未知", "unknown",
+        ))
+
+    @staticmethod
+    def _status_paused(status: Any) -> bool:
+        text = str(status or "").strip().lower()
+        return any(token in text for token in ("暂停", "暫停", "paused", "off"))
+
+    @staticmethod
+    def _status_abnormal(status: Any) -> bool:
+        text = str(status or "").strip().lower()
+        return any(token in text for token in ("异常", "異常", "abnormal", "error"))

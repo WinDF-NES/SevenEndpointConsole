@@ -2,39 +2,76 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import RinUI
-// PluginBackendBridge is registered in the QML global context by the host;
-// importing a "ClassWidgets.Plugins" module would fail on 0.6.x hosts.
+// PluginBackendBridge is injected into the QML root context by the host; do not
+// import a plugin module here, as that fails on 0.6.x hosts.
 
 FluentPage {
     id: root
-    property string pluginId
-    property var backend: PluginBackendBridge.get_backend(pluginId)
+    // The host registers the plugin backend under the id declared in
+    // cwplugin.json. Keep the same value as the default so get_backend() works
+    // even on hosts that do not inject a pluginId context property.
+    property string pluginId: "com.windf.bridge-link"
+    property var backend: resolveBackend()
     property bool dirty: false
+    property string statusMessage: ""
+
+    function resolveBackend() {
+        if (typeof PluginBackendBridge === "undefined" || !PluginBackendBridge)
+            return null
+        // Try the injected id first, then the plugin id from cwplugin.json and
+        // the store directory name. The first object that exposes the settings
+        // API is the one we want.
+        var ids = [pluginId, "com.windf.bridge-link", "com.windf.bridge-link-cw"]
+        for (var i = 0; i < ids.length; i++) {
+            var id = ids[i]
+            if (!id) continue
+            try {
+                var candidate = PluginBackendBridge.get_backend(id)
+                if (candidate && candidate.get_settings_json)
+                    return candidate
+            } catch (error) {
+                // An unknown id simply yields no backend; keep probing.
+            }
+        }
+        return null
+    }
 
     function loadSettings() {
-        if (!backend) return
+        if (!backend) {
+            root.statusMessage = qsTr("无法连接插件后端：请重新加载 SevenEndpoint 联动插件")
+            return
+        }
         try {
             var config = JSON.parse(backend.get_settings_json())
-            enabledSwitch.checked = config.enabled
+            enabledSwitch.checked = !!config.enabled
             portSpinBox.value = config.bridge_port
             intervalSpinBox.value = config.poll_interval_ms
-            rulesEditor.text = config.rules_json
+            rulesEditor.text = config.rules_json || ""
             root.dirty = false
+            root.statusMessage = ""
         } catch (error) {
-            statusText.text = qsTr("配置读取失败：") + error
+            root.statusMessage = qsTr("配置读取失败：") + error
         }
     }
 
     function saveSettings() {
-        if (!backend) return
+        if (!backend) {
+            root.statusMessage = qsTr("无法保存：插件后端未连接，请重新加载插件")
+            return
+        }
         var config = {
             "enabled": enabledSwitch.checked,
             "bridge_port": portSpinBox.value,
             "poll_interval_ms": intervalSpinBox.value,
             "rules_json": rulesEditor.text
         }
-        backend.apply_settings_json(JSON.stringify(config))
-        root.dirty = false
+        try {
+            backend.apply_settings_json(JSON.stringify(config))
+            root.dirty = false
+            root.statusMessage = qsTr("已保存并应用")
+        } catch (error) {
+            root.statusMessage = qsTr("保存失败：") + error
+        }
     }
 
     onBackendChanged: if (backend) Qt.callLater(loadSettings)
@@ -42,7 +79,7 @@ FluentPage {
 
     Connections {
         target: root.backend
-        function onNotice(message) { statusText.text = message }
+        function onNotice(message) { root.statusMessage = message }
     }
 
     ScrollView {
@@ -141,11 +178,11 @@ FluentPage {
             }
 
             Text {
-                id: statusText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: "#8A8A8A"
-                text: root.dirty ? qsTr("有尚未应用的修改") : ""
+                text: root.statusMessage !== "" ? root.statusMessage
+                                                : (root.dirty ? qsTr("有尚未应用的修改") : "")
             }
         }
     }

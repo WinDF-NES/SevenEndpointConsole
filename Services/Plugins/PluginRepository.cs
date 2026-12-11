@@ -421,17 +421,27 @@ public static class PluginRepository
     /// Mirrored first: the store install must survive the same GFW roulette
     /// the index survived.</summary>
     private static async Task<byte[]?> FetchAsync(string url, string rel, CancellationToken ct)
+        => (await FetchWithSourceAsync(url, rel, ct).ConfigureAwait(false)).Bytes;
+
+    /// <summary>Same as <see cref="FetchAsync"/> but also reports whether the
+    /// bytes came from the copy embedded in the EXE instead of the network.
+    /// The installer must know: an embedded copy is a build-time snapshot, and
+    /// silently swapping it in during an upgrade is how a "successful" update
+    /// ends up installing the old version over the new one.</summary>
+    private static async Task<(byte[]? Bytes, bool FromEmbedded)> FetchWithSourceAsync(
+        string url, string rel, CancellationToken ct)
     {
         if (!string.IsNullOrEmpty(url))
         {
             try
             {
                 var bytes = await FetchMirroredAsync(url, ct).ConfigureAwait(false);
-                if (bytes is { Length: > 0 }) return bytes;
+                if (bytes is { Length: > 0 }) return (bytes, false);
             }
             catch (Exception) { /* fall through to embedded */ }
         }
-        return Embedded(rel);
+        var embedded = Embedded(rel);
+        return (embedded, embedded is { Length: > 0 });
     }
 
     /// <summary>
@@ -449,6 +459,8 @@ public static class PluginRepository
         PluginStore.EnsureRoot();
         var staging = Path.Combine(PluginStore.RootDir, ".staging-" + Guid.NewGuid().ToString("N"));
         var missing = new List<string>();
+        var embeddedFallbacks = new List<string>();
+        var alreadyInstalled = PluginStore.IsInstalled(entry.Id);
         try
         {
             Directory.CreateDirectory(staging);
@@ -463,8 +475,10 @@ public static class PluginRepository
                 var clean = rel.Replace('\\', '/').TrimStart('/');
                 if (clean.Contains("..") || clean.StartsWith("/", StringComparison.Ordinal)) { missing.Add(clean); continue; }
 
-                var bytes = await FetchAsync(raw + basePath + clean, basePath + clean, linked.Token).ConfigureAwait(false);
+                var (bytes, fromEmbedded) = await FetchWithSourceAsync(
+                    raw + basePath + clean, basePath + clean, linked.Token).ConfigureAwait(false);
                 if (bytes is null || bytes.Length == 0) { missing.Add(clean); continue; }
+                if (fromEmbedded) embeddedFallbacks.Add(clean);
 
                 var target = Path.GetFullPath(Path.Combine(staging, clean.Replace('/', Path.DirectorySeparatorChar)));
                 var root = Path.GetFullPath(staging).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -484,12 +498,43 @@ public static class PluginRepository
             if (!File.Exists(Path.Combine(staging, "icon.png")))
                 return (false, "icon.png missing");
 
+            // The store entry's version is the contract. When any file fell back
+            // to the EXE-embedded copy (offline, mirror down, rate limit), the
+            // staged manifest can be an older build — installing that over a
+            // newer plugin is a silent downgrade that looks exactly like
+            // "升级成功但版本没变". An upgrade therefore aborts and leaves the
+            // installed copy untouched; a first install may proceed but says so.
+            var stagedVersion = (manifest.Version ?? "").Trim();
+            var claimedVersion = (entry.Version ?? "").Trim();
+            var versionMatches = claimedVersion.Length == 0
+                || string.Equals(stagedVersion, claimedVersion, StringComparison.OrdinalIgnoreCase);
+            if (!versionMatches && alreadyInstalled)
+            {
+                var why = embeddedFallbacks.Count == 0
+                    ? "下载内容与商店不一致"
+                    : $"{embeddedFallbacks.Count} 个文件回退到了 EXE 内置副本";
+                return (false,
+                    $"升级已中止：拿到的是 v{stagedVersion}，商店标称 v{claimedVersion}（{why}）。已保留原插件，检查网络后重试。");
+            }
+
             if (!PluginStore.Commit(entry.Id, staging, out var error))
                 return (false, error);
 
-            var suffix = missing.Count == 0
-                ? ""
-                : " (" + missing.Count + " optional file(s) unavailable offline: " + string.Join(", ", missing.Take(3)) + ")";
+            var notes = new List<string>();
+            if (!versionMatches)
+                notes.Add($"注意：商店标称 v{claimedVersion}，实际安装 v{stagedVersion}（离线内嵌副本）");
+            if (embeddedFallbacks.Count > 0)
+            {
+                notes.Add($"{embeddedFallbacks.Count} 个文件来自离线内嵌副本");
+                App.DevLog("store-install embedded fallback: " + string.Join(", ", embeddedFallbacks));
+            }
+            if (missing.Count > 0)
+            {
+                notes.Add(missing.Count + " optional file(s) unavailable offline: "
+                          + string.Join(", ", missing.Take(3)));
+                App.DevLog("store-install missing: " + string.Join(", ", missing));
+            }
+            var suffix = notes.Count == 0 ? "" : " (" + string.Join("; ", notes) + ")";
             // Local install counter: upgrades count as installs too, so the
             // store's "by installs" sort reflects real usage on this machine.
             AppSettings.IncInstall(entry.Id);

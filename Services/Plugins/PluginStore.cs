@@ -227,23 +227,62 @@ public static class PluginStore
     {
         error = "";
         if (!IsValidId(id)) { error = "invalid plugin id"; return false; }
+        string? freshDir = null;
+        string? targetDir = null;
         try
         {
             EnsureRoot();
             var target = Path.Combine(RootDir, id!);
+            targetDir = target;
             var wasDisabled = Directory.Exists(target) && File.Exists(Path.Combine(target, Marker));
             var fresh = Path.Combine(RootDir, ".staging-" + Guid.NewGuid().ToString("N"));
             Directory.Move(stagingDir, fresh);
+            freshDir = fresh;
 
-            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
-            Directory.Move(fresh, target);
+            // Move the old copy aside instead of deleting it first. On Windows
+            // a locked file (antivirus scan, running plugin asset) makes both
+            // delete and move fail — but a failed delete leaves a half-wiped
+            // plugin, while a failed move leaves the original intact. Swapping
+            // back on the way out keeps "升级失败" from also meaning "插件没了".
+            string? backup = null;
+            if (Directory.Exists(target))
+            {
+                backup = Path.Combine(RootDir, ".backup-" + Guid.NewGuid().ToString("N"));
+                Directory.Move(target, backup);
+            }
+            try
+            {
+                Directory.Move(fresh, target);
+            }
+            catch
+            {
+                try
+                {
+                    if (backup is not null && !Directory.Exists(target)) Directory.Move(backup, target);
+                }
+                catch { /* restore failed too: the .backup- dir is recoverable by hand */ }
+                throw;
+            }
+            if (backup is not null)
+            {
+                try { Directory.Delete(backup, recursive: true); } catch { /* hidden leftover */ }
+            }
             if (wasDisabled) SetEnabled(id, false);
             return true;
         }
         catch (Exception ex)
         {
-            error = ex.Message;
+            error = "无法替换插件目录（可能仍被占用）：" + ex.Message;
             try { if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, recursive: true); } catch { }
+            // Only drop the staged copy when the target is back in place; if the
+            // restore failed too, keep both so nothing is lost for good.
+            try
+            {
+                if (freshDir is not null && targetDir is not null
+                    && Directory.Exists(targetDir) && Directory.Exists(freshDir))
+                    Directory.Delete(freshDir, recursive: true);
+            }
+            catch { }
             return false;
         }
     }

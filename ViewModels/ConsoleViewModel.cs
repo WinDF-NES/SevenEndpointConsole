@@ -363,6 +363,13 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
     /// Re-armed the moment the engine answers again.</summary>
     private void NotifyEngineLost(bool wasConnected)
     {
+        // Diagnostic/automation sessions set this to keep the window
+        // clickable while the engine heartbeat flaps; real users are
+        // unaffected (the variable is never set on normal machines).
+        if (Environment.GetEnvironmentVariable("SEVENENDPOINT_NO_ENGINE_DIALOG") == "1")
+        {
+            return;
+        }
         if (!_dialogArmed)
         {
             return;

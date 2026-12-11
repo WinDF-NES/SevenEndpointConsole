@@ -10,9 +10,14 @@ Widget {
     // the same structure as the host's built-in currentActivity.qml.
     text: backend ? backend.title : qsTr("SevenEndpoint 安全状态")
 
+    // Color follows `tone` only. Never depend on `online`: the rule engine
+    // does not emit that field, so it is always false and would mis-tint state.
+    // muted = offline/idle -> grey, danger -> orange, accent -> purple,
+    // anything else (healthy) -> green.
     property color stateColor: {
-        if (!backend || !backend.online) return "#8A9099"
+        if (!backend) return "#8A9099"
         switch (backend.tone) {
+        case "muted": return "#8A9099"
         case "danger": return "#D28B59"
         case "accent": return "#605ed2"
         default: return "#46CEA3"

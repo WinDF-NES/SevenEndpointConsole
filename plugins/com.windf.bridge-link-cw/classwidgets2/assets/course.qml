@@ -10,9 +10,13 @@ Widget {
     property bool inClass: backend && backend.tone === "accent"
 
     property color stateColor: {
-        if (inClass) return "#605ed2"
-        if (backend && backend.tone === "danger") return "#D28B59"
-        return "#46CEA3"
+        if (!backend) return "#8A9099"
+        switch (backend.tone) {
+        case "muted": return "#8A9099"
+        case "danger": return "#D28B59"
+        case "accent": return "#605ed2"
+        default: return "#46CEA3"
+        }
     }
 
     RowLayout {

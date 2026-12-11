@@ -7,13 +7,17 @@ import ClassWidgets.Theme
 Widget {
     id: root
     text: backend ? backend.title : qsTr("SevenEndpoint 实时扫描")
-    property bool scanning: backend && backend.online && backend.tone === "accent"
+    property bool scanning: backend && backend.tone === "accent"
 
+    // Color follows `tone` only (the rule engine does not emit `online`).
     property color stateColor: {
-        if (!backend || !backend.online) return "#8A9099"
-        if (backend.tone === "danger") return "#D28B59"
-        if (scanning) return "#605ed2"
-        return "#46CEA3"
+        if (!backend) return "#8A9099"
+        switch (backend.tone) {
+        case "muted": return "#8A9099"
+        case "danger": return "#D28B59"
+        case "accent": return "#605ed2"
+        default: return "#46CEA3"
+        }
     }
 
     // Mirrors the host's eventCountdown.qml: centered row, progress bar only

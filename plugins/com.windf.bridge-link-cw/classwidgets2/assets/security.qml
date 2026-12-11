@@ -6,9 +6,10 @@ import ClassWidgets.Theme
 
 Widget {
     id: root
-    text: backend ? backend.title : qsTr("SevenEndpoint")
+    // Native subtitle row (Widget.text) + a single centered value line —
+    // the same structure as the host's built-in currentActivity.qml.
+    text: backend ? backend.title : qsTr("SevenEndpoint 安全状态")
 
-    // Semantic colors match the host's own widget palette (currentActivity).
     property color stateColor: {
         if (!backend || !backend.online) return "#8A9099"
         switch (backend.tone) {
@@ -20,7 +21,7 @@ Widget {
 
     RowLayout {
         anchors.centerIn: parent
-        spacing: miniMode ? 6 : 10
+        spacing: miniMode ? 8 : 10
 
         Icon {
             icon: "ic_fluent_shield_20_regular"
@@ -28,19 +29,9 @@ Widget {
             color: root.stateColor
         }
 
-        ColumnLayout {
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 1
-
-            Title {
-                text: backend ? backend.value : qsTr("正在初始化")
-                color: root.stateColor
-            }
-
-            Subtitle {
-                visible: !miniMode && text.length > 0
-                text: backend ? backend.detail : ""
-            }
+        Title {
+            text: backend ? backend.value : qsTr("正在初始化")
+            color: root.stateColor
         }
     }
 }

@@ -16,9 +16,11 @@ Widget {
         return "#46CEA3"
     }
 
+    // Mirrors the host's eventCountdown.qml: centered row, progress bar only
+    // in normal mode. No extra text line that would overflow the fixed height.
     RowLayout {
         anchors.centerIn: parent
-        spacing: miniMode ? 6 : 10
+        spacing: miniMode ? 8 : 10
 
         Icon {
             icon: "ic_fluent_search_20_regular"
@@ -28,7 +30,7 @@ Widget {
 
         ColumnLayout {
             Layout.alignment: Qt.AlignVCenter
-            spacing: miniMode ? 0 : 2
+            spacing: 0
 
             Title {
                 text: backend ? backend.value : qsTr("正在初始化")
@@ -43,11 +45,6 @@ Widget {
                 to: 100
                 value: backend ? backend.progress : 0
                 primaryColor: root.stateColor
-            }
-
-            Subtitle {
-                visible: !miniMode && text.length > 0
-                text: backend ? backend.detail : ""
             }
         }
     }

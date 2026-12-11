@@ -66,6 +66,17 @@
       ]
     },
     {
+      "title": "通知调试",
+      "icon": "",
+      "rows": [
+        {
+          "label": "",
+          "type": "test-notify",
+          "hint": "选信息级或警告级后点发送：Class Widgets 2 端插件会在 1–2 秒内弹出提醒。没弹不要猜 —— 打开 Class Widgets 2 的「SevenEndpoint 联动」设置页，里面有「通知调试」面板，会直接告诉你通道是否注册、走了哪种调用签名、失败原因原文。"
+        }
+      ]
+    },
+    {
       "title": "联动玩法",
       "icon": "",
       "rows": [

@@ -208,8 +208,18 @@ public sealed partial class PluginPage : Page
         var root = new StackPanel { Spacing = 10 };
 
         var fields = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        var title = new TextBox { Width = 200, PlaceholderText = "标题（默认 SevenEndpoint 测试通知）" };
-        var body = new TextBox { Width = 300, PlaceholderText = "正文（可选）" };
+        var title = new TextBox { Width = 180, PlaceholderText = "标题（默认 SevenEndpoint 测试通知）" };
+        var body = new TextBox { Width = 260, PlaceholderText = "正文（可选）" };
+        // Level matters: Class Widgets 2 paints INFO and WARNING differently, so
+        // a debug run has to be able to ask for both. The old widget always sent
+        // INFO, which is why a broken warning style could not be reproduced here.
+        var level = new ComboBox
+        {
+            Width = 110,
+            ItemsSource = new[] { "信息级", "警告级" },
+            SelectedIndex = 0,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
         var send = new Button
         {
             Content = "发送测试通知",
@@ -222,6 +232,7 @@ public sealed partial class PluginPage : Page
         };
         fields.Children.Add(title);
         fields.Children.Add(body);
+        fields.Children.Add(level);
         fields.Children.Add(send);
         root.Children.Add(fields);
         root.Children.Add(status);
@@ -235,8 +246,12 @@ public sealed partial class PluginPage : Page
             }
             var t = string.IsNullOrWhiteSpace(title.Text) ? "SevenEndpoint 测试通知" : title.Text.Trim();
             var b = (body.Text ?? "").Trim();
-            var pushed = Services.PluginBridge.PushTestNotification(t, b);
-            status.Text = $"已推送 #{pushed.Id}（端口 {Services.PluginBridge.Port}）· ClassIsland 端插件将在 1–2 秒内弹出提醒";
+            var lv = level.SelectedIndex == 1 ? 2 : 0;
+            var pushed = Services.PluginBridge.PushTestNotification(t, b, "test", lv);
+            var tag = lv == 2 ? "警告级" : "信息级";
+            status.Text = $"已推送 #{pushed.Id} · {tag}（端口 {Services.PluginBridge.Port}）"
+                        + "· Class Widgets 2 / ClassIsland 端插件会在 1–2 秒内弹提醒；"
+                        + "若没弹，去端插件设置页的「通知调试」看通道诊断。";
         };
         if (!string.IsNullOrWhiteSpace(hint))
         {

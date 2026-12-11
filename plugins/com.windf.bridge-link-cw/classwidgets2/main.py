@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from typing import Any
 
 from ClassWidgets.SDK import CW2Plugin, ConfigBaseModel, PluginAPI
@@ -102,6 +103,15 @@ class Plugin(CW2Plugin):
         # lack it, so every call is best-effort and never blocks polling.
         self._notifier = None
         self._notifier_ready = False
+        # Notification debug ledger: every push attempt lands here so the
+        # settings page can answer "did it actually fire, and through which
+        # calling convention" without a debugger attached.
+        self._notify_log: list[dict[str, Any]] = []
+        self._notify_ok = 0
+        self._notify_fail = 0
+        self._notify_channel = ""
+        self._notify_last_error = ""
+        self._notify_init_error = ""
         self._last_test_id = 0
         self._last_scan_active = False
         self._last_verdict = ""
@@ -268,6 +278,75 @@ class Plugin(CW2Plugin):
         self._dispatch()
         self.notice.emit("已发起刷新")
 
+    # ------------------------- notification debug -------------------------
+    # Two slots back the settings page's "通知调试" block. They exist because
+    # "no toast appeared" has three very different causes — host has no
+    # notification API, provider registration returned None, or push() threw on
+    # a signature the host does not accept — and guessing between them from the
+    # widget alone is impossible.
+
+    @Slot(result=str)
+    def get_notify_debug_json(self) -> str:
+        api = getattr(self.api, "notification", None)
+        provider = self._notifier
+        version = ""
+        try:
+            version = str(getattr(self.api, "version", "") or "")
+        except Exception:
+            version = ""
+        payload = {
+            "host_api": type(api).__name__ if api is not None else "",
+            "host_version": version,
+            "registered": provider is not None,
+            "provider": getattr(provider, "name", "") if provider is not None else "",
+            # Which channels the host will actually render. A provider with
+            # system-only can "dispatch" and still show nothing when Windows
+            # toast permission is off — the debug panel must surface that.
+            "app_notify": getattr(provider, "use_app_notify", None) if provider is not None else None,
+            "system_notify": getattr(provider, "use_system_notify", None) if provider is not None else None,
+            "channel": self._notify_channel,
+            "ok": self._notify_ok,
+            "fail": self._notify_fail,
+            "last_error": self._notify_last_error,
+            "init_error": self._notify_init_error,
+            "log": self._notify_log[-6:],
+        }
+        return json.dumps(payload, ensure_ascii=False)
+
+    @Slot(str, result=str)
+    def send_test_notification(self, level: str) -> str:
+        """Push a test toast with the requested level and return the outcome.
+
+        ``level`` is "warning" or anything else for info. The settings page
+        prints the returned JSON verbatim, so a failing host shows the real
+        exception text instead of a silent no-op.
+        """
+        if self._disposed:
+            return json.dumps({"ok": False, "error": "插件已卸载"}, ensure_ascii=False)
+        if self._notifier is None:
+            self._init_notifier(force=True)
+        warn = str(level or "").strip().lower().startswith("warn")
+        numeric = 2 if warn else 0
+        name = "警告级" if warn else "信息级"
+        title = "SevenEndpoint 通知调试"
+        content = (f"{name}测试消息 · 若本行出现在 Class Widgets 通知里，说明通道正常"
+                   if warn else f"{name}测试消息 · 通道验证 OK")
+        ok, channel, error = self._push(title, content, numeric)
+        self._record_notify(title, numeric, ok, channel, error)
+        return json.dumps({
+            "ok": ok,
+            "channel": channel,
+            "error": error,
+            "registered": self._notifier is not None,
+            "init_error": self._notify_init_error,
+        }, ensure_ascii=False)
+
+    @Slot(result=str)
+    def retry_notifier(self) -> str:
+        """Re-run provider registration (host API may have been ready late)."""
+        self._init_notifier(force=True)
+        return self.get_notify_debug_json()
+
     def _reload_rules(self) -> None:
         try:
             self._rules = LinkageRules(self.config.rules_json)
@@ -278,16 +357,25 @@ class Plugin(CW2Plugin):
 
     # ------------------------- notifications -------------------------
 
-    def _init_notifier(self) -> None:
+    def _init_notifier(self, force: bool = False) -> None:
         """Register the SDK notification provider. Best-effort: a host without
-        api.notification simply gets no toasts; widget polling stays intact."""
-        if self._notifier_ready or self._disposed:
+        api.notification simply gets no toasts; widget polling stays intact.
+
+        ``force`` re-runs the registration even when a previous attempt was
+        already made, so the debug panel's "重新初始化通道" button can recover
+        from a host that registered late during startup.
+        """
+        if self._disposed:
+            return
+        if self._notifier_ready and not force:
             return
         self._notifier_ready = True
+        self._notify_init_error = ""
         provider_id = "com.windf.bridge-link.notify"
         try:
             notification = getattr(self.api, "notification", None)
             if notification is None:
+                self._notify_init_error = "宿主没有 notification API"
                 print("[SevenEndpoint/CW2] host has no notification API; toasts disabled")
                 return
             # Absolute icon path: relative names may not resolve from the host's
@@ -303,6 +391,12 @@ class Plugin(CW2Plugin):
             kwargs = dict(
                 provider_id=provider_id,
                 name="SevenEndpoint 防护提醒",
+                # App notification is the one the user actually sees: the host
+                # renders its own card above everything. System notifications
+                # alone are silently dropped whenever Windows focus assist (or
+                # a disabled toast permission) is on, which is exactly what
+                # "dispatched but nothing appeared" looked like.
+                use_app_notify=True,
                 use_system_notify=True,
             )
             if icon_path:
@@ -330,12 +424,20 @@ class Plugin(CW2Plugin):
                         continue
             self._notifier = provider
             if provider is None:
+                self._notify_init_error = "register_provider 返回空（宿主未提供通道）"
                 print("[SevenEndpoint/CW2] notification provider returned None; toasts disabled")
         except Exception as error:
+            self._notify_init_error = str(error)
             print(f"[SevenEndpoint/CW2] notification provider unavailable: {error}")
             self._notifier = None
 
-    def _notify(self, title: str, content: str) -> None:
+    def _notify(self, title: str, content: str, level: int = 0) -> bool:
+        """Push one toast and record the outcome for the debug panel."""
+        ok, channel, error = self._push(title, content, level)
+        self._record_notify(title, level, ok, channel, error)
+        return ok
+
+    def _push(self, title: str, content: str, level: int) -> tuple[bool, str, str]:
         """Push one toast. All failures are swallowed — notifications are a
         convenience, never a reason to break the data link.
 
@@ -348,27 +450,46 @@ class Plugin(CW2Plugin):
         """
         provider = self._notifier
         if provider is None or self._disposed:
-            return
+            return False, "", self._notify_init_error or "通知通道未注册"
         # NotificationLevel.INFO = 0, WARNING = 2.
-        level = 0
         attempts = (
-            (lambda: provider.push(level, title, content, 4000, True)),
-            (lambda: provider.push(title=title, message=content)),
-            (lambda: provider.push(title=title, content=content)),
+            ("positional", lambda: provider.push(level, title, content, 4000, True)),
+            ("kwargs-message", lambda: provider.push(title=title, message=content)),
+            ("kwargs-content", lambda: provider.push(title=title, content=content)),
         )
-        for push in attempts:
+        last_error = ""
+        for channel, push in attempts:
             try:
                 push()
-                return
+                return True, channel, ""
             except (TypeError, ValueError) as error:
                 # Signature mismatch: try the next calling convention.
-                last_error = error
+                last_error = str(error)
                 continue
             except Exception as error:
                 print(f"[SevenEndpoint/CW2] notification push failed: {error}")
-                return
+                return False, channel, str(error)
+        print(f"[SevenEndpoint/CW2] notification push failed (all signatures): {last_error}")
+        return False, "", last_error or "三种调用签名全部失败"
+
+    def _record_notify(self, title: str, level: int, ok: bool,
+                       channel: str, error: str) -> None:
+        if ok:
+            self._notify_ok += 1
+            self._notify_channel = channel
+            self._notify_last_error = ""
         else:
-            print(f"[SevenEndpoint/CW2] notification push failed (all signatures): {last_error}")
+            self._notify_fail += 1
+            self._notify_last_error = error
+        self._notify_log.append({
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "title": title,
+            "level": level,
+            "ok": ok,
+            "channel": channel,
+            "error": error,
+        })
+        del self._notify_log[:-12]
 
     def _evaluate_notifications(self, payload: dict[str, Any]) -> None:
         """Console-pushed test notice + scan lifecycle, mirroring the CI-side
@@ -388,7 +509,10 @@ class Plugin(CW2Plugin):
                 self._last_test_id = test_id
                 title = str(test.get("title") or "SevenEndpoint 测试通知")
                 body = str(test.get("body") or "来自 SevenEndpoint 控制台的调试消息")
-                self._notify(f"测试通知 · {title}", body)
+                # The console may ask for a warning-level toast so the debug
+                # button can verify both colours; absent means info.
+                self._notify(f"测试通知 · {title}", body,
+                             2 if self._as_int(test.get("level")) >= 2 else 0)
 
         # 2) Scan lifecycle: start / threat found / result verdict.
         scan = payload.get("scan")

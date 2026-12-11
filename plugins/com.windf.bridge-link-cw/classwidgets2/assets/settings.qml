@@ -74,6 +74,55 @@ FluentPage {
         }
     }
 
+    function pretty(raw) {
+        try {
+            return JSON.stringify(JSON.parse(raw), null, 2)
+        } catch (error) {
+            return String(raw)
+        }
+    }
+
+    function refreshNotifyDebug() {
+        if (!backend) {
+            notifyDebugText.text = qsTr("无法连接插件后端：请重新加载 SevenEndpoint 联动插件")
+            return
+        }
+        try {
+            notifyDebugText.text = root.pretty(backend.get_notify_debug_json())
+        } catch (error) {
+            notifyDebugText.text = qsTr("读取诊断失败：") + error
+        }
+    }
+
+    function sendTestNotify(level) {
+        if (!backend) {
+            notifyDebugText.text = qsTr("无法连接插件后端：请重新加载插件")
+            return
+        }
+        try {
+            var result = JSON.parse(backend.send_test_notification(level))
+            notifyDebugText.text = result.ok
+                ? qsTr("推送成功 · 通道 ") + (result.channel || "-")
+                : qsTr("推送失败：") + (result.error || qsTr("未知错误"))
+                    + (result.init_error ? qsTr("（通道：") + result.init_error + "）" : "")
+            root.refreshNotifyDebug()
+        } catch (error) {
+            notifyDebugText.text = qsTr("调用失败：") + error
+        }
+    }
+
+    function retryNotifier() {
+        if (!backend) {
+            notifyDebugText.text = qsTr("无法连接插件后端：请重新加载插件")
+            return
+        }
+        try {
+            notifyDebugText.text = root.pretty(backend.retry_notifier())
+        } catch (error) {
+            notifyDebugText.text = qsTr("重新初始化失败：") + error
+        }
+    }
+
     onBackendChanged: if (backend) Qt.callLater(loadSettings)
     Component.onCompleted: Qt.callLater(loadSettings)
 
@@ -183,6 +232,57 @@ FluentPage {
                 color: "#8A8A8A"
                 text: root.statusMessage !== "" ? root.statusMessage
                                                 : (root.dirty ? qsTr("有尚未应用的修改") : "")
+            }
+
+            SettingCard {
+                Layout.fillWidth: true
+                icon.name: "ic_fluent_alert_20_regular"
+                title: qsTr("通知调试")
+                description: qsTr("直接向宿主通知通道推一条消息，验证弹窗是否真的出现；失败时显示原始错误，不再静默。")
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 138
+                color: "#202020"
+                radius: 6
+                border.color: "#404040"
+
+                ScrollView {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    TextArea {
+                        id: notifyDebugText
+                        readOnly: true
+                        selectByMouse: true
+                        wrapMode: TextArea.Wrap
+                        font.family: "Consolas"
+                        font.pixelSize: 12
+                        text: qsTr("点「刷新诊断」读取通知通道状态")
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Button {
+                    text: qsTr("刷新诊断")
+                    onClicked: root.refreshNotifyDebug()
+                }
+                Button {
+                    text: qsTr("发送信息级")
+                    highlighted: true
+                    onClicked: root.sendTestNotify("info")
+                }
+                Button {
+                    text: qsTr("发送警告级")
+                    onClicked: root.sendTestNotify("warning")
+                }
+                Button {
+                    text: qsTr("重新初始化通道")
+                    onClicked: root.retryNotifier()
+                }
             }
         }
     }

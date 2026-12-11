@@ -45,6 +45,10 @@ public sealed class TestNotificationSnapshot
     [JsonPropertyName("title")] public string Title { get; set; } = "";
     [JsonPropertyName("body")] public string Body { get; set; } = "";
     [JsonPropertyName("kind")] public string Kind { get; set; } = "test";
+    /// <summary>0 = info, 2 = warning. Mirrors Class Widgets 2's
+    /// NotificationLevel so the debug button can prove the warning colour too;
+    /// clients that predate this field simply show the default level.</summary>
+    [JsonPropertyName("level")] public int Level { get; set; }
 }
 
 /// <summary>Serializable snapshot for GET /api/plugins.</summary>
@@ -90,7 +94,8 @@ public static class PluginBridge
     /// <summary>Queues a test notification that the ClassIsland client plugin
     /// picks up on its next /api/status poll. Used by the plugin detail page's
     /// debug section to verify the whole link end-to-end.</summary>
-    public static TestNotificationSnapshot PushTestNotification(string title, string body, string kind = "test")
+    public static TestNotificationSnapshot PushTestNotification(string title, string body,
+        string kind = "test", int level = 0)
     {
         lock (Gate)
         {
@@ -100,6 +105,7 @@ public static class PluginBridge
                 Title = string.IsNullOrWhiteSpace(title) ? "SevenEndpoint 测试通知" : title,
                 Body = body ?? "",
                 Kind = string.IsNullOrWhiteSpace(kind) ? "test" : kind,
+                Level = level >= 2 ? 2 : 0,
             };
             return _testNotification;
         }

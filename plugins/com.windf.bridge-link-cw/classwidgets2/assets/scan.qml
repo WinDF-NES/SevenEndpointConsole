@@ -9,81 +9,46 @@ Widget {
     text: backend ? backend.title : qsTr("SevenEndpoint 实时扫描")
     property bool scanning: backend && backend.online && backend.tone === "accent"
 
-    function statusColor() {
+    property color stateColor: {
         if (!backend || !backend.online) return "#8A9099"
-        if (backend.tone === "danger") return "#F06A6A"
-        if (scanning) return "#7C7CE8"
-        return "#4CC38A"
+        if (backend.tone === "danger") return "#D28B59"
+        if (scanning) return "#605ed2"
+        return "#46CEA3"
     }
 
     RowLayout {
-        anchors.fill: parent
-        anchors.margins: miniMode ? 6 : 10
-        spacing: miniMode ? 9 : 12
+        anchors.centerIn: parent
+        spacing: miniMode ? 6 : 10
 
-        Rectangle {
-            Layout.preferredWidth: miniMode ? 34 : 44
-            Layout.preferredHeight: miniMode ? 34 : 44
-            Layout.alignment: Qt.AlignVCenter
-            radius: width / 2
-            color: {
-                var c = root.statusColor()
-                return Qt.rgba(parseInt(c.slice(1, 3), 16) / 255,
-                               parseInt(c.slice(3, 5), 16) / 255,
-                               parseInt(c.slice(5, 7), 16) / 255, 0.16)
-            }
-            Icon {
-                anchors.centerIn: parent
-                icon: "ic_fluent_search_20_regular"
-                size: miniMode ? 18 : 24
-                color: root.statusColor()
-            }
+        Icon {
+            icon: "ic_fluent_search_20_regular"
+            size: miniMode ? 22 : 28
+            color: root.stateColor
         }
 
         ColumnLayout {
-            Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: miniMode ? 1 : 3
+            spacing: miniMode ? 0 : 2
 
-            Text {
-                Layout.fillWidth: true
-                text: backend ? backend.title : qsTr("SevenEndpoint 实时扫描")
-                color: "#8A9099"
-                font.pixelSize: 10
-                elide: Text.ElideRight
-            }
-            Text {
-                Layout.fillWidth: true
+            Title {
                 text: backend ? backend.value : qsTr("正在初始化")
-                color: root.statusColor()
-                font.pixelSize: miniMode ? 14 : 17
-                font.bold: true
-                elide: Text.ElideRight
+                color: root.stateColor
             }
+
             ProgressBar {
                 Layout.fillWidth: true
+                Layout.preferredWidth: 120
                 visible: !miniMode && root.scanning
                 from: 0
                 to: 100
                 value: backend ? backend.progress : 0
+                primaryColor: root.stateColor
             }
-            Text {
-                Layout.fillWidth: true
+
+            Subtitle {
                 visible: !miniMode && text.length > 0
                 text: backend ? backend.detail : ""
-                color: "#8A9099"
-                font.pixelSize: 10
-                elide: Text.ElideRight
             }
-        }
-
-        Rectangle {
-            Layout.preferredWidth: 4
-            Layout.fillHeight: true
-            Layout.alignment: Qt.AlignVCenter
-            radius: 2
-            color: root.statusColor()
-            visible: !miniMode
         }
     }
 }

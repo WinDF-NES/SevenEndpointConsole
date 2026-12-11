@@ -6,6 +6,7 @@ is kept in linkage.py so matching and validation remain testable without Qt.
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from ClassWidgets.SDK import CW2Plugin, ConfigBaseModel, PluginAPI
@@ -96,6 +97,23 @@ class Plugin(CW2Plugin):
         self._settings_page = "assets/settings.qml"
         self._last_dispatch_error = ""
 
+        # Notification provider (in-app + optional OS toast). The SDK exposes
+        # api.notification with register_provider/push; older 0.6.x hosts may
+        # lack it, so every call is best-effort and never blocks polling.
+        self._notifier = None
+        self._notifier_ready = False
+        self._last_test_id = 0
+        self._last_scan_active = False
+        self._last_verdict = ""
+        self._last_threats = 0
+        self._offline_announced = False
+
+        # Port probing mirrors the ClassIsland client: the console can move the
+        # Bridge off 29527, so a single hard-coded port would silently strand
+        # this plugin. Try the configured port, then shipped defaults + env.
+        self._resolved_port: int | None = None
+        self._probe_index = 0
+
         # QNetworkAccessManager is asynchronous: polling a cold or closed local
         # port never blocks Class Widgets' UI thread. A single in-flight reply
         # also prevents a slow endpoint from accumulating overlapping requests.
@@ -148,6 +166,8 @@ class Plugin(CW2Plugin):
         except Exception as error:
             print(f"[SevenEndpoint/CW2] settings registration failed: {error}")
             self.notice.emit(f"设置页注册失败：{error}")
+
+        self._init_notifier()
 
         self._subscribe(self.api.runtime.updated, self._on_runtime_event)
         self._subscribe(self.api.runtime.statusChanged, self._on_runtime_event)
@@ -256,27 +276,145 @@ class Plugin(CW2Plugin):
             self._rules = LinkageRules(DEFAULT_RULES_JSON)
             self.notice.emit(f"规则无效，已临时使用默认规则：{error}")
 
+    # ------------------------- notifications -------------------------
+
+    def _init_notifier(self) -> None:
+        """Register the SDK notification provider. Best-effort: a host without
+        api.notification simply gets no toasts; widget polling stays intact."""
+        if self._notifier_ready or self._disposed:
+            return
+        self._notifier_ready = True
+        try:
+            notification = getattr(self.api, "notification", None)
+            if notification is None:
+                print("[SevenEndpoint/CW2] host has no notification API; toasts disabled")
+                return
+            provider = notification.register_provider(
+                provider_id="com.windf.bridge-link.notify",
+                name="SevenEndpoint 防护提醒",
+                icon="icon.png",
+                use_system_notify=True,
+            )
+            self._notifier = provider
+        except Exception as error:
+            print(f"[SevenEndpoint/CW2] notification provider unavailable: {error}")
+            self._notifier = None
+
+    def _notify(self, title: str, content: str) -> None:
+        """Push one toast. All failures are swallowed — notifications are a
+        convenience, never a reason to break the data link."""
+        provider = self._notifier
+        if provider is None or self._disposed:
+            return
+        try:
+            provider.push(title=title, content=content)
+        except Exception as error:
+            print(f"[SevenEndpoint/CW2] notification push failed: {error}")
+
+    def _evaluate_notifications(self, payload: dict[str, Any]) -> None:
+        """Console-pushed test notice + scan lifecycle, mirroring the CI-side
+        provider. Called once per successful poll; dedupe via monotonic ids and
+        edge detection so a toast fires once, not every second."""
+        if self._disposed:
+            return
+
+        # 1) Explicit test notification from the console's plugin page.
+        test = payload.get("testNotification")
+        if isinstance(test, dict):
+            try:
+                test_id = int(test.get("id") or 0)
+            except (TypeError, ValueError):
+                test_id = 0
+            if test_id > 0 and test_id != self._last_test_id:
+                self._last_test_id = test_id
+                title = str(test.get("title") or "SevenEndpoint 测试通知")
+                body = str(test.get("body") or "来自 SevenEndpoint 控制台的调试消息")
+                self._notify(f"测试通知 · {title}", body)
+
+        # 2) Scan lifecycle: start / threat found / result verdict.
+        scan = payload.get("scan")
+        if not isinstance(scan, dict):
+            scan = {}
+        active = bool(scan.get("active", False))
+        threats = self._as_int(scan.get("threats"))
+        verdict = str(scan.get("verdict") or "")
+        source = str(scan.get("source") or "engine")
+
+        if active and threats > 0 and self._last_threats == 0:
+            self._notify("SevenEndpoint 发现威胁", f"已发现 {threats} 项威胁 · 来源 {self._source_name(source)}")
+        self._last_threats = threats
+
+        if active and not self._last_scan_active:
+            self._notify("SevenEndpoint 开始扫描", f"来源：{self._source_name(source)}")
+        self._last_scan_active = active
+
+        if not active and verdict and verdict != self._last_verdict:
+            self._last_verdict = verdict
+            self._notify(f"扫描{self._verdict_name(verdict)}",
+                         f"来源：{self._source_name(source)} · 威胁 {threats}")
+
+    @staticmethod
+    def _source_name(source: str) -> str:
+        return {"engine": "本地引擎", "guard": "下载防护", "usb": "U 盘扫描"}.get(source, "扫描")
+
+    @staticmethod
+    def _verdict_name(verdict: str) -> str:
+        return {"clean": "完成（安全）", "threats": "完成（发现威胁）",
+                "canceled": "已取消", "error": "出错", "blocked": "已拦截"}.get(verdict, "完成")
+
     # ------------------------- Bridge polling -------------------------
 
     def _restart_polling(self) -> None:
         self._stop_reply()
         self._timer.stop()
+        # Settings (port / interval / rules) may have changed — forget the
+        # previously resolved port and re-probe from the top.
+        self._resolved_port = None
+        self._probe_index = 0
         if not self.config.enabled or self._disposed:
             self._dispatch()
             return
         self._timer.start(self.config.poll_interval_ms)
         QTimer.singleShot(0, self._poll_bridge)
 
+    def _candidate_ports(self) -> list[int]:
+        """Probe order mirrors the CI client: env override, configured port,
+        then the console's quick-port defaults."""
+        ports: list[int] = []
+
+        def add(value: Any) -> None:
+            try:
+                port = int(value)
+            except (TypeError, ValueError):
+                return
+            if 1024 <= port <= 65535 and port not in ports:
+                ports.append(port)
+
+        add(os.environ.get("SEVENENDPOINT_BRIDGE_PORT"))
+        add(self.config.bridge_port)
+        for default in (29527, 30000, 40000):
+            add(default)
+        return ports
+
+    def _current_port(self) -> int:
+        if self._resolved_port is not None:
+            return self._resolved_port
+        candidates = self._candidate_ports()
+        if not candidates:
+            return self.config.bridge_port
+        return candidates[self._probe_index % len(candidates)]
+
     def _poll_bridge(self) -> None:
         if self._disposed or not self.config.enabled or self._reply is not None:
             return
-        request = QNetworkRequest(QUrl(f"http://127.0.0.1:{self.config.bridge_port}/api/status"))
+        port = self._current_port()
+        request = QNetworkRequest(QUrl(f"http://127.0.0.1:{port}/api/status"))
         request.setTransferTimeout(2000)
         reply = self._network.get(request)
         self._reply = reply
-        reply.finished.connect(lambda reply=reply: self._on_reply(reply))
+        reply.finished.connect(lambda reply=reply, p=port: self._on_reply(reply, p))
 
-    def _on_reply(self, reply: QNetworkReply) -> None:
+    def _on_reply(self, reply: QNetworkReply, port: int) -> None:
         if reply is not self._reply:
             reply.deleteLater()
             return
@@ -292,8 +430,19 @@ class Plugin(CW2Plugin):
             payload = json.loads(bytes(reply.readAll()).decode("utf-8"))
             if not isinstance(payload, dict):
                 raise ValueError("Bridge 返回值不是 JSON 对象")
+            # This port answered: lock it so subsequent polls skip the probe.
+            self._resolved_port = port
             self._apply_bridge_payload(payload)
+            self._evaluate_notifications(payload)
         except Exception as error:
+            # Only advance the probe while unresolved, so a console that moved
+            # ports is rediscovered — but a resolved port that momentarily
+            # errors does not cause a needless port scan.
+            if self._resolved_port is None:
+                self._probe_index += 1
+            else:
+                self._resolved_port = None
+                self._probe_index = 0
             self._mark_offline(str(error))
         finally:
             reply.deleteLater()
@@ -315,9 +464,10 @@ class Plugin(CW2Plugin):
         scan = payload.get("scan")
         if not isinstance(scan, dict):
             scan = {}
+        self._offline_announced = False
         self._state["bridge"] = {
             "online": True,
-            "port": self.config.bridge_port,
+            "port": self._resolved_port or self.config.bridge_port,
             "error": "",
         }
         self._state["protection"] = {
@@ -350,6 +500,13 @@ class Plugin(CW2Plugin):
         # Never let a stale threat from the last successful reply override the
         # offline rule after the console closes.
         self._state["scan"] = self._initial_state()["scan"]
+        # Announce the transition once (edge-triggered), not every failed poll.
+        if not self._offline_announced:
+            self._offline_announced = True
+            self._notify("SevenEndpoint 未连接", "本机 Bridge 未响应 · 请确认控制台运行且已开启联动")
+        self._last_scan_active = False
+        self._last_threats = 0
+        self._last_verdict = ""
 
     # ------------------------- runtime and target updates -------------------------
 

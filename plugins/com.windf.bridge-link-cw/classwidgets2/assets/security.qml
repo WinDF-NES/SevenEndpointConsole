@@ -31,23 +31,31 @@ Widget {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: 4
 
             Text {
                 Layout.fillWidth: true
+                Layout.minimumHeight: 16
                 text: backend ? backend.title : qsTr("SevenEndpoint")
                 color: "#8A8A8A"
-                elide: Text.ElideRight
-            }
-            Title {
-                Layout.fillWidth: true
-                text: backend ? backend.value : qsTr("正在初始化")
+                font.pixelSize: 11
                 elide: Text.ElideRight
             }
             Text {
                 Layout.fillWidth: true
+                Layout.minimumHeight: 22
+                text: backend ? backend.value : qsTr("正在初始化")
+                color: root.toneColor()
+                font.pixelSize: 16
+                font.bold: true
+                elide: Text.ElideRight
+            }
+            Text {
+                Layout.fillWidth: true
+                Layout.minimumHeight: 16
                 text: backend ? backend.detail : ""
                 color: "#8A8A8A"
+                font.pixelSize: 11
                 elide: Text.ElideRight
             }
         }

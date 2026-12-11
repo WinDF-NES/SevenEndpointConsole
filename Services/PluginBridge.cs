@@ -81,6 +81,12 @@ public static class PluginBridge
     private static long _testId;
     private static TestNotificationSnapshot? _testNotification;
 
+    /// <summary>Port actually bound by <see cref="Loop"/>. A configured port
+    /// blocked by another process (e.g. Windows HTTP.sys reserving 30000) makes
+    /// the loop fall back to another candidate; the UI and clients must show
+    /// the port that really answers, not the requested one.</summary>
+    private static int _boundPort;
+
     /// <summary>Queues a test notification that the ClassIsland client plugin
     /// picks up on its next /api/status poll. Used by the plugin detail page's
     /// debug section to verify the whole link end-to-end.</summary>
@@ -99,9 +105,8 @@ public static class PluginBridge
         }
     }
 
-    /// <summary>Effective port. A plugin or the user sets it with the
-    /// plugin-override key <c>bridgePort</c>; default 29527.</summary>
-    public static int Port
+    /// <summary>Requested port from plugin/user preferences; default 29527.</summary>
+    public static int RequestedPort
     {
         get
         {
@@ -112,8 +117,37 @@ public static class PluginBridge
         }
     }
 
+    /// <summary>Effective port shown to UI/clients. Once the loop has bound a
+    /// socket this is the port that actually answers (which may differ from
+    /// <see cref="RequestedPort"/> after a fallback).</summary>
+    public static int Port => _boundPort > 0 ? _boundPort : RequestedPort;
+
+    /// <summary>Fallback order when the requested port is occupied. The
+    /// requested port is always first; shipped defaults follow so a hostile
+    /// HTTP.sys reservation on one port does not leave the bridge permanently
+    /// offline.</summary>
+    private static IEnumerable<int> CandidatePorts()
+    {
+        yield return RequestedPort;
+        foreach (var p in new[] { 29527, 40000, 30001, 29528 })
+            if (p != RequestedPort) yield return p;
+    }
+
     public static bool Enabled
-        => AppSettings.Flag("bridge", false) || AppSettings.Flag("plugin.bridge", false);
+        => !AppSettings.Flag("bridge_optout", false)
+           && (AppSettings.Flag("bridge", false)
+               || AppSettings.Flag("plugin.bridge", false)
+               || HasLinkPlugin());
+
+    /// <summary>A bridge-link plugin being enabled is itself an opt-in: its
+    /// desktop widgets cannot function without the localhost listener, so an
+    /// installed-and-enabled link plugin opens the Bridge automatically.
+    /// An explicit user "close Bridge" action is still honoured via the
+    /// bridge_optout flag, so this never re-opens a listener the user shut.</summary>
+    private static bool HasLinkPlugin()
+        => PluginRuntime.Enabled.Any(p =>
+               string.Equals(p.Id, "com.windf.bridge-link", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(p.Id, "com.windf.bridge-link-cw", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Starts the listener once per process, on the UI thread's
     /// dispatcher so commands can be marshalled straight back.</summary>
@@ -126,7 +160,7 @@ public static class PluginBridge
             _started = true;
         }
         Task.Run(Loop);
-        App.DevLog("bridge started on 127.0.0.1:" + Port);
+        App.DevLog("bridge start requested on 127.0.0.1:" + RequestedPort);
     }
 
     /// <summary>Re-evaluates after an overlay refresh: a plugin just flipped
@@ -138,6 +172,7 @@ public static class PluginBridge
             try { _listener?.Stop(); _listener = null; }
             catch (Exception) { }
             _started = false;
+            _boundPort = 0;
         }
         Start();
     }
@@ -146,25 +181,43 @@ public static class PluginBridge
     {
         while (_started)
         {
-            HttpListener listener;
-            try
+            HttpListener? listener = null;
+            bool bound = false;
+            foreach (var port in CandidatePorts())
             {
-                listener = new HttpListener();
-                listener.Prefixes.Add("http://127.0.0.1:" + Port + "/");
-                listener.Start();
+                if (!_started) return;
+                try
+                {
+                    var candidate = new HttpListener();
+                    candidate.Prefixes.Add("http://127.0.0.1:" + port + "/");
+                    candidate.Start();
+                    listener = candidate;
+                    lock (Gate) _boundPort = port;
+                    bound = true;
+                    if (port != RequestedPort)
+                        App.DevLog($"bridge requested port {RequestedPort} unavailable; fell back to {port}");
+                    App.DevLog("bridge listening on 127.0.0.1:" + port);
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    App.DevLog($"bridge port {port} unavailable: {ex.Message}");
+                }
             }
-            catch (Exception ex)
+            if (!bound)
             {
-                App.DevLog("bridge start failed: " + ex.Message);
-                return;
+                App.DevLog("bridge failed to bind any candidate port; retrying in 2s");
+                await Task.Delay(2000);
+                continue;
             }
-            lock (Gate) _listener = listener;
+            var active = listener!;
+            lock (Gate) _listener = active;
 
             try
             {
                 while (_started)
                 {
-                    var ctx = await listener.GetContextAsync();
+                    var ctx = await active.GetContextAsync();
                     _ = Task.Run(() => Handle(ctx));
                 }
             }
@@ -174,8 +227,8 @@ public static class PluginBridge
             }
             finally
             {
-                try { listener.Close(); } catch (Exception) { }
-                lock (Gate) { if (ReferenceEquals(_listener, listener)) _listener = null; }
+                try { active.Close(); } catch (Exception) { }
+                lock (Gate) { if (ReferenceEquals(_listener, active)) _listener = null; }
             }
 
             if (_started) await Task.Delay(2000);

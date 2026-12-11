@@ -21,17 +21,23 @@ Widget {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 3
+            spacing: 4
 
             Text {
                 Layout.fillWidth: true
+                Layout.minimumHeight: 16
                 text: backend ? backend.title : qsTr("课程联动")
                 color: "#8A8A8A"
+                font.pixelSize: 11
                 elide: Text.ElideRight
             }
-            Title {
+            Text {
                 Layout.fillWidth: true
+                Layout.minimumHeight: 22
                 text: backend ? backend.value : qsTr("正在初始化")
+                color: "#605ED2"
+                font.pixelSize: 16
+                font.bold: true
                 elide: Text.ElideRight
             }
             ProgressBar {
@@ -42,8 +48,10 @@ Widget {
             }
             Text {
                 Layout.fillWidth: true
+                Layout.minimumHeight: 16
                 text: backend ? backend.detail : ""
                 color: "#8A8A8A"
+                font.pixelSize: 11
                 elide: Text.ElideRight
             }
         }

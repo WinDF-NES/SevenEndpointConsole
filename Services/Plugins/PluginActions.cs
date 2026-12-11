@@ -382,6 +382,12 @@ public static class PluginActions
                     if (bool.TryParse(value, out var flagValue))
                     {
                         AppSettings.SetFlag(key, flagValue);
+                        // "bridge" is special: an explicit close must stick even
+                        // though an enabled link plugin is itself an opt-in. Keep
+                        // the inverse in bridge_optout so PluginBridge.Enabled
+                        // honours the user's last decision either way.
+                        if (string.Equals(key, "bridge", StringComparison.OrdinalIgnoreCase))
+                            AppSettings.SetFlag("bridge_optout", !flagValue);
                         Say(Localization.T("Plug_Applied") + ": " + key + "=" + flagValue);
                         PluginRuntime.Refresh(invalidateRules: false);
                         MainWindow.Shell?.ApplyPluginOverlays();

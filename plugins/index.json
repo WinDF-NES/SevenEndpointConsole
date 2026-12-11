@@ -299,7 +299,7 @@
     {
       "id": "com.windf.bridge-link-cw",
       "name": "ClassWidget 联动助手",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "type": "feature",
       "category": "tool",
       "author": "WinDF-NES",
@@ -323,7 +323,7 @@
         "icon.png",
         "classwidgets2/sevenendpoint-classwidgets2.cwplugin"
       ],
-      "size": 501156
+      "size": 503319
     },
     {
       "id": "com.windf.cleaner",

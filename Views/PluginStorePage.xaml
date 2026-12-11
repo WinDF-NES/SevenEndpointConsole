@@ -384,6 +384,8 @@
                                     VerticalAlignment="Center" Margin="0,0,10,0">
                             <HyperlinkButton x:Name="DownloadClassIslandLink" Click="OnDownloadClassIsland"
                                              Content="下载 ClassIsland 端插件" Visibility="Collapsed"/>
+                            <HyperlinkButton x:Name="DownloadClassWidgetLink" Click="OnDownloadClassWidget"
+                                             Content="下载 ClassWidget 端插件" Visibility="Collapsed"/>
                             <HyperlinkButton x:Name="HomeLink" Click="OnHomepageClick"
                                              VerticalAlignment="Center"/>
                         </StackPanel>

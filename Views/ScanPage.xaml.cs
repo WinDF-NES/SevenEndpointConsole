@@ -94,6 +94,7 @@ public sealed partial class ScanPage : Page
     private readonly List<DriveRow> _drives = new();
     private readonly List<ThreatRow> _threats = new();
     private bool _busy;
+    private bool _picking;
     private bool _initialised;
     private double _lastPercent;
     private readonly Microsoft.UI.Dispatching.DispatcherQueue _uiQueue;
@@ -114,6 +115,7 @@ public sealed partial class ScanPage : Page
         // drive list) and leave a running scan's progress untouched.
         Loaded += async (_, _) =>
         {
+            ApplyResponsiveColumns();
             if (!_initialised)
             {
                 _initialised = true;
@@ -131,6 +133,11 @@ public sealed partial class ScanPage : Page
             }
         };
 
+        // Narrow viewports must stack the two-column cards instead of clipping
+        // the right card off-screen (the shell sidebar eats ~200px, so even a
+        // 1280px window leaves less than the 550px the full-scan row demanded).
+        Root.SizeChanged += (_, _) => ApplyResponsiveColumns();
+
         // No Cancel on Unloaded: with the page cached, switching away must let
         // a running scan continue in the background; the process ending is what
         // stops it for real.
@@ -138,6 +145,99 @@ public sealed partial class ScanPage : Page
         // Dynamic brushes re-pin themselves on a theme flip; this just keeps
         // the status dot's semantic colour correct after a state change.
         Root.ActualThemeChanged += (_, _) => ApplyDynamicBrushes();
+    }
+
+    /// <summary>Collapses the two-column card rows to stacked single columns
+    /// when the viewport cannot fit both columns at their minimum widths.
+    /// Idempotent: re-applying the same shape is a no-op.</summary>
+    private void ApplyResponsiveColumns()
+    {
+        try
+        {
+            var narrow = Root.ActualWidth < 640;
+
+            // ModeGrid: file + quick scan cards. The stacked shape needs row
+            // definitions too — a single shared column with no rows would
+            // draw both cards on top of each other.
+            if (narrow)
+            {
+                if (ModeGrid.RowDefinitions.Count == 0)
+                {
+                    ModeGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
+                    ModeGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
+                }
+                if (ModeGrid.ColumnDefinitions.Count != 1)
+                {
+                    ModeGrid.ColumnDefinitions.Clear();
+                    ModeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    ModeGrid.ColumnSpacing = 0;
+                }
+                Grid.SetColumn(FileCard, 0);
+                Grid.SetRow(FileCard, 0);
+                Grid.SetColumn(QuickCard, 0);
+                Grid.SetRow(QuickCard, 1);
+                QuickCard.Margin = new Thickness(0, 14, 0, 0);
+            }
+            else
+            {
+                if (ModeGrid.RowDefinitions.Count != 0) ModeGrid.RowDefinitions.Clear();
+                if (ModeGrid.ColumnDefinitions.Count != 2)
+                {
+                    ModeGrid.ColumnDefinitions.Clear();
+                    ModeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
+                    ModeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
+                    ModeGrid.ColumnSpacing = 14;
+                }
+                Grid.SetColumn(FileCard, 0);
+                Grid.SetRow(FileCard, 0);
+                Grid.SetColumn(QuickCard, 1);
+                Grid.SetRow(QuickCard, 0);
+                QuickCard.Margin = new Thickness(0);
+            }
+
+            // FullGrid: drive list + action column, same row treatment.
+            if (narrow)
+            {
+                if (FullGrid.RowDefinitions.Count == 0)
+                {
+                    FullGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
+                    FullGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
+                }
+                if (FullGrid.ColumnDefinitions.Count != 1)
+                {
+                    FullGrid.ColumnDefinitions.Clear();
+                    FullGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    FullGrid.ColumnSpacing = 0;
+                }
+                Grid.SetColumn(FullDrivesPanel, 0);
+                Grid.SetRow(FullDrivesPanel, 0);
+                Grid.SetColumn(FullActionsPanel, 0);
+                Grid.SetRow(FullActionsPanel, 1);
+                FullActionsPanel.Margin = new Thickness(0, 12, 0, 0);
+            }
+            else
+            {
+                if (FullGrid.RowDefinitions.Count != 0) FullGrid.RowDefinitions.Clear();
+                if (FullGrid.ColumnDefinitions.Count != 2)
+                {
+                    FullGrid.ColumnDefinitions.Clear();
+                    FullGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 320 });
+                    FullGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+                    FullGrid.ColumnSpacing = 20;
+                }
+                Grid.SetColumn(FullDrivesPanel, 0);
+                Grid.SetRow(FullDrivesPanel, 0);
+                Grid.SetColumn(FullActionsPanel, 1);
+                Grid.SetRow(FullActionsPanel, 0);
+                FullActionsPanel.Margin = new Thickness(0);
+            }
+        }
+        catch (Exception ex)
+        {
+            // A layout helper must never take the page down; the XAML defaults
+            // remain usable.
+            App.DevLog("scan: responsive layout — " + ex.Message);
+        }
     }
 
     private async Task RunHeadlessProbeAsync()
@@ -239,20 +339,45 @@ public sealed partial class ScanPage : Page
 
     private async Task OnPickFileCore()
     {
-        if (!EnsureEngine() || _busy) return;
+        if (!EnsureEngine() || _busy || _picking) return;
 
-        var picker = new FileOpenPicker();
-        WinRT.Interop.InitializeWithWindow.Initialize(picker,
-            WinRT.Interop.WindowNative.GetWindowHandle(MainWindow.Shell));
-        picker.FileTypeFilter.Add("*");
-        var file = await picker.PickSingleFileAsync();
+        // Hold the busy state across the picker: while the file dialog was
+        // open the old code left every entry point enabled, so "pick a file"
+        // plus "quick scan" could run two engines concurrently.
+        _picking = true;
+        SetRunning(true, showStop: false);
+        Windows.Storage.StorageFile? file = null;
+        try
+        {
+            var picker = new FileOpenPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(picker,
+                WinRT.Interop.WindowNative.GetWindowHandle(MainWindow.Shell));
+            picker.FileTypeFilter.Add("*");
+            file = await picker.PickSingleFileAsync();
+        }
+        finally
+        {
+            _picking = false;
+            if (file is null) SetRunning(false); // user cancelled the dialog
+        }
         if (file is null) return;
 
         await RunAsync(async ct =>
         {
             Prepare();
             ProgressText.Text = Localization.T("Scan_Preparing");
-            var v = await LocalEngineService.ScanFileAsync(file.Path, ct);
+            EngineVerdict v;
+            try
+            {
+                v = await LocalEngineService.ScanFileAsync(file.Path, ct);
+            }
+            catch (TimeoutException)
+            {
+                // A hung engine on a huge image must end in words, not an
+                // indeterminate bar that never resolves.
+                return new ScanRun(new List<EngineVerdict>(), 0, 0, 0, 0,
+                    TimedOut: true, Truncated: false, Canceled: false);
+            }
             var found = v.Malware ? new List<EngineVerdict> { v } : new List<EngineVerdict>();
             return new ScanRun(found, 1, found.Count, 0, v.Error ? 1 : 0, false, false, false);
         }, Path.GetFileName(file.Path));
@@ -263,7 +388,7 @@ public sealed partial class ScanPage : Page
 
     private async Task OnQuickCore()
     {
-        if (!EnsureEngine() || _busy) return;
+        if (!EnsureEngine() || _busy || _picking) return;
         var targets = new[]
         {
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
@@ -284,7 +409,7 @@ public sealed partial class ScanPage : Page
 
     private async Task OnFullCore()
     {
-        if (!EnsureEngine() || _busy) return;
+        if (!EnsureEngine() || _busy || _picking) return;
         var selected = _drives.Where(d => d.Selected).Select(d => d.Root).ToList();
         if (selected.Count == 0)
         {
@@ -324,7 +449,12 @@ public sealed partial class ScanPage : Page
                 MaxCandidates = 20000,
                 BatchSize = 2000,
                 BatchTimeout = TimeSpan.FromMinutes(4),
-                EnumerationBudget = TimeSpan.FromSeconds(12),
+                // The walk runs on a pool thread with live progress reports, so
+                // it no longer needs the tiny budget that once protected the UI
+                // thread. 12s truncated a big volume after a corner of it and
+                // read as "the scan stopped by itself"; 2 minutes still bounds
+                // the phase while covering real disks.
+                EnumerationBudget = TimeSpan.FromSeconds(120),
             };
             var outcome = await LocalEngineService
                 .ScanTreeAsync(targets[i], options, bridge, ct);
@@ -443,7 +573,9 @@ public sealed partial class ScanPage : Page
                 : run is { Threats: > 0 } ? "threats" : "clean";
             ScanStatusHub.EngineEnd(run?.Threats ?? 0, verdict);
             ScanBar.IsIndeterminate = false;
-            ScanBar.Value = 100;
+            // 100% belongs to a completed run only. Jumping the bar to full on
+            // a cancel or an error read as "the scan finished successfully".
+            if (error is null && run is { Canceled: false }) ScanBar.Value = 100;
             if (error is not null)
             {
                 ResultText.Text = string.Format(Localization.T("Scan_Error"), error.Message);
@@ -453,9 +585,11 @@ public sealed partial class ScanPage : Page
         }));
     }
 
-    private void SetRunning(bool on)
+    private void SetRunning(bool on, bool showStop = true)
     {
-        StopButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        // While the file picker owns the screen there is no scan to stop, so
+        // the stop button stays hidden even though the entries are locked.
+        StopButton.Visibility = on && showStop ? Visibility.Visible : Visibility.Collapsed;
         FileButton.IsEnabled = !on;
         QuickButton.IsEnabled = !on;
         FullButton.IsEnabled = !on;
@@ -479,8 +613,11 @@ public sealed partial class ScanPage : Page
         };
         if (run.Checked == 0 && run.Threats == 0)
             notes.Add(Localization.T("Scan_NoCandidates"));
-        if (run.Skipped > 0)
-            notes.Add(string.Format(Localization.T("Scan_Skipped"), run.Skipped));
+        // Errors (read failures) used to be counted but never shown — the user
+        // had no way to know part of the volume could not be read. The
+        // "inaccessible files" label already covers both categories.
+        if (run.Skipped + run.Errors > 0)
+            notes.Add(string.Format(Localization.T("Scan_Skipped"), run.Skipped + run.Errors));
         if (run.Truncated)
             notes.Add(Localization.T("Scan_Truncated"));
         if (run.TimedOut)

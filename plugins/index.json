@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-11",
   "repository": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "raw": "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/",
   "plugins": [
@@ -295,6 +295,35 @@
         "classisland/sevenendpoint-classisland.cipx"
       ],
       "size": 202362
+    },
+    {
+      "id": "com.windf.bridge-link-cw",
+      "name": "ClassWidget 联动助手",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "WinDF-NES",
+      "description": "本机 Bridge 开关与端口管理（只绑 127.0.0.1，默认端口 29527）。ClassWidget 用户可在详情页下载端插件 .cwplugin：桌面常驻三个组件（安全状态 / 扫描进度 / 课程联动），规则引擎可配置 all/any 条件与目标组件。需 Class Widgets 2 API ≥ 0.6.0。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "navIcon": "🧩",
+      "screenshots": [],
+      "tags": [
+        "ClassWidget",
+        "Class Widgets 2",
+        "Bridge",
+        "联动"
+      ],
+      "minVersion": "1.3.0",
+      "path": "com.windf.bridge-link-cw/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "classwidgets2/sevenendpoint-classwidgets2.cwplugin"
+      ],
+      "size": 501156
     },
     {
       "id": "com.windf.cleaner",

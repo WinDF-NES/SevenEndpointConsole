@@ -1,0 +1,101 @@
+{
+  "title": "ClassWidget 联动助手",
+  "subtitle": "本机 Bridge：Class Widgets 2 桌面组件实时显示控制台状态",
+  "sections": [
+    {
+      "title": "Bridge 状态",
+      "icon": "",
+      "rows": [
+        {
+          "label": "Bridge 开关",
+          "bind": "flag:bridge",
+          "hint": "只绑 127.0.0.1，永不监听外网"
+        },
+        {
+          "label": "端口",
+          "bind": "bridge-port",
+          "hint": "默认 29527"
+        },
+        {
+          "label": "状态地址",
+          "bind": "bridge-url",
+          "hint": "CW 端插件轮询此地址"
+        }
+      ]
+    },
+    {
+      "title": "快捷操作",
+      "icon": "",
+      "rows": [
+        {
+          "label": "开启 Bridge",
+          "type": "link",
+          "action": "set:flag:bridge=true",
+          "hint": "开启后即可被 ClassWidget 读取"
+        },
+        {
+          "label": "关闭 Bridge",
+          "type": "link",
+          "action": "set:flag:bridge=false",
+          "hint": "立即停掉监听"
+        },
+        {
+          "label": "端口 → 29527",
+          "type": "link",
+          "action": "set:bridgePort=29527",
+          "hint": "默认端口"
+        },
+        {
+          "label": "端口 → 30000",
+          "type": "link",
+          "action": "set:bridgePort=30000",
+          "hint": "避开占用时使用"
+        },
+        {
+          "label": "端口 → 40000",
+          "type": "link",
+          "action": "set:bridgePort=40000",
+          "hint": "多实例场景"
+        },
+        {
+          "label": "复制状态地址",
+          "type": "link",
+          "action": "copy:bridge-url",
+          "hint": "粘进任意 HTTP 客户端"
+        }
+      ]
+    },
+    {
+      "title": "联动玩法",
+      "icon": "",
+      "rows": [
+        {
+          "label": "接入指南 ↗",
+          "type": "link",
+          "url": "https://github.com/WinDF-NES/SevenEndpointConsole/blob/main/plugins/com.windf.bridge-link-cw/classwidgets2/README.md",
+          "hint": "组件说明、联动规则语法与验证要点"
+        },
+        {
+          "label": "打开云扫描",
+          "type": "link",
+          "action": "open:cloud",
+          "hint": "让 CW 组件的扫描进度动起来"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "开启 Bridge",
+      "kind": "set:flag:bridge=true"
+    },
+    {
+      "label": "复制状态地址",
+      "kind": "copy:bridge-url"
+    },
+    {
+      "label": "刷新数据",
+      "kind": "refresh"
+    }
+  ]
+}

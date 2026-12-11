@@ -165,26 +165,36 @@ public static class QuarantineStore
 
     private static void EnsureLoaded()
     {
+        // Loading and publishing the manifest must be one atomic operation.
+        // Setting _loaded before the read allowed another thread to add and save
+        // a new entry, which the slower initial load then cleared and replaced.
         lock (Gate)
         {
             if (_loaded) return;
-            _loaded = true;
-        }
-        try
-        {
-            if (!File.Exists(FilePath)) return;
-            var data = JsonSerializer.Deserialize<List<QuarantineEntry>>(File.ReadAllText(FilePath));
-            if (data is null) return;
-            lock (Gate)
+            try
             {
-                EntriesList.Clear();
-                EntriesList.AddRange(data);
+                if (File.Exists(FilePath))
+                {
+                    var data = JsonSerializer.Deserialize<List<QuarantineEntry>>(File.ReadAllText(FilePath));
+                    if (data is not null)
+                    {
+                        EntriesList.Clear();
+                        EntriesList.AddRange(data);
+                    }
+                }
             }
-        }
-        catch
-        {
-            // a broken manifest must not take the page down; orphaned files
-            // stay in the folder and can be cleaned by hand
+            catch
+            {
+                // A broken manifest must not take the page down; orphaned files
+                // stay in the folder and can be cleaned by hand.
+            }
+            finally
+            {
+                // Mark loaded even for a missing/broken manifest so every caller
+                // does not retry the same disk read. The lock is released only
+                // after the in-memory list has reached its final initial state.
+                _loaded = true;
+            }
         }
     }
 

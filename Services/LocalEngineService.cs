@@ -242,17 +242,22 @@ public static class LocalEngineService
 
     public static async Task<EngineVerdict> ScanFileAsync(string path, CancellationToken ct)
     {
-        var lines = await RunAsync(path, ct, null, null).ConfigureAwait(false);
-        foreach (var line in lines.Lines)
+        // A single file used to run with no ceiling: a hung or extremely slow
+        // engine pass on a huge image parked the page on an indeterminate bar
+        // forever. Two minutes covers every PE the picker can realistically
+        // target; past that the caller reports the timeout in words.
+        var (lines, timedOut) = await RunAsync(path, ct, null, TimeSpan.FromMinutes(2)).ConfigureAwait(false);
+        foreach (var line in lines)
         {
             if (line.StartsWith("Return:", StringComparison.OrdinalIgnoreCase))
             {
                 var value = line["Return:".Length..].Trim();
-                var score = lines.Lines.FirstOrDefault(l => l.StartsWith("Score:", StringComparison.OrdinalIgnoreCase))
+                var score = lines.FirstOrDefault(l => l.StartsWith("Score:", StringComparison.OrdinalIgnoreCase))
                     ?.Split(':', 2).Last().Trim() ?? "-";
                 return new EngineVerdict(path, value, score);
             }
         }
+        if (timedOut) throw new TimeoutException("engine timed out on " + path);
         return new EngineVerdict(path, "Error", "-");
     }
 
@@ -307,6 +312,10 @@ public static class LocalEngineService
         CancellationToken ct)
     {
         var opt = options ?? new EngineScanOptions();
+        // A caller-supplied zero/negative batch size otherwise makes the loop
+        // below never advance. Keep the public options mutable, but enforce a
+        // sane lower bound at the execution boundary.
+        var batchSize = Math.Max(1, opt.BatchSize);
 
         // Hop to a worker thread FIRST. An async method runs synchronously on
         // the caller's thread until its first await — and the first await here
@@ -373,11 +382,11 @@ public static class LocalEngineService
                 }
 
                 var list = group.ToList();
-                for (var offset = 0; offset < list.Count; offset += opt.BatchSize)
+                for (var offset = 0; offset < list.Count; offset += batchSize)
                 {
                     if (ct.IsCancellationRequested) { canceled = true; break; }
-                    var batch = list.Skip(offset).Take(opt.BatchSize).ToList();
-                    var batchIndex = offset / opt.BatchSize;
+                    var batch = list.Skip(offset).Take(batchSize).ToList();
+                    var batchIndex = offset / batchSize;
                     var batchDir = Path.Combine(stagingRoot, "b" + batchIndex);
                     var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                     var stageSw = Stopwatch.StartNew();
@@ -712,7 +721,27 @@ public static class LocalEngineService
         }
 
         try { await wait.ConfigureAwait(false); }
-        catch (OperationCanceledException) { /* cancelled: keep partial lines */ }
+        catch (OperationCanceledException)
+        {
+            // WaitForExitAsync(ct) completes as soon as cancellation is requested,
+            // before the kill callback necessarily finishes. Returning here used
+            // to dispose Process while the engine was still emitting output. Give
+            // the real process exit a short, uncancelled drain window; keep the
+            // existing partial-result contract if an unkillable child outlives it.
+            try
+            {
+                using var drainCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                await proc.WaitForExitAsync(drainCts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                App.DevLog("engine: cancellation drain timed out");
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("engine: cancellation drain — " + ex.Message);
+            }
+        }
 
         // OutputDataReceived runs on a pool thread; give the last line a moment
         // to land after the process exits.

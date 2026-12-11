@@ -582,10 +582,12 @@ public sealed partial class PluginStorePage : Page
                           + "    " + T("Plug_Type") + ": " + T(e.KindKey)
                           + "    " + T("Plug_Category") + ": " + T(e.CategoryLocKey);
         DetailIcon.Source = card.Icon;
-        // The ClassIsland bridge plugin ships a real .cipx client plugin in
-        // its repository folder — surface a direct download on its detail page.
-        var isBridgeLink = string.Equals(e.Id, "com.windf.bridge-link", StringComparison.OrdinalIgnoreCase);
-        DownloadClassIslandLink.Visibility = isBridgeLink ? Visibility.Visible : Visibility.Collapsed;
+        // Each bridge plugin ships a real client package for its own desktop
+        // host — surface a direct download on the matching detail page only.
+        var isBridgeLinkCi = string.Equals(e.Id, "com.windf.bridge-link", StringComparison.OrdinalIgnoreCase);
+        var isBridgeLinkCw = string.Equals(e.Id, "com.windf.bridge-link-cw", StringComparison.OrdinalIgnoreCase);
+        DownloadClassIslandLink.Visibility = isBridgeLinkCi ? Visibility.Visible : Visibility.Collapsed;
+        DownloadClassWidgetLink.Visibility = isBridgeLinkCw ? Visibility.Visible : Visibility.Collapsed;
         HomeLink.Content = string.IsNullOrEmpty(e.HomepageLabel)
             ? T("Plug_OpenHomepage")
             : e.HomepageLabel + "  ↗";
@@ -730,16 +732,13 @@ public sealed partial class PluginStorePage : Page
     private static readonly HttpClient ClientPluginHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     /// <summary>
-    /// Downloads the ClassIsland .cipx client plugin from this repository into
-    /// the user's Downloads folder, then offers to open that folder. The client
-    /// plugin is what actually shows scan-progress notifications and the
-    /// security-status desktop widget inside ClassIsland.
+    /// Downloads a client plugin package (ClassIsland .cipx or Class Widgets 2
+    /// .cwplugin) from this repository into the user's Downloads folder, then
+    /// offers to open that folder. The client plugins are what actually surface
+    /// SevenEndpoint status inside the respective desktop hosts.
     /// </summary>
-    private async void OnDownloadClassIsland(object sender, RoutedEventArgs e)
+    private async Task DownloadClientPluginAsync(string url, string fileName, string hostName, string installHint)
     {
-        const string url =
-            "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/com.windf.bridge-link/classisland/sevenendpoint-classisland.cipx";
-        const string fileName = "sevenendpoint-classisland.cipx";
         string message;
         bool ok = false;
         string? target = null;
@@ -752,7 +751,7 @@ public sealed partial class PluginStorePage : Page
             target = Path.Combine(dir, fileName);
             File.WriteAllBytes(target, bytes);
             ok = true;
-            message = $"已下载到：{target}\n\n在 ClassIsland「设置 → 插件 → 从文件安装」中选择此 .cipx 即可。";
+            message = $"已下载到：{target}\n\n{installHint}";
         }
         catch (Exception ex)
         {
@@ -762,7 +761,7 @@ public sealed partial class PluginStorePage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "ClassIsland 端插件",
+            Title = hostName + "端插件",
             Content = message,
             CloseButtonText = "关闭",
             PrimaryButtonText = ok ? "打开所在文件夹" : null,
@@ -782,6 +781,20 @@ public sealed partial class PluginStorePage : Page
         }
         catch (Exception) { }
     }
+
+    private async void OnDownloadClassIsland(object sender, RoutedEventArgs e) =>
+        await DownloadClientPluginAsync(
+            "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/com.windf.bridge-link/classisland/sevenendpoint-classisland.cipx",
+            "sevenendpoint-classisland.cipx",
+            "ClassIsland",
+            "在 ClassIsland「设置 → 插件 → 从文件安装」中选择此 .cipx 即可。");
+
+    private async void OnDownloadClassWidget(object sender, RoutedEventArgs e) =>
+        await DownloadClientPluginAsync(
+            "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/com.windf.bridge-link-cw/classwidgets2/sevenendpoint-classwidgets2.cwplugin",
+            "sevenendpoint-classwidgets2.cwplugin",
+            "ClassWidget",
+            "在 Class Widgets 2「插件 → 本地安装」中选择此 .cwplugin 即可（需 Class Widgets 2 API ≥ 0.6.0）。");
 
     private async void OnInstall(object sender, RoutedEventArgs e)
     {

@@ -74,9 +74,9 @@ public static class ShellMaterial
     /// 「编辑授权方式」这类弹窗尤其明显。
     /// </para>
     /// <para>
-    /// 材质模式下显式构造半透明的 in-app AcrylicBrush（tint 按当前明暗主题选），
-    /// 让宿主窗口的 Mica/Acrylic 透出来；纯色模式（或系统关闭透明效果）下退回
-    /// 不透明主题刷。这里不依赖 ThemeResource 的解析时机——对话框的 RequestedTheme
+    /// Mica/Mica Alt 使用半透明色调让宿主窗口的真实材质透出来；Acrylic 使用
+    /// 真正的 in-app AcrylicBrush。纯色模式（或系统关闭透明效果）下退回不透明
+    /// 表面。这里不依赖 ThemeResource 的解析时机——对话框的 RequestedTheme
     /// 可能与 Application 的有效主题不同，按主题字典取刷会取错。
     /// </para>
     /// </summary>
@@ -84,32 +84,61 @@ public static class ShellMaterial
     {
         try
         {
-            if (CreateBackdrop() is null)
-            {
-                // 纯色模式：用主题字典里那块不透明刷，和原来一致。
-                var res = Application.Current?.Resources;
-                if (res is not null && res.TryGetValue("ContentDialogBackground", out var opaque)
-                    && opaque is Brush solid) dialog.Background = solid;
-                return;
-            }
-
-            var dark = ShellTheme.IsDark();
-            // 半透明 in-app acrylic：tint 只给底色，Mica/Acrylic 从底下透上来。
-            dialog.Background = new AcrylicBrush
-            {
-                TintColor = dark
-                    ? Windows.UI.Color.FromArgb(0xFF, 0x1E, 0x1E, 0x1E)
-                    : Windows.UI.Color.FromArgb(0xFF, 0xF6, 0xF6, 0xF6),
-                TintOpacity = 0.72,
-                FallbackColor = dark
-                    ? Windows.UI.Color.FromArgb(0xFF, 0x28, 0x28, 0x28)
-                    : Windows.UI.Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9),
-            };
+            dialog.Background = CreateSurfaceBrush();
         }
         catch
         {
             // 材质失败绝不能让对话框打不开：保留模板默认背景即可。
         }
+    }
+
+    /// <summary>
+    /// Creates the surface used by ContentDialogs and in-window detail sheets.
+    /// Neither surface is a Window, so neither can own a SystemBackdrop — and
+    /// Mica itself lives only on the window backdrop (desktop wall-paper tint),
+    /// so a sheet can never carry a "second Mica". The only way a surface drawn
+    /// over window content can blur is an in-app <see cref="AcrylicBrush"/>,
+    /// which gaussian-blurs whatever XAML sits behind it. Every material mode
+    /// therefore gets an acrylic surface; the modes differ by how much tint
+    /// they stack on top (Acrylic lightest → MicaAlt heaviest), so the chosen
+    /// material still reads through the hierarchy. Solid mode keeps an opaque
+    /// SolidColorBrush fallback.
+    /// </summary>
+    public static Brush CreateSurfaceBrush()
+    {
+        var dark = ShellTheme.IsDark();
+        var tint = dark
+            ? Windows.UI.Color.FromArgb(0xFF, 0x20, 0x20, 0x20)
+            : Windows.UI.Color.FromArgb(0xFF, 0xF6, 0xF6, 0xF6);
+        var fallback = dark
+            ? Windows.UI.Color.FromArgb(0xFF, 0x28, 0x28, 0x28)
+            : Windows.UI.Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9);
+        var kind = AppSettings.Backdrop;
+
+        if (kind == BackdropKind.None || !TransparencyEnabled)
+        {
+            return new SolidColorBrush(fallback);
+        }
+
+        // Low tint is what lets the composition blur read: the old 0.58 tint
+        // buried the blur under a near-opaque wash and looked like plain
+        // translucency. Luminosity opacity keeps text contrast once tint drops.
+        // Acrylic (lightest) < Mica < MicaAlt (heaviest) preserves the depth
+        // hierarchy between the three material choices.
+        var (tintOpacity, luminosity) = kind switch
+        {
+            BackdropKind.Acrylic => dark ? (0.32, 0.72) : (0.30, 0.86),
+            BackdropKind.MicaAlt => dark ? (0.58, 0.62) : (0.52, 0.74),
+            _ => dark ? (0.44, 0.68) : (0.40, 0.80),
+        };
+
+        return new AcrylicBrush
+        {
+            TintColor = tint,
+            TintOpacity = tintOpacity,
+            TintLuminosityOpacity = luminosity,
+            FallbackColor = fallback,
+        };
     }
 
     /// <summary>Applies the saved backdrop choice to the window. True = a live

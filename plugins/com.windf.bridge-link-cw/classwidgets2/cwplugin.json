@@ -1,0 +1,11 @@
+{
+  "id": "com.windf.bridge-link",
+  "name": "SevenEndpoint 联动（Class Widgets 2）",
+  "version": "1.0.1",
+  "api_version": ">=0.6.0",
+  "entry": "main.py",
+  "author": "WinDF / NewEra Studio",
+  "description": "按可配置规则联动 SevenEndpoint 安全状态、实时扫描与 Class Widgets 2 课程组件。只读取本机 Bridge，不上传数据。",
+  "url": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "icon": "icon.png"
+}

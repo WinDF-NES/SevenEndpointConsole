@@ -364,13 +364,19 @@ public sealed class CloudScanClient : IDisposable
         try
         {
             using var content = new MultipartFormDataContent();
-            var fileContent = new StreamContent(stream);
+            // Match ScanAsync: HttpContent must not take ownership of a stream
+            // that belongs to the caller (the download guard keeps its lock).
+            var fileContent = new StreamContent(new NonDisposingStream(stream));
             fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
             content.Add(fileContent, "file", displayName);
 
             using var resp = await _http.PostAsync(Url("/api/scan"), content, ct);
             if (!resp.IsSuccessStatusCode) return null;
             return ParseScan(await resp.Content.ReadAsStringAsync(ct));
+        }
+        catch (OperationCanceledException)
+        {
+            throw; // preserve the caller's cancellation contract
         }
         catch
         {
@@ -438,6 +444,13 @@ public sealed class CloudScanClient : IDisposable
                 true,
                 ParseVerdict(Str(root, "status")),
                 Num(root, "score"));
+        }
+        catch (OperationCanceledException)
+        {
+            // A cancelled quick/hash-only scan is not a cache miss. Swallowing
+            // this exception made ScanAsync return "unknown" (or continue to an
+            // upload in adaptive mode) after the user had pressed Cancel.
+            throw;
         }
         catch
         {

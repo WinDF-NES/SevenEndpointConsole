@@ -21,15 +21,17 @@
                 <!-- Both borders stretch to the row height, so the pair reads
                      as two equal cards side by side; with VerticalAlignment=Top
                      the status card floated half-height next to a taller scan
-                     card and the top row looked misaligned. -->
-                <Grid ColumnSpacing="14">
+                     card and the top row looked misaligned. TopGrid stacks
+                     vertically on narrow viewports instead of clipping the
+                     scan card off-screen. -->
+                <Grid x:Name="TopGrid" ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MinWidth="280"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Style="{ThemeResource CardBorderStyle}">
-                        <StackPanel Padding="18,13,18,15" Spacing="10">
+                    <Border x:Name="StatusCard" Style="{ThemeResource CardBorderStyle}">
+                        <StackPanel Padding="18,14,18,16" Spacing="10">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="{Binding Strings.Cloud_Status}"
                                            Style="{ThemeResource CardHeaderText}"/>
@@ -51,41 +53,72 @@
                     </Border>
 
                     <!-- Manual scan: pre-checks, a real upload progress bar,
-                         cancellation and a per-threat decision row. -->
-                    <Border Grid.Column="1" Style="{ThemeResource CardBorderStyle}"
+                         cancellation and a per-threat decision row.
+                         Grid, not StackPanel: the card stretches to the status
+                         card's height, and a star row pins the pick button to
+                         the bottom so it never floats mid-card with dead space
+                         below. Dynamic scan output (progress, result, threat
+                         actions) lives under the button row. -->
+                    <Border x:Name="ScanCard" Grid.Column="1" Style="{ThemeResource CardBorderStyle}"
                             MinWidth="300" MaxWidth="380">
-                        <StackPanel Padding="18,13,18,15" Spacing="10">
+                        <Grid Padding="18,14,18,16" RowSpacing="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <TextBlock Text="{Binding Strings.Cloud_Manual}"
                                        Style="{ThemeResource CardHeaderText}"/>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <!-- Primary action row: pick fills the card as the
+                                 accent button; while scanning it is disabled and
+                                 the cancel button occupies the auto column, so
+                                 the two never compete for the same click.
+                                 VerticalAlignment=Bottom pins it to the card's
+                                 lower edge when idle. -->
+                            <Grid Grid.Row="1" ColumnSpacing="8" VerticalAlignment="Bottom">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <Button x:Name="PickButton" Click="OnPickFile"
                                         AutomationProperties.Name="cloud-pick"
+                                        HorizontalAlignment="Stretch" MinHeight="36"
+                                        Style="{ThemeResource AccentStaticButtonStyle}"
                                         Content="{Binding Strings.Cloud_Pick}"/>
-                                <Button x:Name="CancelButton" Click="OnCancelScan" Visibility="Collapsed"
-                                        AutomationProperties.Name="cloud-cancel"
+                                <Button x:Name="CancelButton" Grid.Column="1" Click="OnCancelScan" Visibility="Collapsed"
+                                        AutomationProperties.Name="cloud-cancel" MinHeight="36"
                                         Content="{Binding Strings.Cloud_Cancel}"/>
-                            </StackPanel>
-                            <ProgressBar x:Name="UploadBar" Height="6" Minimum="0" Maximum="100" Value="0"
-                                         Visibility="Collapsed" Foreground="{ThemeResource Accent}"/>
-                            <TextBlock x:Name="UploadText" Style="{ThemeResource StatLabelText}"
-                                       Visibility="Collapsed" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="ScanResult" IsTextSelectionEnabled="True"
-                                       Style="{ThemeResource TableCellText}" TextWrapping="Wrap"/>
-                            <StackPanel x:Name="ThreatActions" Visibility="Collapsed" Spacing="8">
-                                <TextBlock Text="{Binding Strings.Cloud_ThreatActions}"
-                                           Style="{ThemeResource StatLabelText}" TextWrapping="Wrap"/>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Click="OnQuarantine" AutomationProperties.Name="cloud-quarantine"
-                                            Content="{Binding Strings.Cloud_Quarantine}"/>
-                                    <Button Click="OnDelete" AutomationProperties.Name="cloud-delete"
-                                            Content="{Binding Strings.Cloud_Delete}"/>
-                                    <Button Click="OnKeep" AutomationProperties.Name="cloud-keep"
-                                            Content="{Binding Strings.Cloud_Keep}"/>
+                            </Grid>
+                            <StackPanel Grid.Row="2" Spacing="10">
+                                <ProgressBar x:Name="UploadBar" Height="6" Minimum="0" Maximum="100" Value="0"
+                                             Visibility="Collapsed" Foreground="{ThemeResource Accent}"/>
+                                <TextBlock x:Name="UploadText" Style="{ThemeResource StatLabelText}"
+                                           Visibility="Collapsed" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="ScanResult" IsTextSelectionEnabled="True"
+                                           Visibility="Collapsed" TextWrapping="Wrap"
+                                           Style="{ThemeResource TableCellText}"/>
+                                <StackPanel x:Name="ThreatActions" Visibility="Collapsed" Spacing="8">
+                                    <TextBlock Text="{Binding Strings.Cloud_ThreatActions}"
+                                               Style="{ThemeResource StatLabelText}" TextWrapping="Wrap"/>
+                                    <!-- Threat decisions ordered safe → destructive:
+                                         quarantine (recommended, reversible), keep,
+                                         then delete pushed to the far side with extra
+                                         spacing so the irreversible action can't be
+                                         hit by accident. -->
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button Click="OnQuarantine" AutomationProperties.Name="cloud-quarantine" MinHeight="36"
+                                                Content="{Binding Strings.Cloud_Quarantine}"/>
+                                        <Button Click="OnKeep" AutomationProperties.Name="cloud-keep" MinHeight="36"
+                                                Content="{Binding Strings.Cloud_Keep}"/>
+                                        <Button Click="OnDelete" AutomationProperties.Name="cloud-delete" MinHeight="36"
+                                                Margin="16,0,0,0"
+                                                Content="{Binding Strings.Cloud_Delete}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ActionText" Style="{ThemeResource StatLabelText}"
+                                               TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <TextBlock x:Name="ActionText" Style="{ThemeResource StatLabelText}"
-                                           TextWrapping="Wrap"/>
                             </StackPanel>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                 </Grid>
 
@@ -150,7 +183,8 @@
                             </ScrollViewer>
                         </StackPanel>
                         <TextBlock x:Name="RecordEmpty" Text="{Binding Strings.Cloud_RecordsEmpty}"
-                                   Style="{ThemeResource EmptyText}" Grid.Row="1"/>
+                                   Style="{ThemeResource EmptyText}" Grid.Row="1"
+                                   Margin="0,64,0,0"/>
                     </Grid>
                 </Border>
 
@@ -209,7 +243,8 @@
                             </ScrollViewer>
                         </StackPanel>
                         <TextBlock x:Name="HistoryEmpty" Text="{Binding Strings.Cloud_HistoryEmpty}"
-                                   Style="{ThemeResource EmptyText}" Grid.Row="2"/>
+                                   Style="{ThemeResource EmptyText}" Grid.Row="2"
+                                   Margin="0,64,0,0"/>
                     </Grid>
                 </Border>
 

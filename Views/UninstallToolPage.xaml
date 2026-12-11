@@ -90,8 +90,13 @@
                                         Content="{Binding Strings.Un_Normal}" Padding="11,2"
                                         VerticalAlignment="Center"/>
 
+                                <!-- Force uninstall skips the normal uninstaller
+                                     and is irreversible: pushed away from the
+                                     regular action with extra spacing so the
+                                     pair can't be hit in quick succession. -->
                                 <Button Grid.Column="3" Click="OnForceClick"
                                         Content="{Binding Strings.Un_Force}" Padding="11,2"
+                                        Margin="16,0,0,0"
                                         VerticalAlignment="Center"/>
                             </Grid>
                         </DataTemplate>

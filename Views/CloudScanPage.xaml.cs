@@ -31,6 +31,7 @@ public sealed partial class CloudScanPage : Page
     private string _lastThreatPath = "";
     private double? _lastScore;
     private bool _scanning;
+    private bool _picking;
 
     public CloudScanPage()
     {
@@ -46,8 +47,14 @@ public sealed partial class CloudScanPage : Page
         // only unsubscribe, so the guard callback cannot touch a detached tree.
         Unloaded += (_, _) => DownloadGuard.Changed -= OnGuardChanged;
 
+        // Narrow viewports stack the status + manual-scan cards; side by side
+        // they need 594px minimum, which a 1280px window with the sidebar
+        // open cannot offer — the scan card used to clip off-screen.
+        Root.SizeChanged += (_, _) => ApplyResponsiveColumns();
+
         Loaded += async (_, _) =>
         {
+            ApplyResponsiveColumns();
             UpdateRecords();
             // Health and history are independent: waiting for one cold Render
             // endpoint used to hold the other (and the whole page) hostage.
@@ -63,6 +70,62 @@ public sealed partial class CloudScanPage : Page
     }
 
     private void OnGuardChanged() => _uiQueue.TryEnqueue(UpdateRecords);
+
+    /// <summary>Collapses the status + manual-scan row to stacked cards when
+    /// the viewport is too narrow for both columns. Idempotent.</summary>
+    private void ApplyResponsiveColumns()
+    {
+        try
+        {
+            if (Root.ActualWidth < 640)
+            {
+                // Stacked shape: one column AND two rows — without rows both
+                // cards would draw on top of each other.
+                if (TopGrid.RowDefinitions.Count == 0)
+                {
+                    TopGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
+                    TopGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
+                }
+                if (TopGrid.ColumnDefinitions.Count != 1)
+                {
+                    TopGrid.ColumnDefinitions.Clear();
+                    TopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    TopGrid.ColumnSpacing = 0;
+                }
+                Grid.SetColumn(StatusCard, 0);
+                Grid.SetRow(StatusCard, 0);
+                Grid.SetColumn(ScanCard, 0);
+                Grid.SetRow(ScanCard, 1);
+                ScanCard.Margin = new Thickness(0, 14, 0, 0);
+                // A fixed MinWidth/MaxWidth fights a narrow column; stretching
+                // to the full row width is the stacked layout's whole point.
+                ScanCard.MinWidth = 0;
+                ScanCard.MaxWidth = double.PositiveInfinity;
+            }
+            else
+            {
+                if (TopGrid.RowDefinitions.Count != 0) TopGrid.RowDefinitions.Clear();
+                if (TopGrid.ColumnDefinitions.Count != 2)
+                {
+                    TopGrid.ColumnDefinitions.Clear();
+                    TopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 280 });
+                    TopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Auto) });
+                    TopGrid.ColumnSpacing = 14;
+                }
+                Grid.SetColumn(StatusCard, 0);
+                Grid.SetRow(StatusCard, 0);
+                Grid.SetColumn(ScanCard, 1);
+                Grid.SetRow(ScanCard, 0);
+                ScanCard.Margin = new Thickness(0);
+                ScanCard.MinWidth = 300;
+                ScanCard.MaxWidth = 380;
+            }
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("cloud page: responsive layout — " + ex.Message);
+        }
+    }
 
     // ===================== engine status =====================
 
@@ -129,29 +192,63 @@ public sealed partial class CloudScanPage : Page
 
     // ===================== manual scan =====================
 
+    /// <summary>Single write path for the result line: an empty text must
+    /// collapse the block entirely, otherwise its reserved line height pads
+    /// the space under the pick button and the button stops sitting on the
+    /// card's bottom edge.</summary>
+    private void SetResult(string text)
+    {
+        ScanResult.Text = text;
+        ScanResult.Visibility = string.IsNullOrEmpty(text)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
     private async void OnPickFile(object sender, RoutedEventArgs e)
     {
-        if (_scanning)
+        if (_scanning || _picking)
         {
-            ScanResult.Text = Localization.T("Cloud_Busy");
+            SetResult(Localization.T("Cloud_Busy"));
             return;
         }
         if (RegionPolicy.CurrentLacks(Capability.CloudScan))
         {
-            ScanResult.Text = Localization.T("Cloud_RegionBlock");
+            SetResult(Localization.T("Cloud_RegionBlock"));
             return;
         }
         if (!AppSettings.CloudEngine)
         {
-            ScanResult.Text = Localization.T("Cloud_EngineOff");
+            SetResult(Localization.T("Cloud_EngineOff"));
             return;
         }
 
-        var picker = new FileOpenPicker();
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(MainWindow.Shell);
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
-        picker.FileTypeFilter.Add("*");
-        var file = await picker.PickSingleFileAsync();
+        // Hold a busy state across the picker too: while the dialog was open
+        // every entry point stayed live, so a second click could start a scan
+        // that raced the file the user was still choosing.
+        _picking = true;
+        PickButton.IsEnabled = false;
+        Windows.Storage.StorageFile? file = null;
+        try
+        {
+            var picker = new FileOpenPicker();
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(MainWindow.Shell);
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+            picker.FileTypeFilter.Add("*");
+            file = await picker.PickSingleFileAsync();
+        }
+        catch (Exception ex)
+        {
+            // PickSingleFileAsync can fail with a COM/Shell error (for example
+            // when the owning window closes). This is an async-void click
+            // handler, so letting that exception escape can terminate the app.
+            App.DevLog("cloud scan: picker — " + ex.Message);
+            SetResult(string.Format(Localization.T("Cloud_ScanFailed"), ex.Message));
+        }
+        finally
+        {
+            _picking = false;
+            if (file is null) PickButton.IsEnabled = true; // cancelled or failed
+        }
         if (file is null) return;
 
         // Pre-checks that used to be missing: a 2 GB file was pushed through
@@ -162,19 +259,22 @@ public sealed partial class CloudScanPage : Page
             var size = new FileInfo(file.Path).Length;
             if (size > CloudScanClient.MaxUploadBytes)
             {
-                ScanResult.Text = Localization.T("Cloud_TooBig");
+                SetResult(Localization.T("Cloud_TooBig"));
+                PickButton.IsEnabled = true;
                 return;
             }
         }
         catch (Exception ex)
         {
-            ScanResult.Text = string.Format(Localization.T("Cloud_ScanFailed"), ex.Message);
+            SetResult(string.Format(Localization.T("Cloud_ScanFailed"), ex.Message));
+            PickButton.IsEnabled = true;
             return;
         }
 
         if (!CloudScanClient.LooksLikeExecutable(file.Path))
         {
-            ScanResult.Text = Localization.T("Cloud_NotPe");
+            SetResult(Localization.T("Cloud_NotPe"));
+            PickButton.IsEnabled = true;
             return;
         }
 
@@ -188,7 +288,7 @@ public sealed partial class CloudScanPage : Page
 
             if (result is null)
             {
-                ScanResult.Text = Localization.T("Cloud_CloudFail");
+                SetResult(Localization.T("Cloud_CloudFail"));
                 return;
             }
 
@@ -200,12 +300,12 @@ public sealed partial class CloudScanPage : Page
                 _ => Localization.T("Cloud_ResultError"),
             };
             var score = result.Score is null ? "-" : Math.Round(result.Score.Value).ToString("0");
-            ScanResult.Text =
+            SetResult(
                 result.Name + " — " + verdict +
                 " · " + Localization.T("Cloud_Score") + " " + score +
                 " · " + Localization.T("Cloud_Ms") + " " + result.Ms +
                 (result.Cached ? " · " + Localization.T("Cloud_Cached") : "") +
-                "\nsha256: " + result.Sha256;
+                "\nsha256: " + result.Sha256);
 
             if (result.Verdict == CloudVerdict.Malware)
             {
@@ -217,11 +317,11 @@ public sealed partial class CloudScanPage : Page
         }
         catch (OperationCanceledException)
         {
-            ScanResult.Text = Localization.T("Cloud_Canceled");
+            SetResult(Localization.T("Cloud_Canceled"));
         }
         catch (Exception ex)
         {
-            ScanResult.Text = string.Format(Localization.T("Cloud_ScanFailed"), ex.Message);
+            SetResult(string.Format(Localization.T("Cloud_ScanFailed"), ex.Message));
             App.DevLog("cloud scan: " + ex.Message);
         }
         finally
@@ -245,7 +345,7 @@ public sealed partial class CloudScanPage : Page
         UploadText.Text = Localization.T("Cloud_Scanning");
         ThreatActions.Visibility = Visibility.Collapsed;
         _lastThreatPath = "";
-        ScanResult.Text = "";
+        SetResult("");
     }
 
     private void EndScan()
@@ -279,7 +379,7 @@ public sealed partial class CloudScanPage : Page
     private void OnCancelScan(object sender, RoutedEventArgs e)
     {
         CancelScan();
-        ScanResult.Text = Localization.T("Cloud_Canceled");
+        SetResult(Localization.T("Cloud_Canceled"));
     }
 
     private void CancelScan()
@@ -332,7 +432,7 @@ public sealed partial class CloudScanPage : Page
     {
         _lastThreatPath = "";
         ThreatActions.Visibility = Visibility.Collapsed;
-        ScanResult.Text += "\n" + text;
+        SetResult(ScanResult.Text.Length == 0 ? text : ScanResult.Text + "\n" + text);
     }
 
     // ===================== records & history =====================

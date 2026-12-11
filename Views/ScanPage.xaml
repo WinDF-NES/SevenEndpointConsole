@@ -40,60 +40,77 @@
                 </Border>
 
                 <TextBlock Text="{Binding Strings.Scan_Modes}" Style="{ThemeResource SectionTitleText}"
-                           Margin="4,6,0,-4"/>
+                           Margin="4,2,0,0"/>
 
-                <!-- file + quick scan: two compact cards -->
-                <Grid ColumnSpacing="14">
+                <!-- file + quick scan: two compact cards. ModeGrid collapses to
+                     a single column when the viewport is too narrow for the
+                     260px-per-card minimum — without that the right card was
+                     clipped off-screen on narrow windows. -->
+                <Grid x:Name="ModeGrid" ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MinWidth="260"/>
                         <ColumnDefinition Width="*" MinWidth="260"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Style="{ThemeResource CardBorderStyle}">
+                    <Border x:Name="FileCard" Style="{ThemeResource CardBorderStyle}">
                         <StackPanel Padding="18,14,18,16" Spacing="8">
                             <TextBlock Text="{Binding Strings.Scan_File}" Style="{ThemeResource CardHeaderText}"/>
                             <TextBlock Text="{Binding Strings.Scan_FileDesc}" Style="{ThemeResource StatLabelText}"
                                        TextWrapping="Wrap"/>
-                            <Button x:Name="FileButton" Click="OnPickFile" HorizontalAlignment="Left"
+                            <Button x:Name="FileButton" Click="OnPickFile" HorizontalAlignment="Stretch" MinHeight="36"
                                     AutomationProperties.Name="scan-file"
                                     Content="{Binding Strings.Scan_Pick}"/>
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="1" Style="{ThemeResource CardBorderStyle}">
+                    <Border x:Name="QuickCard" Grid.Column="1" Style="{ThemeResource CardBorderStyle}">
                         <StackPanel Padding="18,14,18,16" Spacing="8">
                             <TextBlock Text="{Binding Strings.Scan_Quick}" Style="{ThemeResource CardHeaderText}"/>
                             <TextBlock Text="{Binding Strings.Scan_QuickDesc}" Style="{ThemeResource StatLabelText}"
                                        TextWrapping="Wrap"/>
-                            <Button x:Name="QuickButton" Click="OnQuick" HorizontalAlignment="Left"
+                            <!-- Quick scan is the page's single accent action: the
+                                 most frequent, least costly entry point gets the
+                                 only accent fill; full scan below is deliberately
+                                 de-emphasised because it is the heavyweight path. -->
+                            <Button x:Name="QuickButton" Click="OnQuick" HorizontalAlignment="Stretch" MinHeight="36"
                                     AutomationProperties.Name="scan-quick"
+                                    Style="{ThemeResource AccentStaticButtonStyle}"
                                     Content="{Binding Strings.Scan_Start}"/>
                         </StackPanel>
                     </Border>
                 </Grid>
 
-                <!-- full scan: drive grid on the left, action + help on the right -->
+                <!-- full scan: drive grid on the left, action + help on the right.
+                     FullGrid stacks vertically on narrow viewports — the fixed
+                     210px action column used to clip the drive list. -->
                 <Border Style="{ThemeResource CardBorderStyle}">
-                    <Grid Padding="18,14,18,16" ColumnSpacing="20">
+                    <Grid x:Name="FullGrid" Padding="18,14,18,16" ColumnSpacing="20">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" MinWidth="320"/>
                             <ColumnDefinition Width="210"/>
                         </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="10">
+                        <StackPanel x:Name="FullDrivesPanel" Spacing="10">
                             <TextBlock Text="{Binding Strings.Scan_Full}" Style="{ThemeResource CardHeaderText}"/>
                             <TextBlock Text="{Binding Strings.Scan_FullDesc}" Style="{ThemeResource StatLabelText}"
                                        TextWrapping="Wrap"/>
                             <ItemsControl x:Name="DriveList" MinHeight="56">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <WrapGrid Orientation="Horizontal" ItemWidth="210" ItemHeight="36"/>
+                                        <WrapGrid Orientation="Horizontal" ItemWidth="260" ItemHeight="36"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <CheckBox Content="{Binding Label}" Tag="{Binding Root}"
-                                                  IsChecked="{Binding Selected, Mode=TwoWay}"
-                                                  VerticalAlignment="Center"/>
+                                        <!-- One line per drive row: a wrapped label used
+                                             to push sibling checkboxes off the shared
+                                             baseline inside the fixed-height WrapGrid
+                                             cell. Ellipsis + tooltip keeps rows aligned. -->
+                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}"
+                                                  VerticalAlignment="Center"
+                                                  ToolTipService.ToolTip="{Binding Label}">
+                                            <TextBlock Text="{Binding Label}" MaxWidth="230"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </CheckBox>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -102,10 +119,13 @@
                             <TextBlock Text="{Binding Strings.Scan_IncludeSystemDesc}"
                                        Style="{ThemeResource StatLabelText}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Top">
-                            <Button x:Name="FullButton" Click="OnFull" HorizontalAlignment="Stretch"
+                        <StackPanel x:Name="FullActionsPanel" Grid.Column="1" Spacing="10" VerticalAlignment="Top">
+                            <!-- Default (non-accent) style on purpose: full scan is
+                                 the heavyweight, slow path and must not carry the
+                                 strongest visual emphasis — that belongs to quick
+                                 scan alone. -->
+                            <Button x:Name="FullButton" Click="OnFull" HorizontalAlignment="Stretch" MinHeight="36"
                                     AutomationProperties.Name="scan-full"
-                                    Style="{ThemeResource AccentStaticButtonStyle}"
                                     Content="{Binding Strings.Scan_Start}"/>
                             <TextBlock Text="{Binding Strings.Scan_DriveHint}" Style="{ThemeResource StatLabelText}"
                                        TextWrapping="Wrap"/>
@@ -125,7 +145,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Strings.Scan_Result}" Style="{ThemeResource CardHeaderText}"/>
-                            <Button x:Name="StopButton" Grid.Column="1" Click="OnStop" Visibility="Collapsed"
+                            <Button x:Name="StopButton" Grid.Column="1" Click="OnStop" Visibility="Collapsed" MinHeight="36"
                                     AutomationProperties.Name="scan-stop" Content="{Binding Strings.Scan_Stop}"/>
                         </Grid>
                         <ProgressBar x:Name="ScanBar" Height="6" Minimum="0" Maximum="100" Value="0"
@@ -170,13 +190,17 @@
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
+                        <!-- Same safe → destructive ordering as the cloud scan
+                             card: quarantine, keep, then delete isolated on the
+                             far side with extra spacing. -->
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Click="OnQuarantineSelected" AutomationProperties.Name="threat-quarantine"
+                            <Button Click="OnQuarantineSelected" AutomationProperties.Name="threat-quarantine" MinHeight="36"
                                     Content="{Binding Strings.Scan_Quarantine}"/>
-                            <Button Click="OnDeleteSelected" AutomationProperties.Name="threat-delete"
-                                    Content="{Binding Strings.Scan_DeleteSelected}"/>
-                            <Button Click="OnKeepSelected" AutomationProperties.Name="threat-keep"
+                            <Button Click="OnKeepSelected" AutomationProperties.Name="threat-keep" MinHeight="36"
                                     Content="{Binding Strings.Scan_Keep}"/>
+                            <Button Click="OnDeleteSelected" AutomationProperties.Name="threat-delete" MinHeight="36"
+                                    Margin="16,0,0,0"
+                                    Content="{Binding Strings.Scan_DeleteSelected}"/>
                         </StackPanel>
                         <TextBlock x:Name="ActionText" Style="{ThemeResource StatLabelText}"
                                    TextWrapping="Wrap"/>

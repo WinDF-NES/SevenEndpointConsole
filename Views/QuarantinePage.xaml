@@ -45,8 +45,12 @@
                         <Button x:Name="RestoreButton" Click="OnRestoreClick"
                                 Content="{Binding Strings.Quar_Restore}"
                                 VerticalAlignment="Center"/>
+                        <!-- Delete is irreversible: pushed away from Restore
+                             with extra spacing so the two can't be hit in
+                             quick succession. -->
                         <Button x:Name="DeleteButton" Click="OnDeleteClick"
                                 Content="{Binding Strings.Quar_Delete}"
+                                Margin="16,0,0,0"
                                 VerticalAlignment="Center"/>
                     </StackPanel>
                     <TextBlock Grid.Column="1" x:Name="CountText"

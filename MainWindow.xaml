@@ -254,136 +254,172 @@
         <Grid x:Name="Overlay" Grid.Row="0" Grid.RowSpan="2"
               Background="{ThemeResource Overlay}" Visibility="Collapsed" PointerPressed="OnOverlayPressed">
             <Border x:Name="DetailCard" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Width="640" MaxWidth="920" MaxHeight="640"
-                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                    Width="680" MaxWidth="920" MaxHeight="680" Margin="32,24"
+                    Background="{ThemeResource PanelSolid}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                     CornerRadius="8"
                     RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform>
                     <CompositeTransform/>
                 </Border.RenderTransform>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                        <!-- header -->
-                        <Grid Padding="16,20,16,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Border x:Name="DetailChip" Width="34" Height="34" CornerRadius="8">
-                                <ContentPresenter x:Name="DetailIconHost" Width="18" Height="18"/>
-                            </Border>
-                            <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="DetailTitle" Style="{ThemeResource DetailTitleText}"/>
-                                <TextBlock x:Name="DetailTime" Style="{ThemeResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource Muted}" Margin="0,2,0,0"/>
-                            </StackPanel>
-                            <Button Grid.Column="2" Style="{ThemeResource CloseButtonStyle}"
-                                    Click="OnCloseDetail" VerticalAlignment="Top">
-                                <FontIcon Glyph="&#xE711;" FontSize="12"/>
-                            </Button>
-                        </Grid>
+                    <!-- Fixed header: the title and close action never scroll away. -->
+                    <Grid Padding="24,20,20,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="DetailChip" Width="44" Height="44" CornerRadius="10"
+                                VerticalAlignment="Center">
+                            <ContentPresenter x:Name="DetailIconHost" Width="22" Height="22"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Center"
+                                    Spacing="3">
+                            <TextBlock x:Name="DetailTitle" Style="{ThemeResource SubtitleTextBlockStyle}"
+                                       Foreground="{ThemeResource Text}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="DetailTime" Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource Muted}"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Style="{ThemeResource CloseButtonStyle}"
+                                Click="OnCloseDetail" VerticalAlignment="Top"
+                                AutomationProperties.Name="{Binding Strings.Detail_Close}"
+                                ToolTipService.ToolTip="{Binding Strings.Detail_Close}">
+                            <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                        </Button>
+                    </Grid>
 
-                        <!-- body -->
-                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
-                                Padding="20,13,20,13">
+                    <!-- Only the details scroll; section cards provide a stable hierarchy. -->
+                    <ScrollViewer x:Name="DetailScroll" Grid.Row="1"
+                                  Padding="24,18,24,20"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0">
+                        <StackPanel Spacing="16">
                             <TextBlock x:Name="DetailBody" Style="{ThemeResource BodyTextBlockStyle}"
-                                       Foreground="{ThemeResource Text}" LineHeight="22"/>
-                        </Border>
+                                       Foreground="{ThemeResource Text}" LineHeight="24"
+                                       TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
 
-                        <!-- process -->
-                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
-                                Padding="20,13,20,13">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Strings.Detail_Process}"
-                                           Style="{ThemeResource SectionLabelText}"
-                                           Margin="0,0,0,7"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="96"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Grid.Column="0"
-                                               Text="{Binding Strings.Detail_ProcessName}" Style="{ThemeResource FieldLabelText}"
-                                               Foreground="{ThemeResource Muted}" Margin="0,0,0,5"/>
-                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="DetailName" Style="{ThemeResource FieldValueText}"
-                                               Foreground="{ThemeResource Text}" TextWrapping="Wrap"
-                                               Margin="12,0,0,5"/>
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="PID" Style="{ThemeResource FieldLabelText}"
-                                               Foreground="{ThemeResource Muted}" Margin="0,0,0,5"/>
-                                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DetailPid" Style="{ThemeResource FieldValueText}"
-                                               Foreground="{ThemeResource Text}" Margin="12,0,0,5"/>
-                                    <TextBlock Grid.Row="2" Grid.Column="0"
-                                               Text="{Binding Strings.Detail_Path}" Style="{ThemeResource FieldLabelText}"
-                                               Foreground="{ThemeResource Muted}" Margin="0,0,0,5"/>
-                                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DetailPath" Style="{ThemeResource FieldValueText}"
-                                               Foreground="{ThemeResource Text}" TextWrapping="Wrap"
-                                               Margin="12,0,0,5"/>
-                                    <TextBlock Grid.Row="3" Grid.Column="0"
-                                               Text="{Binding Strings.Detail_Status}" Style="{ThemeResource FieldLabelText}"
-                                               Foreground="{ThemeResource Muted}"/>
-                                    <Border Grid.Row="3" Grid.Column="1" Style="{ThemeResource PillStyle}"
-                                            x:Name="DetailStatusPill" HorizontalAlignment="Left"
-                                            Margin="12,0,0,0" Background="{ThemeResource PillOkBg}">
-                                        <TextBlock x:Name="DetailStatusText" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{ThemeResource Ok}"/>
+                            <Border Style="{ThemeResource CardBorderStyle}" Padding="16">
+                                <StackPanel Spacing="14">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Strings.Detail_Process}"
+                                                   Style="{ThemeResource SectionTitleText}"
+                                                   VerticalAlignment="Center"/>
+                                        <Border Grid.Column="1" Style="{ThemeResource PillStyle}"
+                                                x:Name="DetailStatusPill" HorizontalAlignment="Right"
+                                                Background="{ThemeResource PillOkBg}">
+                                            <TextBlock x:Name="DetailStatusText" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{ThemeResource Ok}"/>
+                                        </Border>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="112"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Grid.Column="0"
+                                                   Text="{Binding Strings.Detail_ProcessName}"
+                                                   Style="{ThemeResource FieldLabelText}"
+                                                   Foreground="{ThemeResource Muted}" Margin="0,0,0,9"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" x:Name="DetailName"
+                                                   Style="{ThemeResource FieldValueText}"
+                                                   Foreground="{ThemeResource Text}" TextWrapping="Wrap"
+                                                   IsTextSelectionEnabled="True" Margin="16,0,0,9"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="PID"
+                                                   Style="{ThemeResource FieldLabelText}"
+                                                   Foreground="{ThemeResource Muted}" Margin="0,0,0,9"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DetailPid"
+                                                   Style="{ThemeResource FieldValueText}"
+                                                   Foreground="{ThemeResource Text}"
+                                                   IsTextSelectionEnabled="True" Margin="16,0,0,9"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="0"
+                                                   Text="{Binding Strings.Detail_Path}"
+                                                   Style="{ThemeResource FieldLabelText}"
+                                                   Foreground="{ThemeResource Muted}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DetailPath"
+                                                   Style="{ThemeResource FieldValueText}"
+                                                   Foreground="{ThemeResource Text}" TextWrapping="Wrap"
+                                                   IsTextSelectionEnabled="True" Margin="16,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{ThemeResource CardBorderStyle}" Padding="16">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="{Binding Strings.Detail_CommandLine}"
+                                               Style="{ThemeResource SectionTitleText}"/>
+                                    <Border Background="{ThemeResource LogsBg}" CornerRadius="6" Padding="13,11">
+                                        <TextBlock x:Name="DetailCmd" Style="{ThemeResource MonoText}"
+                                                   LineHeight="20" IsTextSelectionEnabled="True"/>
                                     </Border>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
+                                </StackPanel>
+                            </Border>
 
-                        <!-- command line -->
-                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
-                                Padding="20,13,20,13">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Strings.Detail_CommandLine}"
-                                           Style="{ThemeResource SectionLabelText}"
-                                           Margin="0,0,0,7"/>
-                                <Border Background="{ThemeResource LogsBg}" CornerRadius="8" Padding="13,11">
-                                    <TextBlock x:Name="DetailCmd" Style="{ThemeResource MonoText}"/>
-                                </Border>
-                            </StackPanel>
-                        </Border>
+                            <Border Style="{ThemeResource CardBorderStyle}" Padding="16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Strings.Detail_Network}"
+                                               Style="{ThemeResource SectionTitleText}"
+                                               Margin="0,0,0,12"/>
+                                    <Grid Padding="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="64"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="110"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Strings.Detail_Proto}"
+                                                   Style="{ThemeResource TableHeaderText}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Strings.Detail_Local}"
+                                                   Style="{ThemeResource TableHeaderText}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Strings.Detail_Remote}"
+                                                   Style="{ThemeResource TableHeaderText}"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding Strings.Detail_State}"
+                                                   Style="{ThemeResource TableHeaderText}"/>
+                                    </Grid>
+                                    <StackPanel x:Name="NetList"/>
+                                    <TextBlock x:Name="NetEmpty" Text="{Binding Strings.Detail_Loading}"
+                                               Style="{ThemeResource EmptyText}" MinHeight="56"
+                                               Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
 
-                        <!-- network connections -->
-                        <Border BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0"
-                                Padding="20,13,20,16">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Strings.Detail_Network}"
-                                           Style="{ThemeResource SectionLabelText}"
-                                           Margin="0,0,0,7"/>
-                                <Grid Margin="0,0,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="64"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="110"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Strings.Detail_Proto}"
-                                               Style="{ThemeResource TableHeaderText}"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Strings.Detail_Local}"
-                                               Style="{ThemeResource TableHeaderText}"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Strings.Detail_Remote}"
-                                               Style="{ThemeResource TableHeaderText}"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding Strings.Detail_State}"
-                                               Style="{ThemeResource TableHeaderText}"/>
-                                </Grid>
-                                <StackPanel x:Name="NetList"/>
-                                <TextBlock x:Name="NetEmpty" Text="{Binding Strings.Detail_Loading}"
-                                           Style="{ThemeResource EmptyText}" Margin="0,14,0,14"/>
-                            </StackPanel>
-                        </Border>
-
-                    </StackPanel>
-                </ScrollViewer>
+                    <!-- Fixed actions: copy only real values, close remains one click away. -->
+                    <Grid Grid.Row="2" Padding="20,14"
+                          BorderBrush="{ThemeResource Border}" BorderThickness="0,1,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Button x:Name="DetailCopyPathButton" Click="OnCopyDetailPath"
+                                    Content="{Binding Strings.Fleet_Copy}"
+                                    ToolTipService.ToolTip="{Binding Strings.Detail_Path}"
+                                    AutomationProperties.Name="{Binding Strings.Detail_Path}"/>
+                            <Button x:Name="DetailCopyCmdButton" Click="OnCopyDetailCmd"
+                                    Content="{Binding Strings.Fleet_Copy}"
+                                    ToolTipService.ToolTip="{Binding Strings.Detail_CommandLine}"
+                                    AutomationProperties.Name="{Binding Strings.Detail_CommandLine}"/>
+                        </StackPanel>
+                        <Button Content="{Binding Strings.Detail_Close}" Click="OnCloseDetail"
+                                MinWidth="104" HorizontalAlignment="Right"/>
+                    </Grid>
+                </Grid>
             </Border>
 
             <!-- ============ interception detail card ============ -->

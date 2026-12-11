@@ -1,0 +1,51 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import RinUI
+import ClassWidgets.Theme
+
+Widget {
+    id: root
+    text: backend ? backend.title : qsTr("课程联动")
+
+    RowLayout {
+        anchors.centerIn: parent
+        width: Math.min(parent.width, 360)
+        spacing: 12
+
+        Icon {
+            icon: "ic_fluent_book_20_regular"
+            size: miniMode ? 24 : 32
+            color: backend && backend.tone === "accent" ? "#605ED2" : "#46CEA3"
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 3
+
+            Text {
+                Layout.fillWidth: true
+                text: backend ? backend.title : qsTr("课程联动")
+                color: "#8A8A8A"
+                elide: Text.ElideRight
+            }
+            Title {
+                Layout.fillWidth: true
+                text: backend ? backend.value : qsTr("正在初始化")
+                elide: Text.ElideRight
+            }
+            ProgressBar {
+                Layout.fillWidth: true
+                from: 0
+                to: 100
+                value: backend ? backend.progress : 0
+            }
+            Text {
+                Layout.fillWidth: true
+                text: backend ? backend.detail : ""
+                color: "#8A8A8A"
+                elide: Text.ElideRight
+            }
+        }
+    }
+}

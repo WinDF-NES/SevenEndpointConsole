@@ -1,0 +1,484 @@
+"""SevenEndpoint link for Class Widgets 2.
+
+The host injects the real ClassWidgets.SDK and PySide6 modules. The rule engine
+is kept in linkage.py so matching and validation remain testable without Qt.
+"""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from ClassWidgets.SDK import CW2Plugin, ConfigBaseModel, PluginAPI
+from pydantic import Field
+from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
+from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
+
+try:
+    from .linkage import DEFAULT_RULES_JSON, LinkageRules
+except ImportError:  # Class Widgets loads entry files outside package context.
+    from linkage import DEFAULT_RULES_JSON, LinkageRules
+
+
+class LinkConfig(ConfigBaseModel):
+    enabled: bool = True
+    bridge_port: int = Field(default=29527, ge=1024, le=65535)
+    poll_interval_ms: int = Field(default=1000, ge=500, le=10000)
+    rules_json: str = DEFAULT_RULES_JSON
+
+
+class TargetModel(QObject):
+    """One independently targetable component model with batched change signals."""
+
+    changed = Signal()
+
+    def __init__(self, parent: QObject | None = None):
+        super().__init__(parent)
+        self._values: dict[str, Any] = {
+            "title": "",
+            "value": "",
+            "detail": "",
+            "tone": "muted",
+            "progress": 0.0,
+            "online": False,
+        }
+
+    def apply(self, values: dict[str, Any]) -> None:
+        normalized = dict(self._values)
+        for key in ("title", "value", "detail", "tone"):
+            normalized[key] = str(values.get(key, normalized[key]))
+        try:
+            normalized["progress"] = max(0.0, min(100.0, float(values.get("progress", 0))))
+        except (TypeError, ValueError):
+            normalized["progress"] = 0.0
+        normalized["online"] = bool(values.get("online", False))
+        if normalized == self._values:
+            return
+        self._values = normalized
+        self.changed.emit()
+
+    @Property(str, notify=changed)
+    def title(self) -> str:
+        return self._values["title"]
+
+    @Property(str, notify=changed)
+    def value(self) -> str:
+        return self._values["value"]
+
+    @Property(str, notify=changed)
+    def detail(self) -> str:
+        return self._values["detail"]
+
+    @Property(str, notify=changed)
+    def tone(self) -> str:
+        return self._values["tone"]
+
+    @Property(float, notify=changed)
+    def progress(self) -> float:
+        return self._values["progress"]
+
+    @Property(bool, notify=changed)
+    def online(self) -> bool:
+        return self._values["online"]
+
+
+class Plugin(CW2Plugin):
+    """Plugin lifecycle, host events and local Bridge polling."""
+
+    notice = Signal(str)
+
+    def __init__(self, api: PluginAPI) -> None:
+        super().__init__(api)
+        self.config = LinkConfig()
+        self._rules = LinkageRules(DEFAULT_RULES_JSON)
+        self._models = {target: TargetModel(self) for target in ("security", "scan", "course")}
+        self._subscriptions: list[tuple[Any, Any]] = []
+        self._disposed = False
+        self._settings_page = "assets/settings.qml"
+        self._last_dispatch_error = ""
+
+        # QNetworkAccessManager is asynchronous: polling a cold or closed local
+        # port never blocks Class Widgets' UI thread. A single in-flight reply
+        # also prevents a slow endpoint from accumulating overlapping requests.
+        self._network = QNetworkAccessManager(self)
+        self._reply: QNetworkReply | None = None
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._poll_bridge)
+        self._state = self._initial_state()
+
+    # ------------------------- lifecycle -------------------------
+
+    def on_load(self) -> None:
+        super().on_load()
+        if not self.pid:
+            self.notice.emit("插件缺少 id，无法初始化")
+            return
+
+        try:
+            self.api.config.register_plugin_model(self.pid, self.config)
+        except Exception as error:
+            # The default model is still usable; registration failure must not
+            # leave three half-initialised widgets behind.
+            print(f"[SevenEndpoint/CW2] config registration failed: {error}")
+            self.notice.emit(f"配置读取失败，已使用默认值：{error}")
+        self._reload_rules()
+
+        widgets = (
+            ("security", "SevenEndpoint 安全状态", "assets/security.qml"),
+            ("scan", "SevenEndpoint 实时扫描", "assets/scan.qml"),
+            ("course", "SevenEndpoint 课程联动", "assets/course.qml"),
+        )
+        for target, name, qml_path in widgets:
+            try:
+                self.api.widgets.register(
+                    widget_id=f"com.windf.bridge-link.{target}",
+                    name=name,
+                    qml_path=qml_path,
+                    backend_obj=self._models[target],
+                )
+            except Exception as error:
+                print(f"[SevenEndpoint/CW2] widget {target} registration failed: {error}")
+                self.notice.emit(f"组件 {name} 注册失败：{error}")
+
+        try:
+            self.api.ui.register_settings_page(
+                qml_path=self._settings_page,
+                title="SevenEndpoint 联动",
+                icon="ic_fluent_link_20_regular",
+            )
+        except Exception as error:
+            print(f"[SevenEndpoint/CW2] settings registration failed: {error}")
+            self.notice.emit(f"设置页注册失败：{error}")
+
+        self._subscribe(self.api.runtime.updated, self._on_runtime_event)
+        self._subscribe(self.api.runtime.statusChanged, self._on_runtime_event)
+        self._subscribe(self.api.runtime.entryChanged, self._on_runtime_event)
+        self._refresh_runtime()
+        self._restart_polling()
+        self._dispatch()
+
+    def on_unload(self) -> None:
+        if self._disposed:
+            return
+        self._disposed = True
+        self._timer.stop()
+        self._disconnect(self._timer.timeout, self._poll_bridge)
+        for signal, slot in self._subscriptions:
+            self._disconnect(signal, slot)
+        self._subscriptions.clear()
+        self._stop_reply()
+        try:
+            self.api.ui.unregister_settings_page(self._settings_page)
+        except Exception as error:
+            print(f"[SevenEndpoint/CW2] settings cleanup failed: {error}")
+
+        # WidgetsAPI currently has no public unregister call. Models remain
+        # parented to this QObject until Qt tears them down, but no network or
+        # runtime event can reach them after this point.
+        for model in self._models.values():
+            model.apply({
+                "title": "SevenEndpoint 联动已卸载",
+                "value": "已停止",
+                "detail": "",
+                "tone": "muted",
+                "progress": 0,
+                "online": False,
+            })
+        self._models.clear()
+        super().on_unload()
+
+    def _subscribe(self, signal: Any, slot: Any) -> None:
+        try:
+            signal.connect(slot)
+            self._subscriptions.append((signal, slot))
+        except Exception as error:
+            print(f"[SevenEndpoint/CW2] event subscription failed: {error}")
+            self.notice.emit(f"事件订阅失败：{error}")
+
+    @staticmethod
+    def _disconnect(signal: Any, slot: Any) -> None:
+        try:
+            signal.disconnect(slot)
+        except (RuntimeError, TypeError):
+            pass
+
+    # ------------------------- settings -------------------------
+
+    @Slot(result=str)
+    def get_settings_json(self) -> str:
+        return json.dumps(self.config.model_dump(), ensure_ascii=False)
+
+    @Slot(str)
+    def apply_settings_json(self, raw: str) -> None:
+        if self._disposed:
+            return
+        try:
+            validated = LinkConfig.model_validate_json(raw)
+            LinkageRules(validated.rules_json)  # Validate before mutating live config.
+            for field in ("enabled", "bridge_port", "poll_interval_ms", "rules_json"):
+                setattr(self.config, field, getattr(validated, field))
+            self.api.config.save()
+            self._reload_rules()
+            self._refresh_runtime()
+            self._restart_polling()
+            self._dispatch()
+            self.notice.emit(f"配置已保存并应用（{self._rules.count} 条规则）")
+        except Exception as error:
+            print(f"[SevenEndpoint/CW2] settings rejected: {error}")
+            self.notice.emit(f"配置未应用：{error}")
+
+    @Slot()
+    def reset_rules(self) -> None:
+        if self._disposed:
+            return
+        self.config.rules_json = DEFAULT_RULES_JSON
+        try:
+            self.api.config.save()
+        except Exception as error:
+            self.notice.emit(f"规则已恢复，但保存失败：{error}")
+        self._reload_rules()
+        self._dispatch()
+        self.notice.emit("已恢复默认联动规则")
+
+    @Slot()
+    def refresh_now(self) -> None:
+        if self._disposed:
+            return
+        self._refresh_runtime()
+        self._poll_bridge()
+        self._dispatch()
+        self.notice.emit("已发起刷新")
+
+    def _reload_rules(self) -> None:
+        try:
+            self._rules = LinkageRules(self.config.rules_json)
+        except Exception as error:
+            print(f"[SevenEndpoint/CW2] invalid rules, using defaults: {error}")
+            self._rules = LinkageRules(DEFAULT_RULES_JSON)
+            self.notice.emit(f"规则无效，已临时使用默认规则：{error}")
+
+    # ------------------------- Bridge polling -------------------------
+
+    def _restart_polling(self) -> None:
+        self._stop_reply()
+        self._timer.stop()
+        if not self.config.enabled or self._disposed:
+            self._dispatch()
+            return
+        self._timer.start(self.config.poll_interval_ms)
+        QTimer.singleShot(0, self._poll_bridge)
+
+    def _poll_bridge(self) -> None:
+        if self._disposed or not self.config.enabled or self._reply is not None:
+            return
+        request = QNetworkRequest(QUrl(f"http://127.0.0.1:{self.config.bridge_port}/api/status"))
+        request.setTransferTimeout(2000)
+        reply = self._network.get(request)
+        self._reply = reply
+        reply.finished.connect(lambda reply=reply: self._on_reply(reply))
+
+    def _on_reply(self, reply: QNetworkReply) -> None:
+        if reply is not self._reply:
+            reply.deleteLater()
+            return
+        self._reply = None
+        try:
+            if self._disposed:
+                return
+            http_status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+            if reply.error() != QNetworkReply.NetworkError.NoError:
+                raise RuntimeError(reply.errorString())
+            if http_status is not None and int(http_status) != 200:
+                raise RuntimeError(f"HTTP {int(http_status)}")
+            payload = json.loads(bytes(reply.readAll()).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("Bridge 返回值不是 JSON 对象")
+            self._apply_bridge_payload(payload)
+        except Exception as error:
+            self._mark_offline(str(error))
+        finally:
+            reply.deleteLater()
+            if not self._disposed:
+                self._dispatch()
+
+    def _stop_reply(self) -> None:
+        reply = self._reply
+        self._reply = None
+        if reply is None:
+            return
+        try:
+            reply.abort()
+        except (RuntimeError, TypeError):
+            pass
+        reply.deleteLater()
+
+    def _apply_bridge_payload(self, payload: dict[str, Any]) -> None:
+        scan = payload.get("scan")
+        if not isinstance(scan, dict):
+            scan = {}
+        self._state["bridge"] = {
+            "online": True,
+            "port": self.config.bridge_port,
+            "error": "",
+        }
+        self._state["protection"] = {
+            "status": str(payload.get("protectionStatus") or "未知"),
+            "engine": str(payload.get("engine") or "未知"),
+            "interceptions": self._as_int(payload.get("interceptions")),
+            "quarantine": self._as_int(payload.get("quarantine")),
+        }
+        self._state["scan"] = {
+            "active": bool(scan.get("active", False)),
+            "percent": self._as_int(scan.get("percent")),
+            "checked": self._as_int(scan.get("checked")),
+            "total": self._as_int(scan.get("total")),
+            "threats": self._as_int(scan.get("threats")),
+            "source": str(scan.get("source") or "engine"),
+            "current": str(scan.get("current") or ""),
+            "phase": str(scan.get("phase") or ""),
+            "verdict": str(scan.get("verdict") or ""),
+        }
+
+    def _mark_offline(self, error: str) -> None:
+        self._state["bridge"] = {
+            "online": False,
+            "port": self.config.bridge_port,
+            "error": error,
+        }
+        self._state["protection"] = {
+            "status": "未知", "engine": "未知", "interceptions": 0, "quarantine": 0,
+        }
+        # Never let a stale threat from the last successful reply override the
+        # offline rule after the console closes.
+        self._state["scan"] = self._initial_state()["scan"]
+
+    # ------------------------- runtime and target updates -------------------------
+
+    def _on_runtime_event(self, *_args: Any) -> None:
+        if self._disposed:
+            return
+        self._refresh_runtime()
+        self._dispatch()
+
+    def _refresh_runtime(self) -> None:
+        try:
+            runtime = self.api.runtime
+            subject = runtime.current_subject or {}
+            entry = runtime.current_entry or {}
+            remaining = runtime.remaining_time or {}
+            minutes = self._as_int(remaining.get("minute"))
+            seconds = self._as_int(remaining.get("second"))
+            next_entries = runtime.next_entries or []
+            next_title = ""
+            if next_entries:
+                next_title = str(next_entries[0].get("title") or next_entries[0].get("subjectId") or "")
+            raw_progress = float(runtime.progress or 0.0)
+            progress = raw_progress * 100 if raw_progress <= 1 else raw_progress
+            title = runtime.current_title or entry.get("title") or subject.get("name") or "当前无课程"
+            self._state["runtime"] = {
+                "status": str(runtime.current_status or "free"),
+                "title": str(title),
+                "subject": str(subject.get("name") or ""),
+                "remaining": f"{minutes:02d}:{seconds:02d}",
+                "progress_percent": max(0.0, min(100.0, progress)),
+                "next": next_title or "无",
+                "error": "",
+            }
+        except Exception as error:
+            print(f"[SevenEndpoint/CW2] runtime snapshot failed: {error}")
+            self._state["runtime"] = self._initial_state()["runtime"]
+            self._state["runtime"]["error"] = str(error)
+
+    def _dispatch(self) -> None:
+        if self._disposed or not self._models:
+            return
+        base = self._base_states()
+        try:
+            updates = self._rules.apply(self._state, base)
+            self._last_dispatch_error = ""
+        except Exception as error:
+            # A bad runtime value must not freeze the last healthy component
+            # state forever. Fall back to the built-in presentation instead.
+            updates = base
+            if self._last_dispatch_error != str(error):
+                print(f"[SevenEndpoint/CW2] rule dispatch failed: {error}")
+                self.notice.emit(f"联动规则执行失败，已使用默认显示：{error}")
+                self._last_dispatch_error = str(error)
+        for target, model in self._models.items():
+            model.apply(updates[target])
+
+    def _base_states(self) -> dict[str, dict[str, Any]]:
+        bridge = self._state["bridge"]
+        protection = self._state["protection"]
+        scan = self._state["scan"]
+        runtime = self._state["runtime"]
+        online = bool(bridge["online"])
+
+        if not self.config.enabled:
+            return {
+                target: {
+                    "title": "SevenEndpoint 联动",
+                    "value": "联动已停用",
+                    "detail": "在插件设置中启用后恢复",
+                    "tone": "muted",
+                    "progress": 0,
+                    "online": False,
+                }
+                for target in self._models
+            }
+
+        scan_value = f"扫描中 {scan['percent']}%" if scan["active"] else (scan["verdict"] or "空闲")
+        security_detail = (
+            f"引擎 {protection['engine']} · 拦截 {protection['interceptions']} · 隔离 {protection['quarantine']}"
+            if online else "等待本机 Bridge 连接"
+        )
+        return {
+            "security": {
+                "title": "SevenEndpoint 安全状态",
+                "value": protection["status"] if online else "未连接",
+                "detail": security_detail,
+                "tone": "ok" if online else "muted",
+                "progress": scan["percent"],
+                "online": online,
+            },
+            "scan": {
+                "title": "SevenEndpoint 实时扫描",
+                "value": scan_value if online else "未连接",
+                "detail": (
+                    f"{scan['source']} · {scan['checked']}/{scan['total']} · {scan['current']}"
+                    if online else f"127.0.0.1:{bridge['port']}"
+                ),
+                "tone": "accent" if scan["active"] else "muted",
+                "progress": scan["percent"] if online else 0,
+                "online": online,
+            },
+            "course": {
+                "title": "课程联动",
+                "value": runtime["title"],
+                "detail": f"剩余 {runtime['remaining']} · 下一项 {runtime['next']}",
+                "tone": "accent" if runtime["status"] in ("class", "preparation", "activity") else "ok",
+                "progress": runtime["progress_percent"],
+                "online": True,
+            },
+        }
+
+    @staticmethod
+    def _initial_state() -> dict[str, dict[str, Any]]:
+        return {
+            "bridge": {"online": False, "port": 29527, "error": ""},
+            "protection": {"status": "未知", "engine": "未知", "interceptions": 0, "quarantine": 0},
+            "scan": {
+                "active": False, "percent": 0, "checked": 0, "total": 0,
+                "threats": 0, "source": "engine", "current": "", "phase": "", "verdict": "",
+            },
+            "runtime": {
+                "status": "free", "title": "当前无课程", "subject": "",
+                "remaining": "00:00", "progress_percent": 0.0, "next": "无", "error": "",
+            },
+        }
+
+    @staticmethod
+    def _as_int(value: Any) -> int:
+        try:
+            return int(value or 0)
+        except (TypeError, ValueError, OverflowError):
+            return 0

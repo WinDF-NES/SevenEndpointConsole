@@ -195,6 +195,27 @@ public sealed partial class MainWindow : Window
             RootGrid.Loaded += OnLoadedOnce;
         }
 
+        // Regression hook for the notification detail surface. Uses the same
+        // production path as a real row, with no synthetic engine/API response.
+        if (System.Environment.GetCommandLineArgs().Any(
+                a => string.Equals(a, "--test-notification-detail", StringComparison.OrdinalIgnoreCase)))
+        {
+            void OnDetailProbeLoaded(object sender, RoutedEventArgs e)
+            {
+                RootGrid.Loaded -= OnDetailProbeLoaded;
+                Queue(() => ShowNotificationDetail(new NotificationRow(new Models.NotificationItem
+                {
+                    Title = "威胁已拦截",
+                    Body = "检测到可疑进程行为，SevenEndpoint Security 已阻止本次操作。此诊断通知用于验证长文本换行、详情滚动、材质和复制操作。",
+                    Name = "SevenEndpointConsole.exe",
+                    Pid = Environment.ProcessId,
+                    Path = Environment.ProcessPath,
+                    Time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                })));
+            }
+            RootGrid.Loaded += OnDetailProbeLoaded;
+        }
+
         // Behaviour-consent engine: watchers raise requests on worker threads;
         // the dialog (and every Window) must be created on the UI thread, so
         // the event is marshalled through the dispatcher before queueing.
@@ -1218,6 +1239,7 @@ public sealed partial class MainWindow : Window
         // Code-assigned brushes (status dots, verdict rows, the USB card) are
         // shared dynamic brushes; re-pin their colours for the new palette.
         Palette.NotifyThemeChanged();
+        ApplyOverlayMaterials();
     }
 
     /// <summary>
@@ -1231,6 +1253,7 @@ public sealed partial class MainWindow : Window
         {
             RootGrid.Background = Palette.Brush("SolidBg");
         }
+        ApplyOverlayMaterials();
     }
 
     /// <summary>
@@ -1281,6 +1304,28 @@ public sealed partial class MainWindow : Window
         RootGrid.Background = kind == BackdropKind.None
             ? Palette.Brush("SolidBg")
             : Palette.Brush("Bg");
+        ApplyOverlayMaterials();
+    }
+
+    /// <summary>
+    /// Detail sheets live inside this Window rather than owning an HWND. They
+    /// cannot take SystemBackdrop directly, so their surfaces follow the same
+    /// material choice through ShellMaterial. Re-applied on material/theme
+    /// changes and whenever a sheet opens.
+    /// </summary>
+    private void ApplyOverlayMaterials()
+    {
+        try
+        {
+            var surface = ShellMaterial.CreateSurfaceBrush();
+            DetailCard.Background = surface;
+            InterDetailCard.Background = surface;
+            ChainCard.Background = surface;
+        }
+        catch
+        {
+            // The XAML solid fallback remains usable if composition is unavailable.
+        }
     }
 
     // WinUI paints the caption buttons from the *system* theme — not from
@@ -2077,8 +2122,10 @@ public sealed partial class MainWindow : Window
     {
         _detailRow = row;
         _interRow = null;
-        ShowCard(DetailCard);
 
+        // Populate and reset everything before revealing the sheet. The old
+        // implementation called ShowCard twice, flashing the previous row and
+        // running the entrance animation a second time.
         DetailTitle.Text = row.Title;
         DetailTime.Text = row.Time;
         DetailBody.Text = row.Body;
@@ -2086,23 +2133,27 @@ public sealed partial class MainWindow : Window
         DetailPid.Text = row.Pid > 0 ? row.Pid.ToString() : "-";
         DetailPath.Text = string.IsNullOrEmpty(row.Item.Path) ? "-" : row.Item.Path!;
         // fresh Path per detail view: a Geometry cannot be shared by two Paths
-        DetailIconHost.Content = Icons.Create(row.IconKey, row.IconStroke, 18);
+        DetailIconHost.Content = Icons.Create(row.IconKey, row.IconStroke, 22);
         DetailChip.Background = row.ChipBackground;
         DetailCmd.Text = S("Detail_Loading");
+        DetailCopyPathButton.Content = CopyLabel(DetailCopyPathButton);
+        DetailCopyCmdButton.Content = CopyLabel(DetailCopyCmdButton);
+        DetailCopyPathButton.IsEnabled = !string.IsNullOrWhiteSpace(row.Item.Path);
+        DetailCopyCmdButton.IsEnabled = false;
+        NetList.Children.Clear();
+        NetEmpty.Visibility = Visibility.Visible;
+        DetailScroll.ChangeView(null, 0, null);
 
         if (row.Pid <= 0)
         {
             SetStatus(S("Detail_NoPid"), "PillExitBg", "Muted");
             DetailCmd.Text = S("Detail_Unavailable");
-            NetList.Children.Clear();
             NetEmpty.Text = S("Detail_NoConnections");
-            NetEmpty.Visibility = Visibility.Visible;
         }
         else
         {
             SetStatus(S("Detail_Checking"), "PillOkBg", "Ok");
             NetEmpty.Text = S("Detail_Loading");
-            NetEmpty.Visibility = Visibility.Visible;
             _ = LoadDetailProcAsync(row);
         }
 
@@ -2159,6 +2210,7 @@ public sealed partial class MainWindow : Window
         }
 
         _activeCard = card;
+        ApplyOverlayMaterials();
         Overlay.Visibility = Visibility.Visible;
         EnsureDetailShadow();
         PlayOverlayIn();
@@ -2459,6 +2511,7 @@ public sealed partial class MainWindow : Window
         {
             SetStatus(S("Detail_QueryFailed"), "PillExitBg", "Muted");
             DetailCmd.Text = S("Detail_Unavailable");
+            DetailCopyCmdButton.IsEnabled = false;
             NetEmpty.Text = S("Detail_NoConnections");
             return;
         }
@@ -2475,9 +2528,12 @@ public sealed partial class MainWindow : Window
         {
             DetailPath.Text = path;
         }
+        DetailCopyPathButton.IsEnabled = !string.IsNullOrWhiteSpace(DetailPath.Text)
+            && DetailPath.Text != "-";
         DetailCmd.Text = string.IsNullOrEmpty(proc.Cmdline)
             ? S("Detail_Unavailable")
             : proc.Cmdline!;
+        DetailCopyCmdButton.IsEnabled = !string.IsNullOrWhiteSpace(proc.Cmdline);
 
         NetList.Children.Clear();
         if (proc.Net is { Count: > 0 })
@@ -2528,6 +2584,36 @@ public sealed partial class MainWindow : Window
         DetailStatusText.Text = text;
         DetailStatusPill.Background = Palette.Brush(pillBgKey);
         DetailStatusText.Foreground = Palette.Brush(pillFgKey);
+    }
+
+    private async void OnCopyDetailPath(object sender, RoutedEventArgs e)
+        => await CopyDetailTextAsync(DetailCopyPathButton, DetailPath.Text);
+
+    private async void OnCopyDetailCmd(object sender, RoutedEventArgs e)
+        => await CopyDetailTextAsync(DetailCopyCmdButton, DetailCmd.Text);
+
+    private string CopyLabel(Button button)
+        => S("Fleet_Copy") + " · " + (ReferenceEquals(button, DetailCopyPathButton)
+            ? S("Detail_Path")
+            : S("Detail_CommandLine"));
+
+    private async Task CopyDetailTextAsync(Button button, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text == "-") return;
+        try
+        {
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(text);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            button.Content = S("Plug_Copied");
+            await Task.Delay(1200);
+            button.Content = CopyLabel(button);
+        }
+        catch
+        {
+            // Clipboard ownership can be busy; leave the original action intact.
+            button.Content = CopyLabel(button);
+        }
     }
 
     private void OnCloseDetail(object sender, RoutedEventArgs e) => CloseDetail();

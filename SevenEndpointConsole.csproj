@@ -117,7 +117,7 @@
        installation falls back to these bytes when raw.githubusercontent.com
        is unreachable, so icons, screenshots and bodies are always real. -->
   <ItemGroup>
-    <EmbeddedResource Include="plugins\**\*.*" Exclude="plugins\com.windf.bridge-link\classisland\src\**\*.*;plugins\com.windf.bridge-link\classisland\.build\**\*.*">
+    <EmbeddedResource Include="plugins\**\*.*" Exclude="plugins\com.windf.bridge-link\classisland\src\**\*.*;plugins\com.windf.bridge-link\classisland\.build\**\*.*;plugins\**\__pycache__\**\*.*">
       <LogicalName>PluginRepo.%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

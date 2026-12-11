@@ -1167,6 +1167,7 @@ public static class AppSettings
     {
         lock (SaveGate)
         {
+        string? tmp = null;
         try
         {
             var dir = Path.GetDirectoryName(FilePath);
@@ -1246,13 +1247,20 @@ public static class AppSettings
                 DemoData = DemoData,
                 Flags = new Dictionary<string, bool>(_flags),
             });
-            var tmp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            tmp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             File.WriteAllText(tmp, json);
             File.Move(tmp, FilePath, overwrite: true);
         }
         catch (Exception ex)
         {
             App.DevLog("settings: save failed — " + ex.Message);
+            // A failed write/move would otherwise strand one GUID-named temp
+            // file per save in the settings directory. Best-effort cleanup;
+            // the next save still rewrites the real file atomically.
+            if (tmp is not null)
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* scratch only */ }
+            }
         }
         }
     }

@@ -480,15 +480,14 @@ public static class PerformanceTools
             var psi = new ProcessStartInfo("powercfg", "/getactivescheme")
             {
                 RedirectStandardOutput = true,
+                RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true,
             };
 
-            using var proc = Process.Start(psi);
-            if (proc is null) return "";
-
-            var text = proc.StandardOutput.ReadToEnd();
-            proc.WaitForExit(4000);
+            var result = ConsoleProcess.Run(psi, 4000);
+            if (result.TimedOut) return "";
+            var text = result.StdOut;
 
             // "Power Scheme GUID: e9a42b02-...  (卓越性能)"
             var idx = text.IndexOf(":", StringComparison.Ordinal);
@@ -582,20 +581,13 @@ public static class PerformanceTools
                 psi.ArgumentList.Add(arg);
             }
 
-            using var proc = Process.Start(psi);
-            if (proc is null)
-            {
-                return new BoostResult { Ok = false, Message = "cannot start " + file };
-            }
-
-            var stdout = proc.StandardOutput.ReadToEnd();
-            var stderr = proc.StandardError.ReadToEnd();
-            proc.WaitForExit(15000);
-
+            var result = ConsoleProcess.Run(psi, 15000);
             return new BoostResult
             {
-                Ok = proc.ExitCode == 0,
-                Message = (stderr.Length > 0 ? stderr : stdout).Trim(),
+                Ok = !result.TimedOut && result.ExitCode == 0,
+                Message = result.TimedOut
+                    ? file + " timed out"
+                    : (result.StdErr.Length > 0 ? result.StdErr : result.StdOut).Trim(),
             };
         }
         catch (Exception ex)
@@ -619,4 +611,47 @@ public static class PerformanceTools
             return false;
         }
     }
+}
+
+/// <summary>Captured result of a bounded console-tool invocation.</summary>
+internal sealed record ConsoleProcessResult(
+    int ExitCode, string StdOut, string StdErr, bool TimedOut);
+
+/// <summary>
+/// Runs a redirected console process without the classic two-pipe deadlock.
+/// Reading stdout to completion before stderr can block forever when the child
+/// fills the stderr pipe; starting both reads first also makes the timeout
+/// meaningful. On timeout the whole tree is stopped and output collection is
+/// bounded as well, so a grandchild holding an inherited pipe cannot hang the
+/// caller. Successful commands retain their original stdout/stderr semantics.
+/// </summary>
+internal static class ConsoleProcess
+{
+    public static ConsoleProcessResult Run(ProcessStartInfo psi, int timeoutMs)
+    {
+        using var proc = Process.Start(psi)
+            ?? throw new InvalidOperationException("cannot start " + psi.FileName);
+        var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+        var stderrTask = proc.StandardError.ReadToEndAsync();
+
+        var timedOut = !proc.WaitForExit(timeoutMs);
+        if (timedOut)
+        {
+            try { proc.Kill(entireProcessTree: true); } catch { /* best effort */ }
+            try { proc.WaitForExit(2000); } catch { /* result below reports timeout */ }
+        }
+
+        // Normally both reads finish as soon as the process exits. Keep a hard
+        // bound for the abnormal inherited-pipe case instead of moving the
+        // indefinite wait from WaitForExit to Task.GetResult().
+        try { Task.WhenAll(stdoutTask, stderrTask).Wait(2000); } catch { /* partial output */ }
+
+        var exitCode = -1;
+        try { if (proc.HasExited) exitCode = proc.ExitCode; } catch { }
+        return new ConsoleProcessResult(
+            exitCode, CompletedText(stdoutTask), CompletedText(stderrTask), timedOut);
+    }
+
+    private static string CompletedText(Task<string> read)
+        => read.Status == TaskStatus.RanToCompletion ? read.GetAwaiter().GetResult() : "";
 }

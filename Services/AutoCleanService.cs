@@ -61,10 +61,18 @@ public static class AutoCleanService
             if (_timer is not null) return;
             _timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
             _timer.Interval = TimeSpan.FromMinutes(20);
-            _timer.Tick += (_, _) => App.GuardSync("autoclean.tick", Check);
+            // The pass itself runs on the thread pool: Check -> RunNow blocks
+            // on the scanner with GetResult(), and a DispatcherQueue timer
+            // ticks on the UI thread. Running it inline both froze the shell
+            // for the whole scan and (before CleanupScanner stopped capturing
+            // the UI context) deadlocked it permanently. RunNow never throws
+            // and PluginNotifier.Push is thread-safe, so fire-and-forget is
+            // safe here; _running still dedupes overlapping passes.
+            _timer.Tick += (_, _) => App.GuardSync("autoclean.tick",
+                () => System.Threading.Tasks.Task.Run(Check));
             _timer.Start();
         }
-        App.GuardSync("autoclean.start", Check);
+        App.GuardSync("autoclean.start", () => System.Threading.Tasks.Task.Run(Check));
     }
 
     /// <summary>Fires the pass when the flag is on and the interval has

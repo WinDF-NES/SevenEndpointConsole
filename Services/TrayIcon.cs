@@ -288,8 +288,13 @@ public sealed class TrayIcon : IDisposable
                     var small = new IntPtr[1];
                     if (ExtractIconEx(exe!, 0, large, small, 1) > 0)
                     {
+                        // ExtractIconEx always returns BOTH handles. Whichever
+                        // one we do not adopt (the embedded artwork already
+                        // supplied that size) is ours to destroy, or it leaks.
                         if (_icon == IntPtr.Zero) _icon = large[0];
+                        else if (large[0] != IntPtr.Zero) DestroyIcon(large[0]);
                         if (_smallIcon == IntPtr.Zero) _smallIcon = small[0];
+                        else if (small[0] != IntPtr.Zero) DestroyIcon(small[0]);
                     }
                 }
             }

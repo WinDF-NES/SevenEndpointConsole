@@ -147,7 +147,12 @@ public static class FleetScreen
 
     private static void SaveJpeg(Bitmap bmp, MemoryStream ms, long quality)
     {
-        var enc = GetJpegEncoder();
+        // Explicit null handling instead of passing a maybe-null codec into
+        // Bitmap.Save (CS8604). A machine without the JPEG encoder is
+        // pathological; the throw lands in Capture's catch, which logs and
+        // returns null — the same net behaviour as the old ArgumentNullException.
+        var enc = GetJpegEncoder()
+            ?? throw new InvalidOperationException("No JPEG encoder available on this system");
         using var ep = new EncoderParameters(1);
         ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, quality);
         bmp.Save(ms, enc, ep);

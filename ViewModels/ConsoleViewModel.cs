@@ -419,7 +419,23 @@ public sealed class ConsoleViewModel : INotifyPropertyChanged
         }
     }
 
+    private int _refreshing;
+
+    /// <summary>
+    /// Single-flight engine refresh. MainWindow already deduplicates its timer,
+    /// but the developer page can request a refresh directly; without a guard
+    /// here both callers share _client and can apply an older response after a
+    /// newer one. Skipping an overlapping request matches the timer's existing
+    /// behaviour and leaves the next scheduled poll to catch up.
+    /// </summary>
     public async Task RefreshAsync()
+    {
+        if (System.Threading.Interlocked.Exchange(ref _refreshing, 1) == 1) return;
+        try { await RefreshCoreAsync(); }
+        finally { System.Threading.Interlocked.Exchange(ref _refreshing, 0); }
+    }
+
+    private async Task RefreshCoreAsync()
     {
         ApiState? state = null;
 

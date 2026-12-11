@@ -108,21 +108,16 @@ public static class AdminOps
                 psi.ArgumentList.Add(arg);
             }
 
-            using var proc = Process.Start(psi);
-            if (proc is null) return Fail("cannot start " + file);
-
-            var stdout = proc.StandardOutput.ReadToEnd();
-            var stderr = proc.StandardError.ReadToEnd();
-            proc.WaitForExit(120_000);
-
-            if (proc.ExitCode == 0)
+            var result = ConsoleProcess.Run(psi, 120_000);
+            if (!result.TimedOut && result.ExitCode == 0)
             {
-                return Ok(stdout.Trim());
+                return Ok(result.StdOut.Trim());
             }
 
-            var message = stderr.Trim();
-            if (message.Length == 0) message = stdout.Trim();
-            if (message.Length == 0) message = file + " exited with " + proc.ExitCode;
+            if (result.TimedOut) return Fail(file + " timed out");
+            var message = result.StdErr.Trim();
+            if (message.Length == 0) message = result.StdOut.Trim();
+            if (message.Length == 0) message = file + " exited with " + result.ExitCode;
             return Fail(message);
         }
         catch (Exception ex)

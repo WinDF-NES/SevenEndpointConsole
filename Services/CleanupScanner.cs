@@ -294,7 +294,11 @@ public static class CleanupScanner
             }
 
             return scan;
-        }, ct);
+        }, ct).ConfigureAwait(false);
+        // ConfigureAwait(false): the continuation only hands the result back
+        // and touches no UI. Callers such as AutoCleanService block on this
+        // task with GetAwaiter().GetResult(); capturing the caller's UI
+        // SynchronizationContext here would deadlock that caller outright.
     }
 
     /// <summary>
@@ -362,7 +366,8 @@ public static class CleanupScanner
             }
 
             return outcome;
-        }, ct);
+        }, ct).ConfigureAwait(false);
+        // Same deadlock rationale as ScanAsync above.
     }
 
     // ===================== scan roots =====================

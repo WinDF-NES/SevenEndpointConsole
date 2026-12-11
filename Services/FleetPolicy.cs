@@ -15,6 +15,7 @@ namespace SevenEndpoint.Console.Services;
 public static class FleetPolicy
 {
     private static DispatcherQueueTimer? _timer;
+    private static DispatcherQueue? _dispatcher;
     private static readonly HashSet<string> DisabledFeatures = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> BlockedApps = new(StringComparer.OrdinalIgnoreCase);
     private static string _policyStamp = "";
@@ -54,8 +55,8 @@ public static class FleetPolicy
             App.DevLog("fleet.policy.start: skipped — fleet disabled in settings");
             return; // master switch off: no heartbeat, no enforcement, no commands
         }
-        if (_running) return;
         _running = true;
+        _dispatcher = queue;
         App.DevLog("fleet.policy.start: engine starting");
         RestoreFromCache();
         _timer = queue.CreateTimer();
@@ -89,6 +90,7 @@ public static class FleetPolicy
         _running = false;
         try { _timer?.Stop(); } catch { }
         _timer = null;
+        _dispatcher = null;
     }
 
     /// <summary>Master switch off (Settings): stop the engine and undo every
@@ -260,17 +262,39 @@ public static class FleetPolicy
     /// Re-entrancy-guarded so it never overlaps the regular tick's poll.</summary>
     public static async Task PollOnce()
     {
-        if (string.IsNullOrEmpty(AppSettings.FleetToken)) return;
+        if (!_running || string.IsNullOrEmpty(AppSettings.FleetToken)) return;
         if (Interlocked.Exchange(ref _fastPolling, 1) == 1) return;
         try
         {
             var (ok, commands) = await FleetClient.PollCommands();
             if (ok)
                 foreach (var cmd in commands)
-                    ExecuteCommand(cmd);
+                    await DispatchCommand(cmd);
         }
         catch { }
         finally { Interlocked.Exchange(ref _fastPolling, 0); }
+    }
+
+    /// <summary>
+    /// The accelerated poll starts on FleetScreen's worker thread. Marshal the
+    /// actual command back to the dispatcher captured by Start: message dialogs,
+    /// scan pages and URI launchers are UI-affined and must not run on the poll
+    /// continuation. Awaiting completion also preserves command order and keeps
+    /// the next fast poll from overtaking the commands already fetched.
+    /// </summary>
+    private static async Task DispatchCommand(FleetClient.CommandRow cmd)
+    {
+        var queue = _dispatcher;
+        if (!_running || queue is null) return;
+
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!queue.TryEnqueue(() =>
+        {
+            try { if (_running) ExecuteCommand(cmd); }
+            finally { done.TrySetResult(); }
+        })) return;
+
+        await done.Task.ConfigureAwait(false);
     }
 
     private static void Apply(FleetClient.PolicyRow policy, bool report)
@@ -583,22 +607,43 @@ public static class FleetPolicy
         return ts <= te ? (t >= ts && t < te) : (t >= ts || t < te);
     }
 
+    private static FleetClient.PolicyRow? _policyCache;
+    private static string _policyCacheJson = "";
+
+    /// <summary>Parsed view of the cached policy JSON, with the raw string as
+    /// the cache key: any rewrite (Apply, cache restore) invalidates the parse
+    /// automatically. Previously every Allow()/CommandsAllowed() call parsed
+    /// the whole document again — once per heartbeat and, during a remote
+    /// desktop session, once per mouse/key event. Malformed or empty JSON
+    /// yields null, and callers keep their permissive defaults, exactly as the
+    /// old catch-and-allow behaviour did.</summary>
+    private static FleetClient.PolicyRow? CachedPolicy()
+    {
+        var json = AppSettings.FleetPolicyJson;
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            _policyCache = null;
+            _policyCacheJson = "";
+            return null;
+        }
+        if (json == _policyCacheJson) return _policyCache;
+        try { _policyCache = JsonSerializer.Deserialize<FleetClient.PolicyRow>(json); }
+        catch { _policyCache = null; }
+        _policyCacheJson = json;
+        return _policyCache;
+    }
+
     /// <summary>Read a boolean policy switch from the cached policy JSON.
     /// Defaults to true so a missing/legacy policy never locks the fleet down.</summary>
     private static bool Allow(string key)
     {
-        try
+        var p = CachedPolicy();
+        return key switch
         {
-            if (string.IsNullOrWhiteSpace(AppSettings.FleetPolicyJson)) return true;
-            var p = JsonSerializer.Deserialize<FleetClient.PolicyRow>(AppSettings.FleetPolicyJson);
-            return key switch
-            {
-                "allowView" => p?.allowView ?? true,
-                "allowControl" => p?.allowControl ?? true,
-                _ => true,
-            };
-        }
-        catch { return true; }
+            "allowView" => p?.allowView ?? true,
+            "allowControl" => p?.allowControl ?? true,
+            _ => true,
+        };
     }
 
     private static void SweepBlockedApps()
@@ -709,25 +754,16 @@ public static class FleetPolicy
         }
 
         var stamp = DateTime.Now.ToString("HH:mm:ss");
-        CommandExecuted?.Invoke(stamp, (type) + " · " + receipt);
-        if (AppSettings.FleetPolicyJson.Length > 0 &&
-            JsonSerializer.Deserialize<FleetClient.PolicyRow>(AppSettings.FleetPolicyJson)?.silentMode == true)
-        {
-            // silent: do not surface in UI, still report
-        }
+        try { CommandExecuted?.Invoke(stamp, (type) + " · " + receipt); }
+        catch (Exception ex) { App.DevLog("fleet.policy.command-log EX: " + ex.Message); }
+        // Note: a policy "silentMode" flag is currently NOT honoured for the
+        // on-screen command log (it never was — the old check here had an
+        // empty body). Left as-is deliberately; making it suppress the log
+        // would change observable behaviour and needs a product decision.
         _ = FleetClient.ReportCommandResult(cmd.id, receipt, "done");
     }
 
-    private static bool CommandsAllowed()
-    {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(AppSettings.FleetPolicyJson)) return true;
-            var p = JsonSerializer.Deserialize<FleetClient.PolicyRow>(AppSettings.FleetPolicyJson);
-            return p?.allowCommands ?? true;
-        }
-        catch { return true; }
-    }
+    private static bool CommandsAllowed() => CachedPolicy()?.allowCommands ?? true;
 
     private static string? TryGetUrl(FleetClient.CommandRow cmd)
     {
@@ -760,13 +796,10 @@ public static class FleetPolicy
                 UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardOutput = true, RedirectStandardError = true,
             };
-            using var p = Process.Start(psi);
-            if (p is null) return "启动失败";
-            var outp = p.StandardOutput.ReadToEnd();
-            var errp = p.StandardError.ReadToEnd();
-            p.WaitForExit(8000);
-            var msg = (outp + " " + errp).Trim();
-            return "已执行" + (msg.Length > 0 ? ": " + msg[..Math.Min(120, msg.Length)] : "");
+            var result = ConsoleProcess.Run(psi, 8000);
+            var msg = (result.StdOut + " " + result.StdErr).Trim();
+            var prefix = result.TimedOut ? "执行超时" : "已执行";
+            return prefix + (msg.Length > 0 ? ": " + msg[..Math.Min(120, msg.Length)] : "");
         }
         catch (Exception ex) { return "执行失败: " + ex.Message; }
     }

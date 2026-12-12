@@ -234,13 +234,39 @@
                                Margin="36,24,36,12"/>
                     <!-- Stock page transition: the platform's own entrance /
                          drill-in, instead of a hand-driven composition fade. -->
-                    <Frame x:Name="ContentFrame" Grid.Row="1" CacheSize="12" Navigated="OnFrameNavigated">
-                        <Frame.ContentTransitions>
-                            <TransitionCollection>
-                                <NavigationThemeTransition/>
-                            </TransitionCollection>
-                        </Frame.ContentTransitions>
-                    </Frame>
+                    <!-- Soft page edges. Everything the Frame paints dissolves
+                         into the shell at the top and bottom instead of being
+                         sliced by the boundary: two same-hue alpha ramps sit over
+                         the frame (transparent end == the shell's own tint, so no
+                         dark band is introduced by interpolating towards pure
+                         transparent black). -->
+                    <Grid Grid.Row="1">
+                        <Frame x:Name="ContentFrame" CacheSize="12" Navigated="OnFrameNavigated">
+                            <Frame.ContentTransitions>
+                                <TransitionCollection>
+                                    <NavigationThemeTransition/>
+                                </TransitionCollection>
+                            </Frame.ContentTransitions>
+                        </Frame>
+                        <Border x:Name="PageFadeTop" Height="56" VerticalAlignment="Top" Opacity="0"
+                                IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="{ThemeResource PageFadeSolid}" Offset="0"/>
+                                    <GradientStop Color="{ThemeResource PageFadeClear}" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border x:Name="PageFadeBottom" Height="72" VerticalAlignment="Bottom" Opacity="0"
+                                IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="{ThemeResource PageFadeClear}" Offset="0"/>
+                                    <GradientStop Color="{ThemeResource PageFadeSolid}" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                    </Grid>
                 </Grid>
             </NavigationView.Content>
         </NavigationView>

@@ -20,6 +20,11 @@
             <SolidColorBrush x:Key="Bg" Color="#00000000"/>
             <!-- Opaque fallback for the "no backdrop" material choice. -->
             <SolidColorBrush x:Key="SolidBg" Color="#FFF3F3F3"/>
+            <!-- Page-edge fade pair. Same RGB on both stops so the ramp only
+                 changes alpha — interpolating towards plain Transparent would
+                 drag the colour to black and paint a grey band over the page. -->
+            <Color x:Key="PageFadeSolid">#FFF2F2F2</Color>
+            <Color x:Key="PageFadeClear">#00F2F2F2</Color>
             <SolidColorBrush x:Key="Sidebar" Color="#FFF3F3F3"/>
             <SolidColorBrush x:Key="SidebarText" Color="#E4000000"/>
             <SolidColorBrush x:Key="SidebarOn" Color="#E4000000"/>
@@ -133,6 +138,11 @@
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="Bg" Color="#00000000"/>
             <SolidColorBrush x:Key="SolidBg" Color="#FF202020"/>
+            <!-- Measured shell tint over Mica (slightly lighter than SolidBg,
+                 which Mica's luminosity pass brightens). Matching stops keeps the
+                 ramp alpha-only. -->
+            <Color x:Key="PageFadeSolid">#FF262626</Color>
+            <Color x:Key="PageFadeClear">#00262626</Color>
             <SolidColorBrush x:Key="Sidebar" Color="#FF202020"/>
             <SolidColorBrush x:Key="SidebarText" Color="#FFFFFFFF"/>
             <SolidColorBrush x:Key="SidebarOn" Color="#FFFFFFFF"/>

@@ -343,25 +343,21 @@ public sealed partial class PluginStorePage : Page
         BitmapImage? result = null;
         try
         {
-            // v2 = white bloom + true Gaussian. The version suffix makes old
-            // v1 sidecars obsolete without requiring the user to clear cache.
-            var outPath = iconPath + ".bloom-v2.png";
+            // v3 = denser + softer bloom. The version suffix makes old v1/v2
+            // sidecars obsolete without asking the user to clear the cache.
+            var outPath = iconPath + ".bloom-v3.png";
             if (!File.Exists(outPath))
             {
                 using var src = new DrawingBitmap(iconPath);
                 const int W = 352, H = 236;
                 using var canvas = new DrawingBitmap(W, H);
 
-                // 1) White base. The card header is a pale "frosted" surface;
-                //    the icon's own colours bloom outward over it.
+                // 1) White frosted base, tinted faintly with the dominant icon
+                //    colour so no part of the header is pure white.
                 using (var g = DrawingGraphics.FromImage(canvas))
                 {
                     g.Clear(DrawingColor.White);
 
-                    // 2) Sample a handful of the icon's most saturated pixels as
-                    //    bloom sources. Downsample first for speed, then paint each
-                    //    colour as a soft radial gradient so pigment radiates from
-                    //    the centre instead of being a flat fill.
                     var sw = Math.Max(4, src.Width / 16);
                     var sh = Math.Max(4, src.Height / 16);
                     using var small = new DrawingBitmap(sw, sh);
@@ -370,30 +366,38 @@ public sealed partial class PluginStorePage : Page
                         sg.InterpolationMode = DrawingInterpolation.HighQualityBicubic;
                         sg.DrawImage(src, 0, 0, sw, sh);
                     }
-                    var blooms = SampleBlooms(small, max: 5);
+                    var blooms = SampleBlooms(small, max: 8);
 
                     if (blooms.Count == 0)
                         blooms.Add(DrawingColor.FromArgb(0xFF, 0x1C, 0xAF, 0x52)); // accent fallback
 
+                    // A broad, very faint wash of the dominant colour lifts the
+                    // whole surface so the bloom reaches the card edges.
+                    var baseC = blooms[0];
+                    using (var wash = new System.Drawing.SolidBrush(
+                        DrawingColor.FromArgb(26, baseC.R, baseC.G, baseC.B)))
+                        g.FillRectangle(wash, 0, 0, W, H);
+
+                    // Two blooms per sampled colour, spread across the full
+                    // canvas (not just the middle) with larger radii, so the
+                    // colour field covers far more of the header.
                     var rnd = new Random(StableHash(iconPath));
-                    for (var i = 0; i < blooms.Count; i++)
+                    var blobs = blooms.Count * 2;
+                    for (var i = 0; i < blobs; i++)
                     {
-                        var c = blooms[i];
-                        // Keep the bloom light so the final surface stays airy white.
-                        var cx = W * (0.30 + 0.40 * rnd.NextDouble());
-                        var cy = H * (0.25 + 0.50 * rnd.NextDouble());
-                        var rad = 70 + rnd.Next(60);
-                        // Solid translucent ellipse; the Gaussian pass below turns
-                        // its hard edge into a soft radial colour bloom.
+                        var c = blooms[i % blooms.Count];
+                        var cx = W * (0.05 + 0.90 * rnd.NextDouble());
+                        var cy = H * (0.05 + 0.90 * rnd.NextDouble());
+                        var rad = 100 + rnd.Next(90);
                         using var brush = new System.Drawing.SolidBrush(
-                            DrawingColor.FromArgb(120, c.R, c.G, c.B));
+                            DrawingColor.FromArgb(96, c.R, c.G, c.B));
                         g.FillEllipse(brush, (float)(cx - rad), (float)(cy - rad), rad * 2, rad * 2);
                     }
                 }
 
-                // 3) True separable Gaussian blur (sigma ~14) — not the old
-                //    downscale/upscale approximation — for a smooth colour haze.
-                GaussianBlur(canvas, 14);
+                // 3) Wider Gaussian blur (sigma 13) melts the discs into one
+                //    continuous haze with no visible disc edges.
+                GaussianBlur(canvas, 26);
 
                 canvas.Save(outPath, DrawingImaging.Png);
             }

@@ -41,11 +41,12 @@
 
 ## 下载
 
-前往 [Releases](../../releases) 下载：
+前往 [Releases](../../releases) 下载（最新 `v1.3.0`）：
 
-- `SevenEndpointConsole.exe` — 主程序，单文件（约 209 MB，自包含运行时，无需安装）
-- `SevenEndpointCrashDiagnostics.exe` — 崩溃诊断辅助（可选）
-- `使用说明.txt` — 使用说明
+- `SevenEndpointConsole.exe` — 主程序，单文件（约 147 MB，自包含运行时，无需安装）
+- `WebView2Loader.dll` — **必须与 EXE 放在同一文件夹**；缺失会报"找不到指定的模块 (0x8007007E)"
+- `SevenEndpoint-FleetServer.zip` — 集控服务端（可选，自建用；Python 3 直接跑 `server.py`）
+- `SevenEndpointCrashDiagnostics.exe` — 崩溃诊断辅助（可选，见 v1.2.0）
 
 ## 系统要求
 

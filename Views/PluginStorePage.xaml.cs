@@ -378,17 +378,21 @@ public sealed partial class PluginStorePage : Page
         BitmapImage? result = null;
         try
         {
-            // v3 = denser + softer bloom. The version suffix makes old v1/v2
-            // sidecars obsolete without asking the user to clear the cache.
-            var outPath = iconPath + ".bloom-v3.png";
+            // v5 = saturated white-base bloom that sits UNDER the card's acrylic
+            // sheet. A white base keeps the colour field bright and stable (a
+            // transparent base gets its RGB polluted to dark during the gaussian
+            // pass). The sheet's opacity decides how much of this shows through.
+            // The suffix retires older sidecars.
+            var outPath = iconPath + ".bloom-v5-white.png";
             if (!File.Exists(outPath))
             {
                 using var src = new DrawingBitmap(iconPath);
                 const int W = 352, H = 236;
                 using var canvas = new DrawingBitmap(W, H);
 
-                // 1) White frosted base, tinted faintly with the dominant icon
-                //    colour so no part of the header is pure white.
+                // 1) Bright base: the acrylic sheet ON TOP frosts this colour
+                //    field into tinted glass. White (not transparent) keeps the
+                //    gaussian pass from polluting RGB with zero-alpha black.
                 using (var g = DrawingGraphics.FromImage(canvas))
                 {
                     g.Clear(DrawingColor.White);
@@ -406,11 +410,10 @@ public sealed partial class PluginStorePage : Page
                     if (blooms.Count == 0)
                         blooms.Add(DrawingColor.FromArgb(0xFF, 0x1C, 0xAF, 0x52)); // accent fallback
 
-                    // A broad, very faint wash of the dominant colour lifts the
-                    // whole surface so the bloom reaches the card edges.
+                    // Broad colour wash so the bloom reaches the card edges.
                     var baseC = blooms[0];
                     using (var wash = new System.Drawing.SolidBrush(
-                        DrawingColor.FromArgb(26, baseC.R, baseC.G, baseC.B)))
+                        DrawingColor.FromArgb(38, baseC.R, baseC.G, baseC.B)))
                         g.FillRectangle(wash, 0, 0, W, H);
 
                     // Two blooms per sampled colour, spread across the full
@@ -425,7 +428,7 @@ public sealed partial class PluginStorePage : Page
                         var cy = H * (0.05 + 0.90 * rnd.NextDouble());
                         var rad = 100 + rnd.Next(90);
                         using var brush = new System.Drawing.SolidBrush(
-                            DrawingColor.FromArgb(96, c.R, c.G, c.B));
+                            DrawingColor.FromArgb(104, c.R, c.G, c.B));
                         g.FillEllipse(brush, (float)(cx - rad), (float)(cy - rad), rad * 2, rad * 2);
                     }
                 }

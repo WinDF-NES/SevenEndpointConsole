@@ -37,26 +37,36 @@
                           TintColor="#FF202020" TintOpacity="0.44"
                           TintLuminosityOpacity="0.68" FallbackColor="#FF282828"/>
 
+            <!-- Whole-card frosted glass. Three z-layers inside one clipped grid:
+                 z0 = transparent colour bloom sampled from the icon; z1 = the
+                 shared acrylic sheet that blurs that bloom; z2 = crisp content.
+                 Switching material changes how much bloom shows through: None
+                 makes z1 opaque (flat card), Mica/Acrylic let the tinted glass
+                 read through. No pure-white head any more. -->
             <DataTemplate x:Key="StoreCardTemplate">
+                <!-- Card shell keeps the original proven geometry: a Border whose
+                     height is driven by its content (118 header + auto footer).
+                     The ONLY change vs the old card is that the head is no longer
+                     an opaque white block — it is the icon's colour bloom with the
+                     shared acrylic sheet frosted on top, so a material switch
+                     reads through the whole card. -->
                 <Border CornerRadius="9" Width="176"
                         Background="{StaticResource StoreSurfaceBrush}"
                         BorderBrush="{ThemeResource Border}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="118"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Height="118" CornerRadius="8,8,0,0"
-                                Background="#FFFFFFFF">
+                        <!-- head: bloom (bottom) → acrylic frost (mid) → icon (top) -->
+                        <Border Grid.Row="0" CornerRadius="8,8,0,0">
                             <Grid>
-                                <!-- White frost with the icon's own colours blooming
-                                     outward (true Gaussian blur, colour samples from
-                                     the icon). The crisp icon sits on a translucent
-                                     plate so it stays legible on the pale surface. -->
                                 <Image Source="{Binding HeaderBlur}" Stretch="UniformToFill"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                       IsHitTestVisible="False"/>
+                                <Border Background="{StaticResource StoreSurfaceBrush}"
+                                        IsHitTestVisible="False"/>
                                 <Border Width="74" Height="74" CornerRadius="16"
-                                        Background="#B3FFFFFF" HorizontalAlignment="Center"
+                                        Background="#C4FFFFFF" HorizontalAlignment="Center"
                                         VerticalAlignment="Center">
                                     <Image Source="{Binding Icon}" Width="62" Height="62"
                                            Stretch="Uniform" HorizontalAlignment="Center"
@@ -91,11 +101,21 @@
                 </Border>
             </DataTemplate>
 
-            <!-- Compact card template for the "for you" recommendation row. -->
+            <!-- Compact card: same three-layer frosted glass, content-driven height. -->
             <DataTemplate x:Key="CompactCardTemplate">
-                <Border CornerRadius="8" Width="250" Padding="10" Background="{StaticResource StoreSurfaceBrush}"
-                        BorderBrush="{ThemeResource Border}" BorderThickness="1">
-                    <Grid ColumnSpacing="10">
+                <Grid Width="250">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" CornerRadius="8" IsHitTestVisible="False">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding HeaderBlur}" Stretch="UniformToFill"/>
+                        </Border.Background>
+                    </Border>
+                    <Border Grid.Row="0" Background="{StaticResource StoreSurfaceBrush}"
+                            BorderBrush="{ThemeResource Border}" BorderThickness="1"
+                            CornerRadius="8" IsHitTestVisible="False"/>
+                    <Grid Grid.Row="0" ColumnSpacing="10" Padding="10,9">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
@@ -110,7 +130,7 @@
                                        Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Grid>
-                </Border>
+                </Grid>
             </DataTemplate>
 
             <!-- Flat GridViewItem: WinUI's default item template paints a solid

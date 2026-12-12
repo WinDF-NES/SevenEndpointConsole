@@ -169,7 +169,7 @@ public static class ShellMaterial
                 brush.FallbackColor = fallback;
                 return;
             }
-            var (tintOpacity, luminosity) = SurfaceOpacities(kind, dark);
+            var (tintOpacity, luminosity) = CardOpacities(kind, dark);
             brush.TintColor = tint;
             brush.TintOpacity = tintOpacity;
             brush.TintLuminosityOpacity = luminosity;
@@ -180,6 +180,22 @@ public static class ShellMaterial
             // Material refresh must never crash a page; keep the current tint.
         }
     }
+
+    /// <summary>
+    /// The store cards carry a coloured bloom UNDER this acrylic sheet, so the
+    /// material choice has to visibly change how much of that bloom shows
+    /// through — otherwise "switch material" looks identical on every card.
+    /// Wider spread than <see cref="SurfaceOpacities"/>: Acrylic is the most
+    /// transmissive (tinted glass), Mica mid, MicaAlt heavier; "none" is handled
+    /// above as an opaque fill that hides the bloom completely.
+    /// </summary>
+    private static (double tintOpacity, double luminosity) CardOpacities(BackdropKind kind, bool dark)
+        => kind switch
+        {
+            BackdropKind.Acrylic => dark ? (0.20, 0.55) : (0.16, 0.62),
+            BackdropKind.MicaAlt => dark ? (0.66, 0.62) : (0.58, 0.70),
+            _ => dark ? (0.40, 0.58) : (0.34, 0.66),
+        };
 
     /// <summary>Applies the saved backdrop choice to the window. True = a live
     /// material is on and the window must keep its background transparent;

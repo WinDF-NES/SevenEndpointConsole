@@ -108,6 +108,11 @@ public sealed partial class PluginStorePage : Page
     public PluginStorePage()
     {
         InitializeComponent();
+
+        // Rounded clip for the banner content: the slide gradient is full-bleed
+        // and Border.CornerRadius only paints its own background, so the corners
+        // came out square. Composition clip, re-sized with the banner.
+        Comp.ClipRounded(HeroClip, 13);
         _vm = MainWindow.Shell!.Vm;
         DataContext = _vm;
         AiToggle.IsOn = AppSettings.ShowAiPlugins;

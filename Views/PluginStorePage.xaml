@@ -56,7 +56,6 @@
                      reads through the whole card. -->
                 <Border CornerRadius="9" Width="176"
                         Background="{StaticResource StoreSurfaceBrush}"
-                        BorderBrush="{ThemeResource Border}" BorderThickness="1"
                         PointerEntered="OnCardPointerEntered"
                         PointerExited="OnCardPointerExited"
                         AutomationProperties.Name="{Binding Name}"
@@ -71,7 +70,7 @@
                              stopping at the 118px header. Before this the footer
                              was a flat block sitting under a coloured cap — the
                              material only read on the top third of the card. -->
-                        <Border Grid.RowSpan="2" CornerRadius="8" IsHitTestVisible="False">
+                        <Border Grid.RowSpan="2" CornerRadius="9" IsHitTestVisible="False">
                             <!-- Deterministic per-card gradient is the FALLBACK colour
                                  base: bloom sidecars are generated off-thread, so a
                                  freshly built card can bind HeaderBlur=null while its
@@ -93,7 +92,7 @@
                                  leaving the text area with the washed-out edge. -->
                             <Image Source="{Binding HeaderBlur}" Stretch="Fill"/>
                         </Border>
-                        <Border Grid.RowSpan="2" CornerRadius="8"
+                        <Border Grid.RowSpan="2" CornerRadius="9"
                                 Background="{StaticResource StoreSurfaceBrush}"
                                 IsHitTestVisible="False"/>
                         <!-- head content (icon / star / AI badge) over the frost -->
@@ -125,7 +124,7 @@
                              legible over the coloured bloom underneath. -->
                         <Grid Grid.Row="1">
                             <Border Background="{ThemeResource StoreFooterScrimBrush}"
-                                    IsHitTestVisible="False"/>
+                                    CornerRadius="0,0,9,9" IsHitTestVisible="False"/>
                             <StackPanel Padding="11,9,11,11" Spacing="4">
                                 <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
                                            Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
@@ -186,7 +185,6 @@
                         </Border.Background>
                     </Border>
                     <Border Grid.Row="0" Background="{StaticResource StoreSurfaceBrush}"
-                            BorderBrush="{ThemeResource Border}" BorderThickness="1"
                             CornerRadius="8" IsHitTestVisible="False"/>
                     <Grid Grid.Row="0" ColumnSpacing="10" Padding="10,9">
                         <Grid.ColumnDefinitions>
@@ -319,7 +317,11 @@
         <Border x:Name="HeroBanner" CornerRadius="14" Height="196"
                 Margin="0,0,0,14" BorderBrush="{ThemeResource Border}" BorderThickness="1"
                 PointerEntered="OnHeroEnter" PointerExited="OnHeroExit">
-            <Grid>
+            <!-- Named for the rounded clip in code-behind: the slide gradient is
+                 full-bleed, and Border.CornerRadius does not clip children, so
+                 without it the banner's corners render square. 13 vs the outer
+                 14 leaves the 1px border stroke visible on the arc. -->
+            <Grid x:Name="HeroClip">
                 <FlipView x:Name="HeroFlip" Style="{StaticResource HeroFlipStyle}"
                           SelectionChanged="OnHeroSlideChanged">
                     <FlipView.ItemTemplate>

@@ -1,0 +1,132 @@
+name: Release
+
+# 打标签即发版：推送 v* 标签后自动构建单文件 EXE，并把插件包、集控服务端
+# 一并挂到 Release 上。
+#
+# 起因：v1.3.0 手工发版时漏传了 .cwplugin / .cipx，商店详情页能下载但
+# Release 页缺少附件。现在把「构建 → 打包 → 建 Release → 传资产」全部
+# 固化成流水线，标签一推就齐活，不用再靠记忆。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要重建资产的标签（如 v1.3.0）；留空则用触发时的 ref"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 版本号只在 csproj 里维护；标签与它不一致直接失败，避免又出一个
+      # 「v1.3.0 的包，关于页写着 1.2.0」这种事故。
+      - name: 校验标签与工程版本一致
+        shell: bash
+        run: |
+          V=$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' SevenEndpointConsole.csproj | head -1 | tr -d '[:space:]')
+          echo "project=$V tag=$TAG"
+          if [ "v$V" != "$TAG" ]; then
+            echo "::error::标签 $TAG 与工程版本 $V 不一致，先改 csproj 的 <Version> 再打标签"
+            exit 1
+          fi
+
+      - name: 构建单文件 EXE
+        shell: bash
+        run: |
+          dotnet publish -c Release -r win-x64 -p:Platform=x64 \
+            -p:PublishSingleFile=true -p:SelfContained=true \
+            -p:WindowsAppSDKSelfContained=true -o publish
+          ls -la publish/SevenEndpointConsole.exe publish/WebView2Loader.dll
+
+      - name: 打包集控服务端
+        shell: pwsh
+        run: |
+          $stage = "stage/SevenEndpoint-FleetServer"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item fleet-server/server.py,fleet-server/README.md $stage
+          Copy-Item fleet-server/web,fleet-server/site $stage -Recurse
+          Compress-Archive -Path $stage -DestinationPath SevenEndpoint-FleetServer.zip -Force
+          Get-Item SevenEndpoint-FleetServer.zip | Select-Object Name,Length
+
+      # 仓库里那份 .cwplugin 是构建产物，容易和 .py/.qml 源码脱节；
+      # 这里按固定文件清单从源码现打一份，保证附件与源码同版本。
+      - name: 重新打包 .cwplugin（与源码同步）
+        shell: python
+        run: |
+          import pathlib, zipfile
+          src = pathlib.Path("plugins/com.windf.bridge-link-cw/classwidgets2")
+          out = pathlib.Path("out/sevenendpoint-classwidgets2.cwplugin")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          files = ["cwplugin.json", "main.py", "linkage.py", "icon.png",
+                   "assets/security.qml", "assets/scan.qml",
+                   "assets/course.qml", "assets/settings.qml"]
+          missing = [f for f in files if not (src / f).is_file()]
+          if missing:
+              raise SystemExit("missing: " + ", ".join(missing))
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+              for f in files:
+                  z.write(src / f, f)
+          print("packed", out.name, out.stat().st_size, "bytes,", len(files), "files")
+
+      - name: 创建或更新 Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，仅补充/覆盖资产"
+          elif [ -f "release-notes/$TAG.md" ]; then
+            gh release create "$TAG" --title "$TAG" --notes-file "release-notes/$TAG.md"
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+
+      - name: 上传资产（同名覆盖）
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          FILES=()
+          for f in publish/SevenEndpointConsole.exe publish/WebView2Loader.dll \
+                   SevenEndpoint-FleetServer.zip \
+                   out/sevenendpoint-classwidgets2.cwplugin \
+                   plugins/com.windf.bridge-link/classisland/sevenendpoint-classisland.cipx; do
+            if [ -f "$f" ]; then
+              FILES+=("$f")
+            else
+              echo "::warning::缺少 $f，跳过"
+            fi
+          done
+          printf 'upload %s\n' "${FILES[@]}"
+          gh release upload "$TAG" "${FILES[@]}" --clobber
+
+      - name: 列出最终资产
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)\t\(.size)"'

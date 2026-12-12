@@ -46,7 +46,11 @@
 - `SevenEndpointConsole.exe` — 主程序，单文件（约 147 MB，自包含运行时，无需安装）
 - `WebView2Loader.dll` — **必须与 EXE 放在同一文件夹**；缺失会报"找不到指定的模块 (0x8007007E)"
 - `SevenEndpoint-FleetServer.zip` — 集控服务端（可选，自建用；Python 3 直接跑 `server.py`）
+- `sevenendpoint-classwidgets2.cwplugin` — Class Widgets 2 端插件（可选；在其「插件 → 本地安装」中选择文件）
+- `sevenendpoint-classisland.cipx` — ClassIsland 端插件（可选；「设置 → 插件 → 从文件安装」）
 - `SevenEndpointCrashDiagnostics.exe` — 崩溃诊断辅助（可选，见 v1.2.0）
+
+> 两个端插件也可以直接在商店里「Bridge 联动」插件详情页点下载，等价于上面两个附件。
 
 ## 系统要求
 

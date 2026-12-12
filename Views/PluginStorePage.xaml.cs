@@ -5,6 +5,10 @@ using DrawingBitmap = System.Drawing.Bitmap;
 using DrawingGraphics = System.Drawing.Graphics;
 using DrawingImaging = System.Drawing.Imaging.ImageFormat;
 using DrawingInterpolation = System.Drawing.Drawing2D.InterpolationMode;
+using DrawingColor = System.Drawing.Color;
+using DrawingRectangle = System.Drawing.Rectangle;
+using DrawingLockMode = System.Drawing.Imaging.ImageLockMode;
+using DrawingPixelFormat = System.Drawing.Imaging.PixelFormat;
 using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -339,32 +343,172 @@ public sealed partial class PluginStorePage : Page
         BitmapImage? result = null;
         try
         {
-            var outPath = iconPath + ".blur.png";
+            // v2 = white bloom + true Gaussian. The version suffix makes old
+            // v1 sidecars obsolete without requiring the user to clear cache.
+            var outPath = iconPath + ".bloom-v2.png";
             if (!File.Exists(outPath))
             {
                 using var src = new DrawingBitmap(iconPath);
-                // Shrink hard, then grow back with bicubic smoothing = blur.
-                var smallW = Math.Max(8, src.Width / 12);
-                var smallH = Math.Max(8, src.Height / 12);
-                using var small = new DrawingBitmap(smallW, smallH);
-                using (var g = DrawingGraphics.FromImage(small))
+                const int W = 352, H = 236;
+                using var canvas = new DrawingBitmap(W, H);
+
+                // 1) White base. The card header is a pale "frosted" surface;
+                //    the icon's own colours bloom outward over it.
+                using (var g = DrawingGraphics.FromImage(canvas))
                 {
-                    g.InterpolationMode = DrawingInterpolation.HighQualityBicubic;
-                    g.DrawImage(src, 0, 0, smallW, smallH);
+                    g.Clear(DrawingColor.White);
+
+                    // 2) Sample a handful of the icon's most saturated pixels as
+                    //    bloom sources. Downsample first for speed, then paint each
+                    //    colour as a soft radial gradient so pigment radiates from
+                    //    the centre instead of being a flat fill.
+                    var sw = Math.Max(4, src.Width / 16);
+                    var sh = Math.Max(4, src.Height / 16);
+                    using var small = new DrawingBitmap(sw, sh);
+                    using (var sg = DrawingGraphics.FromImage(small))
+                    {
+                        sg.InterpolationMode = DrawingInterpolation.HighQualityBicubic;
+                        sg.DrawImage(src, 0, 0, sw, sh);
+                    }
+                    var blooms = SampleBlooms(small, max: 5);
+
+                    if (blooms.Count == 0)
+                        blooms.Add(DrawingColor.FromArgb(0xFF, 0x1C, 0xAF, 0x52)); // accent fallback
+
+                    var rnd = new Random(StableHash(iconPath));
+                    for (var i = 0; i < blooms.Count; i++)
+                    {
+                        var c = blooms[i];
+                        // Keep the bloom light so the final surface stays airy white.
+                        var cx = W * (0.30 + 0.40 * rnd.NextDouble());
+                        var cy = H * (0.25 + 0.50 * rnd.NextDouble());
+                        var rad = 70 + rnd.Next(60);
+                        // Solid translucent ellipse; the Gaussian pass below turns
+                        // its hard edge into a soft radial colour bloom.
+                        using var brush = new System.Drawing.SolidBrush(
+                            DrawingColor.FromArgb(120, c.R, c.G, c.B));
+                        g.FillEllipse(brush, (float)(cx - rad), (float)(cy - rad), rad * 2, rad * 2);
+                    }
                 }
-                using var big = new DrawingBitmap(352, 236);
-                using (var g = DrawingGraphics.FromImage(big))
-                {
-                    g.InterpolationMode = DrawingInterpolation.HighQualityBicubic;
-                    g.DrawImage(small, 0, 0, big.Width, big.Height);
-                }
-                big.Save(outPath, DrawingImaging.Png);
+
+                // 3) True separable Gaussian blur (sigma ~14) — not the old
+                //    downscale/upscale approximation — for a smooth colour haze.
+                GaussianBlur(canvas, 14);
+
+                canvas.Save(outPath, DrawingImaging.Png);
             }
             result = new BitmapImage(new Uri(outPath, UriKind.Absolute));
         }
         catch (Exception) { result = null; }
         BlurCache[iconPath] = result;
         return result;
+    }
+
+    /// <summary>Pick the most saturated, mid-bright pixels from a tiny icon
+    /// sample as representative bloom colours. De-duplicates near-identical
+    /// hues and skips transparent / near-white / near-black pixels.</summary>
+    private static List<DrawingColor> SampleBlooms(DrawingBitmap tiny, int max)
+    {
+        var list = new List<DrawingColor>();
+        var data = tiny.LockBits(new DrawingRectangle(0, 0, tiny.Width, tiny.Height),
+            DrawingLockMode.ReadOnly, DrawingPixelFormat.Format32bppArgb);
+        try
+        {
+            var stride = data.Stride;
+            var buf = new byte[stride * tiny.Height];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, buf, 0, buf.Length);
+            for (var y = 0; y < tiny.Height; y++)
+            {
+                for (var x = 0; x < tiny.Width; x++)
+                {
+                    var o = y * stride + x * 4;
+                    var a = buf[o + 3];
+                    if (a < 140) continue;
+                    var b = buf[o]; var g = buf[o + 1]; var r = buf[o + 2];
+                    var mx = Math.Max(r, Math.Max(g, b));
+                    var mn = Math.Min(r, Math.Min(g, b));
+                    if (mx < 60 || mn > 235) continue;          // near-black / near-white
+                    var sat = mx - mn;
+                    if (sat < 30) continue;                      // greyish
+                    var c = DrawingColor.FromArgb(0xFF, r, g, b);
+                    // de-dup: skip if a close hue is already present
+                    var dup = list.Any(q =>
+                        Math.Abs(q.R - r) + Math.Abs(q.G - g) + Math.Abs(q.B - b) < 90);
+                    if (!dup) list.Add(c);
+                    if (list.Count >= max) return list;
+                }
+            }
+        }
+        finally { tiny.UnlockBits(data); }
+        return list;
+    }
+
+    /// <summary>Separable Gaussian blur in-place. Two 1D passes (horizontal then
+    /// vertical) with a normalised kernel — O(n·radius) instead of O(n·radius²),
+    /// fast enough for a one-time 352×236 sidecar generation.</summary>
+    private static void GaussianBlur(DrawingBitmap bmp, int radius)
+    {
+        if (radius < 1) return;
+        var w = bmp.Width; var h = bmp.Height;
+        var sigma = Math.Max(1, radius / 2.0);
+        var kernel = new double[radius * 2 + 1];
+        double sum = 0;
+        for (var i = -radius; i <= radius; i++)
+        {
+            var v = Math.Exp(-(i * i) / (2 * sigma * sigma)) / (Math.Sqrt(2 * Math.PI) * sigma);
+            kernel[i + radius] = v; sum += v;
+        }
+        for (var i = 0; i < kernel.Length; i++) kernel[i] /= sum;
+
+        var data = bmp.LockBits(new DrawingRectangle(0, 0, w, h),
+            DrawingLockMode.ReadWrite, DrawingPixelFormat.Format32bppArgb);
+        try
+        {
+            var stride = data.Stride;
+            var px = new byte[stride * h];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, px, 0, px.Length);
+            var tmp = new byte[px.Length];
+
+            // horizontal
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                    Convolve(px, tmp, stride, x, y, w, h, kernel, radius, 4, 0);
+            // vertical
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                    Convolve(tmp, px, stride, x, y, w, h, kernel, radius, 4, 1);
+
+            System.Runtime.InteropServices.Marshal.Copy(px, 0, data.Scan0, px.Length);
+        }
+        finally { bmp.UnlockBits(data); }
+    }
+
+    private static void Convolve(byte[] src, byte[] dst, int stride, int x, int y,
+        int w, int h, double[] kernel, int radius, int channels, int direction)
+    {
+        var o = y * stride + x * 4;
+        for (var c = 0; c < channels; c++)
+        {
+            double acc = 0;
+            for (var k = -radius; k <= radius; k++)
+            {
+                int sx, sy;
+                if (direction == 0) { sx = Math.Clamp(x + k, 0, w - 1); sy = y; }
+                else { sx = x; sy = Math.Clamp(y + k, 0, h - 1); }
+                acc += src[sy * stride + sx * 4 + c] * kernel[k + radius];
+            }
+            dst[o + c] = (byte)Math.Clamp((int)Math.Round(acc), 0, 255);
+        }
+    }
+
+    private static int StableHash(string s)
+    {
+        unchecked
+        {
+            var h = 17;
+            foreach (var ch in s) h = h * 31 + ch;
+            return h;
+        }
     }
 
     private static Brush BrushFor(PluginKind kind) => kind switch
@@ -492,10 +636,11 @@ public sealed partial class PluginStorePage : Page
         _searchMode = true;
         HeroBanner.Visibility = Visibility.Collapsed;
         FilterPanel.Visibility = Visibility.Visible;
-        ShelfScroll.Visibility = Visibility.Collapsed;
-        SearchScroll.Visibility = Visibility.Visible;
+        ShelvesHost.Visibility = Visibility.Collapsed;
+        SearchHost.Visibility = Visibility.Visible;
         SearchEntryButton.Visibility = Visibility.Collapsed;
         ExitSearchButton.Visibility = Visibility.Visible;
+        PageScroll.ChangeView(null, 0, null, true);
         BuildCards();
         SearchBox.Focus(FocusState.Programmatic);
     }
@@ -511,8 +656,9 @@ public sealed partial class PluginStorePage : Page
         _category = null;
         HeroBanner.Visibility = Visibility.Visible;
         FilterPanel.Visibility = Visibility.Collapsed;
-        ShelfScroll.Visibility = Visibility.Visible;
-        SearchScroll.Visibility = Visibility.Collapsed;
+        ShelvesHost.Visibility = Visibility.Visible;
+        SearchHost.Visibility = Visibility.Collapsed;
+        PageScroll.ChangeView(null, 0, null, true);
         SearchEntryButton.Visibility = Visibility.Visible;
         ExitSearchButton.Visibility = Visibility.Collapsed;
         ApplyFilterLabels();
@@ -794,7 +940,7 @@ public sealed partial class PluginStorePage : Page
         _category = string.Equals(_category, key, StringComparison.OrdinalIgnoreCase) ? null : key;
         BuildCategoryChips();
         BuildCards();
-        ShelfScroll.ChangeView(null, 0, null, false);
+        PageScroll.ChangeView(null, 0, null, false);
     }
 
     /// <summary>Search covers every user-visible field: name, author,

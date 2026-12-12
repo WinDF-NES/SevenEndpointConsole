@@ -37,16 +37,16 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Border Grid.Row="0" Height="118" CornerRadius="8,8,0,0"
-                                Background="#FF141422">
+                                Background="#FFFFFFFF">
                             <Grid>
-                                <!-- Blurred copy of the plugin's own icon fills the
-                                     header; a dark veil keeps the foreground legible. -->
+                                <!-- White frost with the icon's own colours blooming
+                                     outward (true Gaussian blur, colour samples from
+                                     the icon). The crisp icon sits on a translucent
+                                     plate so it stays legible on the pale surface. -->
                                 <Image Source="{Binding HeaderBlur}" Stretch="UniformToFill"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Opacity="0.85"/>
-                                <Border Background="#A6000000"/>
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <Border Width="74" Height="74" CornerRadius="16"
-                                        Background="#3FFFFFFF" HorizontalAlignment="Center"
+                                        Background="#B3FFFFFF" HorizontalAlignment="Center"
                                         VerticalAlignment="Center">
                                     <Image Source="{Binding Icon}" Width="62" Height="62"
                                            Stretch="Uniform" HorizontalAlignment="Center"
@@ -173,15 +173,19 @@
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="Escape" Modifiers="None" Invoked="OnEscInvoked"/>
         </Grid.KeyboardAccelerators>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+        <!-- Whole page scrolls as one surface. Previously only the shelf area
+             had a ScrollViewer while the hero/title/filter rows stayed fixed,
+             which clipped the reco row against the static header on scroll.
+             The inner GridViews scroll horizontally only, so wheel events bubble
+             up to this single vertical viewer. The scrollbar is an overlay on
+             Windows 11 and never steals card width. -->
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollMode="Disabled" ZoomMode="Disabled"
+                      Padding="0,0,0,24" SizeChanged="OnSearchAreaSizeChanged">
+            <StackPanel x:Name="PageHost">
 
         <!-- ============ hero banner (3 slides, auto-rotating) ============ -->
-        <Border Grid.Row="0" x:Name="HeroBanner" CornerRadius="14" Height="196"
+        <Border x:Name="HeroBanner" CornerRadius="14" Height="196"
                 Margin="0,0,0,14" BorderBrush="{ThemeResource Border}" BorderThickness="1"
                 PointerEntered="OnHeroEnter" PointerExited="OnHeroExit">
             <Grid>
@@ -260,7 +264,8 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="1" Style="{ThemeResource CardBorderStyle}" Padding="18,16">
+        <Border Style="{ThemeResource CardBorderStyle}" Padding="18,16"
+                Margin="0,0,0,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -329,7 +334,7 @@
         <!-- Filter bar is hidden on the home shelf. It only appears inside the
              dedicated search view (see EnterSearch), matching the reference where
              the filter chips/sort/AI switch belong to the search screen. -->
-        <Grid x:Name="FilterPanel" Grid.Row="2" Margin="0,14,0,10" Visibility="Collapsed">
+        <Grid x:Name="FilterPanel" Margin="0,0,0,10" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -378,9 +383,7 @@
         </Grid>
 
         <!-- ============ shelf sections ============ -->
-        <ScrollViewer Grid.Row="3" x:Name="ShelfScroll" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollMode="Disabled" Padding="0,0,0,24">
-            <StackPanel x:Name="ShelvesHost" Spacing="22">
+        <StackPanel x:Name="ShelvesHost" Spacing="22">
                 <!-- 为你推荐 -->
                 <StackPanel x:Name="RecoShelf">
                     <Grid Margin="0,0,0,8">
@@ -521,13 +524,9 @@
                            Style="{ThemeResource EmptyText}" Visibility="Collapsed"
                            HorizontalAlignment="Center" Margin="0,40,0,0"/>
             </StackPanel>
-        </ScrollViewer>
 
         <!-- ============ search result view (mutually exclusive with shelves) ============ -->
-        <ScrollViewer Grid.Row="3" x:Name="SearchScroll" Visibility="Collapsed"
-                      VerticalScrollBarVisibility="Auto" Padding="0,0,0,24"
-                      SizeChanged="OnSearchAreaSizeChanged">
-            <StackPanel>
+        <StackPanel x:Name="SearchHost" Visibility="Collapsed">
                 <TextBlock x:Name="SearchResultTitle" Style="{ThemeResource BodyStrongTextBlockStyle}"
                            Foreground="{ThemeResource Text}" Margin="0,0,0,10"/>
                 <GridView x:Name="SearchGrid" SelectionMode="None" IsItemClickEnabled="True"
@@ -545,12 +544,14 @@
                 <TextBlock x:Name="SearchEmptyText" Text="{Binding Strings.Plug_Empty}"
                            Style="{ThemeResource EmptyText}" Visibility="Collapsed"
                            HorizontalAlignment="Center" Margin="0,40,0,0"/>
+        </StackPanel>
+
             </StackPanel>
         </ScrollViewer>
 
 
         <!-- ============ detail sheet ============ -->
-        <Grid x:Name="DetailPane" Grid.Row="0" Grid.RowSpan="4" Visibility="Collapsed"
+        <Grid x:Name="DetailPane" Visibility="Collapsed"
               Background="{ThemeResource Overlay}" PointerPressed="OnDetailBackdrop">
             <Border x:Name="DetailCard" Width="880" MaxWidth="900" MaxHeight="640" Padding="20"
                     HorizontalAlignment="Center" VerticalAlignment="Center"

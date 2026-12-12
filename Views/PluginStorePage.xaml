@@ -354,28 +354,27 @@
                         </DataTemplate>
                     </FlipView.ItemTemplate>
                 </FlipView>
-                <!-- pause/play toggle -->
+                <!-- Native WinUI 3 buttons: default control fill / corner radius /
+                     theme foreground, no custom circle or hard-coded colours. Only
+                     layout, tooltip and the click handlers are kept. -->
                 <Button x:Name="HeroPlayButton" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                        Margin="14,0,0,12" Width="30" Height="30" MinWidth="0" MinHeight="0"
-                        CornerRadius="15" Padding="0" Click="OnHeroPlayToggle"
-                        Background="#33000000" ToolTipService.ToolTip="暂停 / 继续轮播">
-                    <FontIcon x:Name="HeroPlayGlyph" Glyph="&#xE769;" FontSize="12" Foreground="White"/>
+                        Margin="14,0,0,12" Click="OnHeroPlayToggle"
+                        ToolTipService.ToolTip="暂停 / 继续轮播">
+                    <FontIcon x:Name="HeroPlayGlyph" Glyph="&#xE769;"/>
                 </Button>
-                <!-- Large prev / next buttons on the banner edges. They sit above
-                     the FlipView so a click never falls through to a slide drag. -->
+                <!-- Prev / next sit above the FlipView so a click never falls
+                     through to a slide drag. -->
                 <Button x:Name="HeroPrev" HorizontalAlignment="Left" VerticalAlignment="Center"
-                        Margin="14,0,0,0" Width="40" Height="40" MinWidth="0" MinHeight="0"
-                        CornerRadius="20" Padding="0" Click="OnHeroPrev" Background="#44000000"
+                        Margin="14,0,0,0" Click="OnHeroPrev"
                         AutomationProperties.AutomationId="HeroPrevBtn" AutomationProperties.Name="HeroPrev"
                         ToolTipService.ToolTip="上一张">
-                    <FontIcon Glyph="&#xE76B;" FontSize="15" Foreground="White"/>
+                    <FontIcon Glyph="&#xE76B;"/>
                 </Button>
                 <Button x:Name="HeroNext" HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Margin="0,0,14,0" Width="40" Height="40" MinWidth="0" MinHeight="0"
-                        CornerRadius="20" Padding="0" Click="OnHeroNext" Background="#44000000"
+                        Margin="0,0,14,0" Click="OnHeroNext"
                         AutomationProperties.AutomationId="HeroNextBtn" AutomationProperties.Name="HeroNext"
                         ToolTipService.ToolTip="下一张">
-                    <FontIcon Glyph="&#xE76C;" FontSize="15" Foreground="White"/>
+                    <FontIcon Glyph="&#xE76C;"/>
                 </Button>
                 <!-- pager dots, centred at the bottom -->
                 <StackPanel x:Name="HeroDots" Orientation="Horizontal" Spacing="7"

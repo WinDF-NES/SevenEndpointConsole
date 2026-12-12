@@ -18,6 +18,118 @@
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ControlElevationBorderBrush"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+
+            <!-- Shared card template: every shelf GridView binds to this so the
+                 card chrome stays identical across the recommendation row and
+                 all five category rows. Card width comes from each GridView's
+                 ItemWidth; the 16:9 preview keeps the poster uncropped. -->
+            <DataTemplate x:Key="StoreCardTemplate">
+                <Border CornerRadius="10" Width="252"
+                        Background="{ThemeResource PanelSolid}"
+                        BorderBrush="{ThemeResource Border}" BorderThickness="1"
+                        PointerEntered="OnCardEnter" PointerExited="OnCardExit">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" CornerRadius="9,9,0,0"
+                                Background="{ThemeResource AccentSoft}"
+                                SizeChanged="OnPreviewSizeChanged">
+                            <Grid>
+                                <Image Source="{Binding Preview}" Stretch="UniformToFill"
+                                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Top"
+                                        Margin="10,10,0,0" CornerRadius="5" Padding="8,3"
+                                        Background="{Binding KindBrush}">
+                                    <TextBlock Text="{Binding KindLabel}" FontSize="11" Foreground="White"/>
+                                </Border>
+                                <Button HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,8,8,0" Padding="5" MinWidth="0" MinHeight="0"
+                                        CornerRadius="14" Click="OnStarClick"
+                                        Background="{Binding StarBg}"
+                                        ToolTipService.ToolTip="{Binding StarTip}">
+                                    <TextBlock Text="{Binding StarGlyph}" FontFamily="Segoe Fluent Icons"
+                                               FontSize="16" Margin="0,-1,0,0" Foreground="{Binding StarBrush}"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Row="1" Padding="14,12,14,14" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Image Source="{Binding Icon}" Width="36" Height="36" VerticalAlignment="Center"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}"
+                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding AuthorLine}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource Muted}"/>
+                                        <Border CornerRadius="4" Padding="4,1" VerticalAlignment="Center"
+                                                Background="{ThemeResource AccentSoft}"
+                                                Visibility="{Binding AiBadgeVisibility}">
+                                            <TextBlock Text="AI" FontSize="10" FontWeight="SemiBold"
+                                                       Foreground="{ThemeResource Accent}"/>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Description}"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource Muted}"
+                                       TextWrapping="Wrap" MaxLines="3"
+                                       TextTrimming="CharacterEllipsis" Height="54"/>
+                            <Grid>
+                                <TextBlock Text="{Binding Tags}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource Muted}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding InstallLine}" Visibility="{Binding InstallVisibility}"
+                                               Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource Muted}" VerticalAlignment="Center"/>
+                                    <Border VerticalAlignment="Center" CornerRadius="11" Padding="10,4"
+                                            Background="{ThemeResource PanelSolid}"
+                                            BorderBrush="{ThemeResource Border}" BorderThickness="1">
+                                        <TextBlock Text="{Binding StatusLine}" FontSize="12"
+                                                   Foreground="{ThemeResource Muted}"/>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+
+            <!-- Compact card template for the "for you" recommendation row. -->
+            <DataTemplate x:Key="CompactCardTemplate">
+                <Border CornerRadius="8" Width="250" Padding="10" Background="{ThemeResource PanelSolid}"
+                        BorderBrush="{ThemeResource Border}" BorderThickness="1"
+                        PointerEntered="OnCardEnter" PointerExited="OnCardExit">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Image Source="{Binding Icon}" Width="44" Height="44" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding AuthorLine}" FontSize="11"
+                                       Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Tags}" FontSize="11"
+                                       Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+
+            <Style x:Key="ShelfItemStyle" TargetType="GridViewItem">
+                <Setter Property="Margin" Value="0,0,12,0"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="MinHeight" Value="0"/>
+            </Style>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -36,10 +148,81 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Style="{ThemeResource CardBorderStyle}" Padding="18,16">
+        <!-- ============ hero banner (3 slides, auto-rotating) ============ -->
+        <Border Grid.Row="0" x:Name="HeroBanner" CornerRadius="14" Height="196"
+                Margin="0,0,0,14" BorderBrush="{ThemeResource Border}" BorderThickness="1"
+                PointerEntered="OnHeroEnter" PointerExited="OnHeroExit">
+            <Grid>
+                <FlipView x:Name="HeroFlip" SelectionChanged="OnHeroSlideChanged">
+                    <FlipView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Padding="0">
+                                <Grid.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="{Binding C1}" Offset="0"/>
+                                        <GradientStop Color="{Binding C2}" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Grid.Background>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="40,0,0,0" Spacing="8">
+                                    <TextBlock Text="{Binding Kicker}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="#BFFFFFFF" CharacterSpacing="60"/>
+                                    <TextBlock Text="{Binding Title}" FontSize="30" FontWeight="SemiBold"
+                                               Foreground="White" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="14"
+                                               Foreground="#E6FFFFFF" TextWrapping="Wrap" MaxWidth="520"/>
+                                </StackPanel>
+                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Icons}"
+                                              VerticalAlignment="Center" Margin="0,0,40,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="10"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="60" Height="60" CornerRadius="14"
+                                                    Background="#33FFFFFF" Padding="6">
+                                                <Image Source="{Binding}" Stretch="Uniform"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </DataTemplate>
+                    </FlipView.ItemTemplate>
+                </FlipView>
+                <!-- pause/play toggle -->
+                <Button x:Name="HeroPlayButton" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Margin="14,0,0,12" Width="30" Height="30" MinWidth="0" MinHeight="0"
+                        CornerRadius="15" Padding="0" Click="OnHeroPlayToggle"
+                        Background="#33000000" ToolTipService.ToolTip="暂停 / 继续轮播">
+                    <FontIcon x:Name="HeroPlayGlyph" Glyph="&#xE769;" FontSize="12" Foreground="White"/>
+                </Button>
+                <!-- pager dots + prev/next -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                            Margin="0,0,0,14" Spacing="8">
+                    <Button x:Name="HeroPrev" Width="26" Height="26" MinWidth="0" MinHeight="0"
+                            CornerRadius="13" Padding="0" Click="OnHeroPrev" Background="#33000000">
+                        <FontIcon Glyph="&#xE76B;" FontSize="11" Foreground="White"/>
+                    </Button>
+                    <StackPanel x:Name="HeroDots" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center"/>
+                    <Button x:Name="HeroNext" Width="26" Height="26" MinWidth="0" MinHeight="0"
+                            CornerRadius="13" Padding="0" Click="OnHeroNext" Background="#33000000">
+                        <FontIcon Glyph="&#xE76C;" FontSize="11" Foreground="White"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Style="{ThemeResource CardBorderStyle}" Padding="18,16">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -86,7 +269,7 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" Margin="0,18,0,10">
+        <Grid Grid.Row="2" Margin="0,14,0,10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -134,141 +317,155 @@
             </Grid>
         </Grid>
 
-        <Grid Grid.Row="2">
-            <GridView x:Name="StoreGrid" SelectionMode="None" IsItemClickEnabled="True"
-                      ItemClick="OnItemClick" Padding="0,0,0,24">
-                <GridView.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3"/>
-                    </ItemsPanelTemplate>
-                </GridView.ItemsPanel>
-                <GridView.ItemContainerStyle>
-                    <Style TargetType="GridViewItem">
-                        <Setter Property="Margin" Value="0,0,14,14"/>
-                        <Setter Property="Padding" Value="0"/>
-                        <Setter Property="MinWidth" Value="0"/>
-                        <Setter Property="MinHeight" Value="0"/>
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-                    </Style>
-                </GridView.ItemContainerStyle>
-                <GridView.ItemTemplate>
-                    <DataTemplate>
-                        <Border CornerRadius="10"
-                                HorizontalAlignment="Stretch"
-                                Background="{ThemeResource PanelSolid}"
-                                BorderBrush="{ThemeResource Border}" BorderThickness="1"
-                                PointerEntered="OnCardEnter" PointerExited="OnCardExit">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <!-- Preview border keeps a true 16:9 box: its Height is set
-                                     to Width * 9/16 in code, so the 1280x720 poster fills it
-                                     with UniformToFill — no crop and no letterbox bars. -->
-                                <Border Grid.Row="0" CornerRadius="9,9,0,0"
-                                        Background="{ThemeResource AccentSoft}"
-                                        SizeChanged="OnPreviewSizeChanged">
-                                    <Grid>
-                                        <Image Source="{Binding Preview}" Stretch="UniformToFill"
-                                               HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-                                        <Border HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                Margin="10,10,0,0" CornerRadius="5" Padding="8,3"
-                                                Background="{Binding KindBrush}">
-                                            <TextBlock Text="{Binding KindLabel}" FontSize="11"
-                                                       Foreground="White"/>
-                                        </Border>
-                                        <!-- Star toggle: local bookmark, persisted per
-                                             machine; the "by stars" sort reads it.
-                                             Starred = gold glyph on a soft gold pill. -->
-                                        <Button HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                Margin="0,8,8,0" Padding="5" MinWidth="0" MinHeight="0"
-                                                CornerRadius="14" Click="OnStarClick"
-                                                Background="{Binding StarBg}"
-                                                ToolTipService.ToolTip="{Binding StarTip}">
-                                            <!-- Segoe Fluent Icons glyphs sit a touch below the
-                                                 text baseline; nudge the star up so it reads as
-                                                 centred inside the round pill. -->
-                                            <TextBlock Text="{Binding StarGlyph}"
-                                                       FontFamily="Segoe Fluent Icons" FontSize="16"
-                                                       Margin="0,-1,0,0"
-                                                       Foreground="{Binding StarBrush}"/>
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                                <StackPanel Grid.Row="1" Padding="14,12,14,14" Spacing="8">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                        <Image Source="{Binding Icon}" Width="36" Height="36"
-                                               VerticalAlignment="Center"/>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}"
-                                                       Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                                       Foreground="{ThemeResource Text}"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Text="{Binding AuthorLine}"
-                                                           Style="{ThemeResource CaptionTextBlockStyle}"
-                                                           Foreground="{ThemeResource Muted}"/>
-                                                <!-- Quiet "AI" pill so an AI-authored entry
-                                                     is identifiable without reading the
-                                                     author string; only reachable while the
-                                                     AI shelf switch is on. -->
-                                                <Border CornerRadius="4" Padding="4,1"
-                                                        VerticalAlignment="Center"
-                                                        Background="{ThemeResource AccentSoft}"
-                                                        Visibility="{Binding AiBadgeVisibility}">
-                                                    <TextBlock Text="AI" FontSize="10"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{ThemeResource Accent}"/>
-                                                </Border>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding Description}"
-                                               Style="{ThemeResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource Muted}"
-                                               TextWrapping="Wrap" MaxLines="3"
-                                               TextTrimming="CharacterEllipsis" Height="54"/>
-                                    <Grid>
-                                        <TextBlock Text="{Binding Tags}"
-                                                   Style="{ThemeResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource Muted}"
-                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <StackPanel Orientation="Horizontal" Spacing="8"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <!-- Per-machine install counter (increments on
-                                                 every successful install / upgrade / import). -->
-                                            <TextBlock Text="{Binding InstallLine}"
-                                                       Visibility="{Binding InstallVisibility}"
-                                                       Style="{ThemeResource CaptionTextBlockStyle}"
-                                                       Foreground="{ThemeResource Muted}"
-                                                       VerticalAlignment="Center"/>
-                                            <!-- Status pill, not a Button: it is a read-only
-                                                 state label, so it gets no button chrome and
-                                                 no hover — a bordered control here implied a
-                                                 click action the card does not have. -->
-                                            <Border VerticalAlignment="Center"
-                                                    CornerRadius="11" Padding="10,4"
-                                                    Background="{ThemeResource PanelSolid}"
-                                                    BorderBrush="{ThemeResource Border}" BorderThickness="1">
-                                                <TextBlock Text="{Binding StatusLine}" FontSize="12"
-                                                           Foreground="{ThemeResource Muted}"/>
-                                            </Border>
-                                        </StackPanel>
-                                    </Grid>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </GridView.ItemTemplate>
-            </GridView>
-            <TextBlock x:Name="EmptyText" Text="{Binding Strings.Plug_Empty}"
-                       Style="{ThemeResource EmptyText}" Visibility="Collapsed"/>
-        </Grid>
+        <!-- ============ shelf sections ============ -->
+        <ScrollViewer Grid.Row="3" x:Name="ShelfScroll" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollMode="Disabled" Padding="0,0,0,24">
+            <StackPanel x:Name="ShelvesHost" Spacing="22">
+                <!-- 为你推荐 -->
+                <StackPanel x:Name="RecoShelf">
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="为你推荐" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource Text}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <GridView x:Name="RecoGrid" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="OnItemClick" Height="104"
+                              ItemTemplate="{StaticResource CompactCardTemplate}"
+                              ItemContainerStyle="{StaticResource ShelfItemStyle}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                              ScrollViewer.HorizontalScrollMode="Enabled"
+                              ScrollViewer.VerticalScrollMode="Disabled">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsStackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+                </StackPanel>
+
+                <!-- 安全防护 -->
+                <StackPanel x:Name="SecurityShelf">
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="安全防护" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource Text}" VerticalAlignment="Center"/>
+                    <HyperlinkButton Content="更多 ›" Tag="security" Click="OnShelfMore"
+                                     HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
+                    </Grid>
+                    <GridView x:Name="SecurityGrid" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="OnItemClick" Height="316"
+                              ItemTemplate="{StaticResource StoreCardTemplate}"
+                              ItemContainerStyle="{StaticResource ShelfItemStyle}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                              ScrollViewer.HorizontalScrollMode="Enabled"
+                              ScrollViewer.VerticalScrollMode="Disabled">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsStackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+                </StackPanel>
+
+                <!-- 效率工具 -->
+                <StackPanel x:Name="ToolShelf">
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="效率工具" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource Text}" VerticalAlignment="Center"/>
+                    <HyperlinkButton Content="更多 ›" Tag="tool" Click="OnShelfMore"
+                                     HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
+                    </Grid>
+                    <GridView x:Name="ToolGrid" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="OnItemClick" Height="316"
+                              ItemTemplate="{StaticResource StoreCardTemplate}"
+                              ItemContainerStyle="{StaticResource ShelfItemStyle}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                              ScrollViewer.HorizontalScrollMode="Enabled"
+                              ScrollViewer.VerticalScrollMode="Disabled">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsStackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+                </StackPanel>
+
+                <!-- 外观主题 -->
+                <StackPanel x:Name="AppearanceShelf">
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="外观主题" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource Text}" VerticalAlignment="Center"/>
+                    <HyperlinkButton Content="更多 ›" Tag="appearance" Click="OnShelfMore"
+                                     HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
+                    </Grid>
+                    <GridView x:Name="AppearanceGrid" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="OnItemClick" Height="316"
+                              ItemTemplate="{StaticResource StoreCardTemplate}"
+                              ItemContainerStyle="{StaticResource ShelfItemStyle}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                              ScrollViewer.HorizontalScrollMode="Enabled"
+                              ScrollViewer.VerticalScrollMode="Disabled">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsStackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+                </StackPanel>
+
+                <!-- 数据报告 -->
+                <StackPanel x:Name="ReportShelf">
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="数据报告" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource Text}" VerticalAlignment="Center"/>
+                    <HyperlinkButton Content="更多 ›" Tag="report" Click="OnShelfMore"
+                                     HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
+                    </Grid>
+                    <GridView x:Name="ReportGrid" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="OnItemClick" Height="316"
+                              ItemTemplate="{StaticResource StoreCardTemplate}"
+                              ItemContainerStyle="{StaticResource ShelfItemStyle}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                              ScrollViewer.HorizontalScrollMode="Enabled"
+                              ScrollViewer.VerticalScrollMode="Disabled">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsStackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+                </StackPanel>
+
+                <!-- 其他 -->
+                <StackPanel x:Name="OtherShelf">
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="其他" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource Text}" VerticalAlignment="Center"/>
+                    <HyperlinkButton Content="更多 ›" Tag="other" Click="OnShelfMore"
+                                     HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
+                    </Grid>
+                    <GridView x:Name="OtherGrid" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="OnItemClick" Height="316"
+                              ItemTemplate="{StaticResource StoreCardTemplate}"
+                              ItemContainerStyle="{StaticResource ShelfItemStyle}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                              ScrollViewer.HorizontalScrollMode="Enabled"
+                              ScrollViewer.VerticalScrollMode="Disabled">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsStackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+                </StackPanel>
+
+                <TextBlock x:Name="EmptyText" Text="{Binding Strings.Plug_Empty}"
+                           Style="{ThemeResource EmptyText}" Visibility="Collapsed"
+                           HorizontalAlignment="Center" Margin="0,40,0,0"/>
+            </StackPanel>
+        </ScrollViewer>
+
 
         <!-- ============ detail sheet ============ -->
-        <Grid x:Name="DetailPane" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed"
+        <Grid x:Name="DetailPane" Grid.Row="0" Grid.RowSpan="4" Visibility="Collapsed"
               Background="{ThemeResource Overlay}" PointerPressed="OnDetailBackdrop">
             <Border x:Name="DetailCard" Width="880" MaxWidth="900" MaxHeight="640" Padding="20"
                     HorizontalAlignment="Center" VerticalAlignment="Center"

@@ -80,14 +80,19 @@ public sealed partial class PluginStorePage : Page
         InitSortBox();
         Loaded += async (_, _) => await LoadAsync();
 
-        // Column count follows the window instead of being pinned to three.
-        // Each card's poster is 16:9 in a fixed 146 px tall preview, so a card
-        // ~260 px wide (146 * 16/9) shows the whole poster; wider cards crop it.
-        // Keep cards near that width and add columns as the window grows, so a
-        // poster is never stretched wide and clipped. Stretch=Uniform in XAML
-        // is the final guard for the few pixels of ratio drift.
-        StoreGrid.SizeChanged += (_, _) => UpdateStoreColumns();
-        Loaded += (_, _) => UpdateStoreColumns();
+        // Hero carousel: build the three slides once and start auto-rotation.
+        // Pointer hover pauses it so the user can read a slide without it
+        // sliding away; the play button is a manual override.
+        _heroTimer = DispatcherQueue.CreateTimer();
+        _heroTimer.Interval = TimeSpan.FromSeconds(4);
+        _heroTimer.IsRepeating = true;
+        _heroTimer.Tick += (_, _) =>
+        {
+            if (!_heroPaused && !_heroHover && HeroFlip.Items.Count > 1)
+                HeroFlip.SelectedIndex = (HeroFlip.SelectedIndex + 1) % HeroFlip.Items.Count;
+        };
+        Loaded += (_, _) => { BuildHero(); _heroTimer.Start(); };
+        Unloaded += (_, _) => _heroTimer.Stop();
 
         // PipsPager mirrors the screenshot FlipView in both directions; the
         // guards keep the two-way wiring from echoing the same index back.
@@ -107,29 +112,147 @@ public sealed partial class PluginStorePage : Page
         };
     }
 
-    /// <summary>Posters are 16:9 in a 146 px tall preview, so a card about
-    /// 260 px wide (146 * 16/9) renders one without cropping. Pick the column
-    /// count from the window width at that target card width, clamped so a
-    /// narrow window never drops below two cards and an ultra-wide one never
-    /// turns into a wall of thin slivers. The gutter is inside each slot, so
-    /// slot width = available / columns is all that is needed.</summary>
-    private const double TargetCardWidth = 260;
-    private const int MinStoreColumns = 2;
-    private const int MaxStoreColumns = 8;
+    // ============ hero carousel ============
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _heroTimer;
+    private bool _heroPaused;
+    private bool _heroHover;
+    private int _heroSlideCount = 3;
 
-    private void UpdateStoreColumns()
+    /// <summary>One hero slide. Colours are literal ARGB so the gradient can
+    /// be bound straight into a LinearGradientBrush; icons are BitmapImages
+    /// resolved from installed plugin art.</summary>
+    private sealed class HeroSlide
     {
-        if (StoreGrid.ItemsPanelRoot is not ItemsWrapGrid wrap) return;
-        var available = StoreGrid.ActualWidth;
-        if (available <= 0) return;
+        public Windows.UI.Color C1 { get; init; }
+        public Windows.UI.Color C2 { get; init; }
+        public string Kicker { get; init; } = "";
+        public string Title { get; init; } = "";
+        public string Subtitle { get; init; } = "";
+        public System.Collections.Generic.List<BitmapImage> Icons { get; init; } = new();
+    }
 
-        var columns = Math.Clamp(
-            (int)Math.Floor(available / TargetCardWidth),
-            MinStoreColumns, MaxStoreColumns);
+    private static Windows.UI.Color ARGB(byte a, byte r, byte g, byte b)
+        => Windows.UI.Color.FromArgb(a, r, g, b);
 
-        if (wrap.MaximumRowsOrColumns != columns)
-            wrap.MaximumRowsOrColumns = columns;
-        wrap.ItemWidth = Math.Floor(available / columns);
+    /// <summary>Build the three banner slides. Icons are sampled from the
+    /// current index (first few entries of a matching category); if the
+    /// index has not loaded yet the slide simply shows fewer icons and is
+    /// rebuilt on the next refresh. Hover/text colour is fixed white because
+    /// every slide sits on a saturated gradient.</summary>
+    private void BuildHero()
+    {
+        var slides = new[]
+        {
+            new HeroSlide {
+                C1 = ARGB(0xFF, 0x36, 0xC6, 0xB4), C2 = ARGB(0xFF, 0x2E, 0x8B, 0xC9),
+                Kicker = "SEVENENDPOINT STORE",
+                Title = "欢迎光临插件商店",
+                Subtitle = "用插件与主题扩展你的安全防护工作台，让每一次扫描都更顺手。",
+            },
+            new HeroSlide {
+                C1 = ARGB(0xFF, 0x2E, 0x6F, 0xE6), C2 = ARGB(0xFF, 0x1D, 0x4E, 0xD8),
+                Kicker = "SECURITY",
+                Title = "安全守护 · 一路在线",
+                Subtitle = "威胁拦截、规则库、防护评分——把安全能力装进控制台。",
+            },
+            new HeroSlide {
+                C1 = ARGB(0xFF, 0x8B, 0x5C, 0xF0), C2 = ARGB(0xFF, 0x6D, 0x28, 0xC7),
+                Kicker = "PRODUCTIVITY",
+                Title = "效率工具 · 随手可用",
+                Subtitle = "清理、提速、快捷入口，常用页面一页直达。",
+            },
+        };
+
+        // Sample up to six plugin icons for each slide from the live index.
+        var byCat = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<StoreEntry>>();
+        foreach (var e in _index.Plugins)
+        {
+            var key = e.CategoryKey ?? "other";
+            if (!byCat.TryGetValue(key, out var list)) { list = new(); byCat[key] = list; }
+            list.Add(e);
+        }
+        System.Collections.Generic.List<StoreEntry> Sample(params string[] keys)
+        {
+            var acc = new System.Collections.Generic.List<StoreEntry>();
+            foreach (var k in keys)
+                if (byCat.TryGetValue(k, out var l)) acc.AddRange(l);
+            return acc;
+        }
+        void Fill(HeroSlide slide, System.Collections.Generic.List<StoreEntry> picks)
+        {
+            foreach (var e in picks.Take(6))
+            {
+                var img = Bitmap(PluginRepository.CacheFile(e, e.Icon));
+                if (img is not null) slide.Icons.Add(img);
+            }
+        }
+        Fill(slides[0], Sample("security", "tool", "appearance"));
+        Fill(slides[1], Sample("security"));
+        Fill(slides[2], Sample("tool", "appearance"));
+
+        HeroFlip.ItemsSource = slides;
+        _heroSlideCount = slides.Length;
+        BuildHeroDots();
+        HeroFlip.SelectedIndex = 0;
+        UpdateHeroPlayGlyph();
+    }
+
+    private void BuildHeroDots()
+    {
+        HeroDots.Children.Clear();
+        for (var i = 0; i < _heroSlideCount; i++)
+        {
+            var dot = new Border
+            {
+                Width = 8, Height = 8, CornerRadius = new CornerRadius(4),
+                Background = new SolidColorBrush(ARGB(0x66, 0xFF, 0xFF, 0xFF)),
+                Tag = i,
+            };
+            dot.PointerPressed += (_, _) => HeroFlip.SelectedIndex = i;
+            HeroDots.Children.Add(dot);
+        }
+        RefreshHeroDots(0);
+    }
+
+    private void RefreshHeroDots(int active)
+    {
+        for (var i = 0; i < HeroDots.Children.Count; i++)
+        {
+            if (HeroDots.Children[i] is Border dot)
+                dot.Background = new SolidColorBrush(i == active
+                    ? ARGB(0xFF, 0xFF, 0xFF, 0xFF)
+                    : ARGB(0x66, 0xFF, 0xFF, 0xFF));
+        }
+    }
+
+    private void OnHeroSlideChanged(object sender, SelectionChangedEventArgs e)
+        => RefreshHeroDots(HeroFlip.SelectedIndex);
+
+    private void OnHeroPrev(object sender, RoutedEventArgs e)
+    {
+        if (_heroSlideCount < 2) return;
+        HeroFlip.SelectedIndex = (HeroFlip.SelectedIndex - 1 + _heroSlideCount) % _heroSlideCount;
+    }
+
+    private void OnHeroNext(object sender, RoutedEventArgs e)
+    {
+        if (_heroSlideCount < 2) return;
+        HeroFlip.SelectedIndex = (HeroFlip.SelectedIndex + 1) % _heroSlideCount;
+    }
+
+    private void OnHeroEnter(object sender, PointerRoutedEventArgs e) => _heroHover = true;
+    private void OnHeroExit(object sender, PointerRoutedEventArgs e) => _heroHover = false;
+
+    private void OnHeroPlayToggle(object sender, RoutedEventArgs e)
+    {
+        _heroPaused = !_heroPaused;
+        UpdateHeroPlayGlyph();
+    }
+
+    private void UpdateHeroPlayGlyph()
+    {
+        HeroPlayGlyph.Glyph = _heroPaused ? "\uE768" : "\uE769"; // play : pause
+        ToolTipService.SetToolTip(HeroPlayButton, _heroPaused ? "继续轮播" : "暂停轮播");
     }
 
     private static string T(string key) => Localization.T(key);
@@ -203,6 +326,9 @@ public sealed partial class PluginStorePage : Page
         }
         catch (Exception) { }
         BuildCards();
+        var keep = HeroFlip.SelectedIndex;
+        BuildHero();
+        if (keep >= 0 && keep < _heroSlideCount) HeroFlip.SelectedIndex = keep;
     }
 
     // ============ filters: kind chips, category chips, search ============
@@ -426,9 +552,54 @@ public sealed partial class PluginStorePage : Page
                 Preview = Bitmap(previewPath) ?? Bitmap(iconPath),
             });
         }
-        StoreGrid.ItemsSource = cards;
+        // "For you" shelf: starred first, then the rest, capped at 12 so the
+        // row stays scannable. Compact template ignores the poster anyway.
+        var reco = cards
+            .OrderByDescending(c => AppSettings.IsStarred(c.Entry.Id))
+            .Take(12)
+            .ToList();
+        RecoGrid.ItemsSource = reco;
+        RecoShelf.Visibility = reco.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // Category shelves: group the same cards by their category key. The
+        // five keys are closed (index.json normalises anything else to
+        // "other"), so each maps to one named GridView. A shelf with no
+        // matching card is hidden entirely instead of showing an empty row.
+        var groups = cards
+            .Where(c => !string.IsNullOrEmpty(c.Entry.CategoryKey))
+            .GroupBy(c => c.Entry.CategoryKey!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        BindShelf(SecurityGrid, SecurityShelf, groups, "security");
+        BindShelf(ToolGrid, ToolShelf, groups, "tool");
+        BindShelf(AppearanceGrid, AppearanceShelf, groups, "appearance");
+        BindShelf(ReportGrid, ReportShelf, groups, "report");
+        BindShelf(OtherGrid, OtherShelf, groups, "other");
+
         CountText.Text = string.Format(T("Plug_StoreCount"), cards.Count);
         EmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void BindShelf(
+        GridView grid, StackPanel shelf,
+        Dictionary<string, List<StoreCard>> groups, string key)
+    {
+        var has = groups.TryGetValue(key, out var list) && list.Count > 0;
+        grid.ItemsSource = has ? list : new List<StoreCard>();
+        shelf.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>"More" on a category shelf reuses the existing category
+    /// filter: it narrows every shelf to that key and updates the chips.
+    /// Clicking it again on the same key clears the filter.</summary>
+    private void OnShelfMore(object sender, RoutedEventArgs e)
+    {
+        var key = (sender as FrameworkElement)?.Tag as string;
+        if (string.IsNullOrEmpty(key)) return;
+        _category = string.Equals(_category, key, StringComparison.OrdinalIgnoreCase) ? null : key;
+        BuildCategoryChips();
+        BuildCards();
+        ShelfScroll.ChangeView(null, 0, null, false);
     }
 
     /// <summary>Search covers every user-visible field: name, author,

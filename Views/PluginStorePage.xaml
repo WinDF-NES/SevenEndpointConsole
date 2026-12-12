@@ -16,6 +16,10 @@
                 <ResourceDictionary x:Key="Default">
                     <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ControlFillColorDefaultBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ControlElevationBorderBrush"/>
+                    <!-- Footer scrim: the card bloom now runs under the whole
+                         tile, so the text band gets one thin veil to keep the
+                         title readable without flattening the colour. -->
+                    <SolidColorBrush x:Key="StoreFooterScrimBrush" Color="#1A000000"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -62,62 +66,78 @@
                             <RowDefinition Height="118"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <!-- head: bloom (bottom) → acrylic frost (mid) → icon (top) -->
-                        <Border Grid.Row="0" CornerRadius="8,8,0,0">
-                            <Grid>
-                                <Image Source="{Binding HeaderBlur}" Stretch="UniformToFill"
-                                       IsHitTestVisible="False"/>
-                                <Border Background="{StaticResource StoreSurfaceBrush}"
-                                        IsHitTestVisible="False"/>
-                                <Border Width="74" Height="74" CornerRadius="16"
-                                        Background="#C4FFFFFF" HorizontalAlignment="Center"
-                                        VerticalAlignment="Center">
-                                    <Image Source="{Binding Icon}" Width="62" Height="62"
-                                           Stretch="Uniform" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"/>
-                                </Border>
-                                <Border HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Margin="0,8,8,0" CornerRadius="12"
-                                        Background="#33000000">
-                                    <Button Width="26" Height="26" MinWidth="0" MinHeight="0"
-                                            Padding="0" Background="Transparent" CornerRadius="13"
-                                            Click="OnStarClick" ToolTipService.ToolTip="{Binding StarTip}">
-                                        <TextBlock Text="{Binding StarGlyph}" FontFamily="Segoe Fluent Icons"
-                                                   FontSize="14" Foreground="{Binding StarBrush}"/>
-                                    </Button>
-                                </Border>
-                                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                                        Margin="9,0,0,9" CornerRadius="4" Padding="5,2"
-                                        Background="#33000000" Visibility="{Binding AiBadgeVisibility}">
-                                    <TextBlock Text="AI" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
-                                </Border>
-                            </Grid>
+                        <!-- The two underlays span BOTH rows, so the bloom and
+                             the acrylic frost cover the whole tile instead of
+                             stopping at the 118px header. Before this the footer
+                             was a flat block sitting under a coloured cap — the
+                             material only read on the top third of the card. -->
+                        <Border Grid.RowSpan="2" CornerRadius="8" IsHitTestVisible="False">
+                            <!-- Fill, not UniformToFill: the bloom is a detail-free
+                                 colour field, so stretching it to the full tile keeps
+                                 the same hue from the header down to the footer
+                                 instead of cropping to the bright centre band and
+                                 leaving the text area with the washed-out edge. -->
+                            <Image Source="{Binding HeaderBlur}" Stretch="Fill"/>
                         </Border>
-                        <StackPanel Grid.Row="1" Padding="11,9,11,11" Spacing="4">
-                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding AuthorLine}" FontSize="11"
-                                       Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
-                            <!-- version on the left, install-state chip on the
-                                 right. The chip only exists once the plugin is on
-                                 this machine, so a clean shelf has no badges. -->
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding VersionLine}" FontSize="11"
-                                           VerticalAlignment="Center"
-                                           Foreground="{ThemeResource Accent}" TextTrimming="CharacterEllipsis"/>
-                                <Border Grid.Column="1" CornerRadius="4" Padding="5,1"
-                                        VerticalAlignment="Center"
-                                        Background="{Binding StatusBg}"
-                                        Visibility="{Binding StatusVisibility}">
-                                    <TextBlock Text="{Binding StatusText}" FontSize="10"
-                                               FontWeight="SemiBold" Foreground="{Binding StatusFg}"/>
-                                </Border>
-                            </Grid>
-                        </StackPanel>
+                        <Border Grid.RowSpan="2" CornerRadius="8"
+                                Background="{StaticResource StoreSurfaceBrush}"
+                                IsHitTestVisible="False"/>
+                        <!-- head content (icon / star / AI badge) over the frost -->
+                        <Grid Grid.Row="0">
+                            <Border Width="74" Height="74" CornerRadius="16"
+                                    Background="#C4FFFFFF" HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                                <Image Source="{Binding Icon}" Width="62" Height="62"
+                                       Stretch="Uniform" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                            </Border>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Margin="0,8,8,0" CornerRadius="12"
+                                    Background="#33000000">
+                                <Button Width="26" Height="26" MinWidth="0" MinHeight="0"
+                                        Padding="0" Background="Transparent" CornerRadius="13"
+                                        Click="OnStarClick" ToolTipService.ToolTip="{Binding StarTip}">
+                                    <TextBlock Text="{Binding StarGlyph}" FontFamily="Segoe Fluent Icons"
+                                               FontSize="14" Foreground="{Binding StarBrush}"/>
+                                </Button>
+                            </Border>
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                    Margin="9,0,0,9" CornerRadius="4" Padding="5,2"
+                                    Background="#33000000" Visibility="{Binding AiBadgeVisibility}">
+                                <TextBlock Text="AI" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
+                            </Border>
+                        </Grid>
+                        <!-- footer: one thin theme-aware scrim keeps the title
+                             legible over the coloured bloom underneath. -->
+                        <Grid Grid.Row="1">
+                            <Border Background="{ThemeResource StoreFooterScrimBrush}"
+                                    IsHitTestVisible="False"/>
+                            <StackPanel Padding="11,9,11,11" Spacing="4">
+                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding AuthorLine}" FontSize="11"
+                                           Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                <!-- version on the left, install-state chip on the
+                                     right. The chip only exists once the plugin is on
+                                     this machine, so a clean shelf has no badges. -->
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding VersionLine}" FontSize="11"
+                                               VerticalAlignment="Center"
+                                               Foreground="{ThemeResource Accent}" TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Column="1" CornerRadius="4" Padding="5,1"
+                                            VerticalAlignment="Center"
+                                            Background="{Binding StatusBg}"
+                                            Visibility="{Binding StatusVisibility}">
+                                        <TextBlock Text="{Binding StatusText}" FontSize="10"
+                                                   FontWeight="SemiBold" Foreground="{Binding StatusFg}"/>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
                         <!-- Hover veil. Kept as the LAST child of this grid so the
                              pointer handlers can find it by index; opacity-only so
                              a hover can never re-measure the card. -->

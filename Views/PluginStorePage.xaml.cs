@@ -796,6 +796,21 @@ public sealed partial class PluginStorePage : Page
 
     // ============ search view (top-right entry → dedicated result page) ============
 
+    /// <summary>Switch the page chrome into the dedicated result view: the hero
+    /// banner and every home shelf (including "为你推荐") are hidden, the filter
+    /// bar and the flat result grid take their place. Shared by search and by
+    /// the category "更多 ›" link so both land on the same clean, banner-free
+    /// screen — the only difference is the title and which filters are set.</summary>
+    private void ShowResultView()
+    {
+        HeroBanner.Visibility = Visibility.Collapsed;
+        FilterPanel.Visibility = Visibility.Visible;
+        ShelvesHost.Visibility = Visibility.Collapsed;
+        SearchHost.Visibility = Visibility.Visible;
+        SearchEntryButton.Visibility = Visibility.Collapsed;
+        ExitSearchButton.Visibility = Visibility.Visible;
+    }
+
     /// <summary>Switch from the home shelves into the search result view. The
     /// filter bar is revealed here (hidden on home), search takes focus and the
     /// result grid reuses the same card template as the shelves.</summary>
@@ -803,12 +818,7 @@ public sealed partial class PluginStorePage : Page
     {
         _searchMode = true;
         _homeScroll = PageScroll.VerticalOffset;
-        HeroBanner.Visibility = Visibility.Collapsed;
-        FilterPanel.Visibility = Visibility.Visible;
-        ShelvesHost.Visibility = Visibility.Collapsed;
-        SearchHost.Visibility = Visibility.Visible;
-        SearchEntryButton.Visibility = Visibility.Collapsed;
-        ExitSearchButton.Visibility = Visibility.Visible;
+        ShowResultView();
         PageScroll.ChangeView(null, 0, null, true);
         BuildCards();
         SearchBox.Focus(FocusState.Programmatic);
@@ -1104,11 +1114,16 @@ public sealed partial class PluginStorePage : Page
         CountText.Text = string.Format(T("Plug_StoreCount"), cards.Count);
         EmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        // Search result view reuses the same filtered/sorted set, flat.
+        // Result view reuses the same filtered/sorted set, flat. A category
+        // page (opened by "更多 ›") is titled with the localised category name;
+        // a text search keeps the quoted-query title.
         SearchGrid.ItemsSource = cards;
-        SearchResultTitle.Text = string.IsNullOrEmpty(_search)
-            ? T("Plug_All") + "  (" + cards.Count + ")"
-            : "\"" + _search + "\"  (" + cards.Count + ")";
+        SearchResultTitle.Text = _category is not null
+            ? T("Plug_Cat_" + char.ToUpperInvariant(_category[0]) + _category[1..])
+              + "  (" + cards.Count + ")"
+            : string.IsNullOrEmpty(_search)
+                ? T("Plug_All") + "  (" + cards.Count + ")"
+                : "\"" + _search + "\"  (" + cards.Count + ")";
         SearchEmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // Header blooms are precomputed off-thread; any sidecar still missing is
@@ -1132,14 +1147,23 @@ public sealed partial class PluginStorePage : Page
         shelf.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>"More" on a category shelf reuses the existing category
-    /// filter: it narrows every shelf to that key and updates the chips.
-    /// Clicking it again on the same key clears the filter.</summary>
+    /// <summary>"More" on a category shelf opens the dedicated result view for
+    /// that category: the hero banner, "for you" row and all home shelves are
+    /// hidden, and a flat grid shows every plugin in the category. Reuses the
+    /// search view chrome (filter bar + result grid) so there is one clean,
+    /// banner-free screen; the "返回" button brings the home shelves back.</summary>
     private void OnShelfMore(object sender, RoutedEventArgs e)
     {
         var key = (sender as FrameworkElement)?.Tag as string;
         if (string.IsNullOrEmpty(key)) return;
-        _category = string.Equals(_category, key, StringComparison.OrdinalIgnoreCase) ? null : key;
+        _searchMode = true;
+        _homeScroll = PageScroll.VerticalOffset;
+        _category = key;
+        // A category page is scoped by chip, not by text: drop any stale query
+        // so the title and grid show the category, not an old search.
+        _search = "";
+        SearchBox.Text = "";
+        ShowResultView();
         BuildCategoryChips();
         BuildCards();
         PageScroll.ChangeView(null, 0, null, false);

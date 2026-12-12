@@ -298,9 +298,13 @@
              The inner GridViews scroll horizontally only, so wheel events bubble
              up to this single vertical viewer. The scrollbar is an overlay on
              Windows 11 and never steals card width. -->
+        <!-- Right padding reserves a lane for the overlay vertical scrollbar:
+             WinUI 3 draws it ON TOP of content at the right edge, so without
+             this the thumb sat over the cards' right rim. Content now ends
+             before the bar, which lives in the empty lane instead. -->
         <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollMode="Disabled" ZoomMode="Disabled"
-                      Padding="0,0,0,24" SizeChanged="OnSearchAreaSizeChanged">
+                      Padding="0,0,14,24" SizeChanged="OnSearchAreaSizeChanged">
             <StackPanel x:Name="PageHost">
 
         <!-- ============ hero banner (3 slides, auto-rotating) ============ -->

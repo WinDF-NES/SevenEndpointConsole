@@ -13,7 +13,8 @@
     mode: "touchpad", view: { zoom: 1, panX: 0, panY: 0 }, ptr: { x: .5, y: .5 },
     moveAt: 0, moveTimer: null, pending: null, isTouch: false, res: "",
     reqCode: Q.get("code") || "", reqDev: Q.get("device") || "", extMembers: null, extTried: false,
-    fromAdmin: Q.get("admin") === "1"
+    fromAdmin: Q.get("admin") === "1",
+    alive: false, autoTimer: null, hintTimer: null
   };
   function apiCode() { return RDP.reqCode || (SE.space ? SE.space.code : ""); }
   function isForeign() { return !!RDP.reqCode && !!SE.space && RDP.reqCode !== SE.space.code; }
@@ -47,6 +48,8 @@
   }
 
   function startWatch() {
+    // 页面已被切走（原地换页）后，延迟的自动开播不能再碰已经不存在的元素
+    if (!RDP.alive || !$("rdpDevice")) return;
     if (!apiCode()) { SE.toast(t("msg.selTeam"), "err"); return; }
     var dev = $("rdpDevice").value;
     if (!dev) { SE.toast(t("rdp.none"), "err"); return; }
@@ -100,9 +103,15 @@
       if (ev.data && (ev.data.byteLength || ev.data.size)) queueFrame(ev.data);
     };
     ws.onerror = function () { };
-    ws.onclose = function () {
+    ws.onclose = function (ev) {
       clearTimeout(RDP.waitTimer);
       if (!RDP.watching) return;
+      // 4003：服务端复核时发现授权已被撤销（分享被删、被管理员终止），重连没有意义
+      if (ev && ev.code === 4003) {
+        stopWatch();
+        SE.toast("观看授权已被撤销，远程画面已断开", "err");
+        return;
+      }
       scheduleReconnect();
     };
   }
@@ -181,15 +190,23 @@
   }
 
   function handleH264(buf) {
-    if (!RDP.watching || !RDP.decoder || !RDP.decReady) return;
+    if (!RDP.watching) return;
     var u8 = (buf instanceof Uint8Array) ? buf : new Uint8Array(buf);
     if (!u8.length) return;
     var key = hasIdr(u8);
+    // 解码器出错后（decReady=false）不会自己好起来：等下一个关键帧重建解码器
+    if (!RDP.decoder || !RDP.decReady) {
+      if (!key || !RDP.decCodec) return;
+      initDecoder(RDP.decCodec, RDP.decW, RDP.decH);
+      if (!RDP.decReady) return;
+    }
     if (RDP.decNeedKey && !key) return;
     if (key) {
       RDP.decNeedKey = false;
       if (RDP.decoder.decodeQueueSize > 8) {
-        // 解码积压时从关键帧重开，优先低延迟
+        // 解码积压时从关键帧重开，优先低延迟。必须先关掉旧解码器：
+        // initDecoder 遇到相同参数会直接复用，积压的帧照样排在队列里。
+        closeDecoder();
         initDecoder(RDP.decCodec, RDP.decW, RDP.decH);
         RDP.decNeedKey = false;
       }
@@ -258,6 +275,8 @@
     RDP.latestBlob = null; RDP.inFlight = true;
     if (typeof createImageBitmap !== "function") { RDP.inFlight = false; return; }
     createImageBitmap(blob).then(function (bmp) {
+      // 解码期间用户点了"停止观看"：这一帧不能再画回画布
+      if (!RDP.watching) { bmp.close(); return; }
       var cv = $("rdpCanvas");
       if (!cv) { bmp.close(); return; }
       if (cv.width !== bmp.width || cv.height !== bmp.height) {
@@ -280,7 +299,7 @@
 
   function rdpSend(type, payload) {
     if (!RDP.watching || !$("rdpControl").checked) return;
-    SE.post("/api/teams/" + apiCode() + "/commands", { type: type, deviceId: RDP.device, payload: payload }).catch(function () { });
+    SE.post("/api/teams/" + encodeURIComponent(apiCode()) + "/commands", { type: type, deviceId: RDP.device, payload: payload }).catch(function () { });
   }
   function sendMove(x, y) {
     if (!RDP.watching || !$("rdpControl").checked) return;
@@ -443,8 +462,11 @@
   }
 
   function mount() {
+    RDP.alive = true;
+    RDP.control = !!($("rdpControl") && $("rdpControl").checked);
     $("btnWatch").onclick = function () { RDP.watching ? stopWatch() : startWatch(); };
     $("rdpControl").onchange = function () {
+      RDP.control = this.checked;
       updateRdpUi();
       if ($("rdpControl").checked) rdpSend("mouse", { action: "move", x: RDP.ptr.x, y: RDP.ptr.y });
     };
@@ -524,11 +546,17 @@
     if (isForeign() && !RDP.extTried) {
       RDP.extTried = true;
       SE.api("/api/teams/" + encodeURIComponent(RDP.reqCode)).then(function (d) {
+        if (!RDP.alive) return;
         if (d && d.ok) { RDP.extMembers = d.members || []; renderRdp(); if (RDP.reqDev) startWatch(); }
         else SE.toast((d && d.error) || "无法读取目标空间", "err");
       });
     } else if (RDP.reqDev) {
-      setTimeout(function () { renderRdp(); startWatch(); }, 500);
+      clearTimeout(RDP.autoTimer);
+      RDP.autoTimer = setTimeout(function () {
+        RDP.autoTimer = null;
+        if (!RDP.alive) return;
+        renderRdp(); startWatch();
+      }, 500);
     }
 
     // 滚动条
@@ -541,13 +569,34 @@
       th.style.transform = "translateY(" + thumbPos + "px)";
     }
 
-    var hintTimer = null;
     function toastHint(msg) {
       var h = $("rdpHint"); if (!h) return;
       h.textContent = msg; h.classList.add("show");
-      clearTimeout(hintTimer); hintTimer = setTimeout(function () { h.classList.remove("show"); }, 2200);
+      clearTimeout(RDP.hintTimer); RDP.hintTimer = setTimeout(function () { h.classList.remove("show"); }, 2200);
     }
   }
 
-  SE.register("rdp", { mount: mount, render: renderRdp });
+  function unmount() {
+    // 页面被原地切走时的收尾。此时本页的 DOM 已经不在了，所以不能走 stopWatch
+    // （它会去改画布和按钮），只回收连接、解码器、定时器和未发完的输入。
+    RDP.alive = false; RDP.watching = false;
+    clearTimeout(RDP.timer); clearTimeout(RDP.waitTimer); clearTimeout(RDP.moveTimer);
+    clearTimeout(RDP.autoTimer); clearTimeout(RDP.hintTimer); clearLong();
+    RDP.timer = RDP.waitTimer = RDP.moveTimer = RDP.autoTimer = RDP.hintTimer = null;
+    RDP.pending = null; RDP.latestBlob = null; RDP.inFlight = false;
+    if (RDP.control && T.downSent && RDP.device) {
+      // 鼠标键还按着就切走了：补发一个松开，否则对端会一直停在按下状态
+      SE.post("/api/teams/" + encodeURIComponent(apiCode()) + "/commands",
+        { type: "mouse", deviceId: RDP.device, payload: { action: "up", x: RDP.ptr.x, y: RDP.ptr.y } }).catch(function () { });
+    }
+    resetTouch();
+    if (RDP.ws) {
+      // 断开前松开可能按着的鼠标键，避免对端一直处于按下状态
+      try { RDP.ws.onclose = null; RDP.ws.close(); } catch (e) { }
+      RDP.ws = null;
+    }
+    closeDecoder();
+  }
+
+  SE.register("rdp", { mount: mount, render: renderRdp, unmount: unmount });
 })();

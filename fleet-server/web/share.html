@@ -97,25 +97,35 @@ button:disabled{opacity:.5;cursor:not-allowed}
   var token = (location.pathname.split("/share/")[1] || "").split("/")[0];
   var d = document.getElementById.bind(document);
   function show(el, on) { el.hidden = !on; }
+  function fail(msg) {
+    d("title").textContent = "暂时打不开";
+    d("sub").textContent = msg || "网络连接失败，请稍后刷新重试。";
+  }
   async function get(url, opts) {
-    var r = await fetch(url, opts); var j = await r.json();
+    var r = await fetch(url, opts);
+    var j = await r.json().catch(function () { return {}; });
     return { status: r.status, body: j };
   }
   async function init() {
     if (!token) { d("title").textContent = "链接无效"; return; }
-    var res = await get("/api/share/" + encodeURIComponent(token));
-    if (!res.body.ok) { d("title").textContent = "分享已失效"; d("sub").textContent = res.body.error || "链接不存在或已被删除"; return; }
-    var s = res.body.share;
-    d("title").textContent = "设备分享";
-    d("sub").textContent = "设备主人把一台设备分享给你，验证密码后即可绑定查看。";
-    show(d("devBox"), true);
-    d("devName").textContent = s.deviceName;
-    d("devOwner").textContent = "来自 " + (s.ownerName || "设备主人") + (s.note ? " · " + s.note : "");
-    if (s.bound) { show(d("boundBox"), true); return; }
-    if (!s.loggedIn) { show(d("loginBox"), true); return; }
-    show(d("formBox"), true);
-    d("btnBind").onclick = bind;
-    d("pwd").addEventListener("keydown", function (e) { if (e.key === "Enter") bind(); });
+    try {
+      var res = await get("/api/share/" + encodeURIComponent(token));
+      if (!res.body.ok) { d("title").textContent = "分享已失效"; d("sub").textContent = res.body.error || "链接不存在或已被删除"; return; }
+      var s = res.body.share;
+      d("title").textContent = "设备分享";
+      d("sub").textContent = "设备主人把一台设备分享给你，验证密码后即可绑定查看。";
+      show(d("devBox"), true);
+      d("devName").textContent = s.deviceName;
+      d("devOwner").textContent = "来自 " + (s.ownerName || "设备主人") + (s.note ? " · " + s.note : "");
+      if (s.bound) { show(d("boundBox"), true); return; }
+      if (!s.loggedIn) { show(d("loginBox"), true); return; }
+      show(d("formBox"), true);
+      d("btnBind").onclick = bind;
+      d("pwd").addEventListener("keydown", function (e) { if (e.key === "Enter") bind(); });
+    } catch (e) {
+      // 断网或网关出错时不能让页面永远停在"正在打开分享…"
+      fail();
+    }
   }
   function loginUrl() {
     return "https://sso.newera2625.top/login?redirect=" + encodeURIComponent(location.href);
@@ -125,14 +135,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
     var pwd = d("pwd").value.trim();
     if (!pwd) { d("err").textContent = "请输入分享密码"; d("err").style.display = "block"; return; }
     d("btnBind").disabled = true;
-    var res = await get("/api/share/" + encodeURIComponent(token) + "/bind",
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pwd }) });
-    d("btnBind").disabled = false;
-    if (res.status === 401) { location.href = loginUrl(); return; }
-    if (!res.body.ok) { d("err").textContent = res.body.error || "绑定失败"; d("err").style.display = "block"; return; }
-    show(d("formBox"), false); show(d("okBox"), true);
-    var p = res.body.perms || {};
-    d("okText").textContent = p.view ? "你已获得观看权限" + (p.control ? "，并可远程控制鼠标键盘" : "") + "。" : "绑定完成，具体权限由设备主人在「我的分享」里分配。";
+    try {
+      var res = await get("/api/share/" + encodeURIComponent(token) + "/bind",
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pwd }) });
+      if (res.status === 401) { location.href = loginUrl(); return; }
+      if (!res.body.ok) { d("err").textContent = res.body.error || "绑定失败"; d("err").style.display = "block"; return; }
+      show(d("formBox"), false); show(d("okBox"), true);
+      var p = res.body.perms || {};
+      d("okText").textContent = p.view ? "你已获得观看权限" + (p.control ? "，并可远程控制鼠标键盘" : "") + "。" : "绑定完成，具体权限由设备主人在「我的分享」里分配。";
+    } catch (e) {
+      d("err").textContent = "网络连接失败，请重试"; d("err").style.display = "block";
+    } finally {
+      d("btnBind").disabled = false;
+    }
   }
   init();
 })();

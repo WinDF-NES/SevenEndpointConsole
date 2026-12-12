@@ -11,12 +11,21 @@
     el.textContent = msg; el.className = "toast" + (type ? " " + type : ""); el.hidden = false;
     clearTimeout(el._t); el._t = setTimeout(function () { el.hidden = true; }, 2200);
   }
+  var _lastNetErr = 0;
   async function api(path, opts) {
     opts = opts || {};
     opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
-    var r = await fetch(path, opts);
-    var d = await r.json().catch(function () { return {}; });
-    return d;
+    // 网络出错不能让整页轮询悄悄停掉：统一返回 {ok:false}，并由调用方提示
+    try {
+      var r = await fetch(path, opts);
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok && !d.error) d.error = "HTTP " + r.status;
+      return d;
+    } catch (e) {
+      var now = Date.now();
+      if (now - _lastNetErr > 15000) { _lastNetErr = now; toast("网络连接失败：" + (e && e.message ? e.message : e), "err"); }
+      return { ok: false, error: "网络连接失败", network: true };
+    }
   }
   function post(p, b) { return api(p, { method: "POST", body: JSON.stringify(b || {}) }); }
 
@@ -156,14 +165,25 @@
     if (d.ok) { $("serverName").value = d.serverName || ""; $("maxLogs").value = d.maxLogs || 2000; }
   }
 
+  var _busy = false;
   async function load() {
-    var me = await api("/api/auth/me");
-    if (!me.ok) { location.href = "/web/index.html"; return; }
-    $("who").textContent = (me.nickname || me.username) + (me.is_admin ? " · 管理员" : "");
-    if (!me.is_admin) { location.href = "/web/index.html"; return; }
-    var d = await api("/api/admin/overview");
-    if (!d.ok) { toast(d.error || "无权限", "err"); return; }
-    OV = d; renderStats(); renderRows(); renderShares(); renderLogs();
+    // 上一轮还没回来就不再叠一轮：网络慢时重叠的请求只会越积越多
+    if (_busy) return;
+    _busy = true;
+    try {
+      var me = await api("/api/auth/me");
+      if (!me.ok) {
+        if (me.error === "auth_required") location.href = "/web/index.html";
+        return;
+      }
+      $("who").textContent = (me.nickname || me.username) + (me.is_admin ? " · 管理员" : "");
+      if (!me.is_admin) { location.href = "/web/index.html"; return; }
+      var d = await api("/api/admin/overview");
+      if (!d.ok) { if (!d.network) toast(d.error || "无权限", "err"); return; }
+      OV = d; renderStats(); renderRows(); renderShares(); renderLogs();
+    } finally {
+      _busy = false;
+    }
   }
 
   $("btnRefresh").onclick = function () { load(); toast("已刷新"); };
@@ -173,6 +193,8 @@
       serverName: $("serverName").value.trim(), maxLogs: parseInt($("maxLogs").value, 10) || 2000 }) });
     toast(d.ok ? "已保存" : (d.error || "失败"), d.ok ? "ok" : "err");
   };
+  // 后台标签页不轮询；切回来立即刷新一次
   loadSettings(); load();
-  setInterval(load, 10000);
+  setInterval(function () { if (!document.hidden) load(); }, 10000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 })();

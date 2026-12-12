@@ -45,9 +45,15 @@
     _confirmCb = cb; $("confirmModal").hidden = false;
   }
 
+  var API_TIMEOUT_MS = 20000;
   async function api(path, opts) {
     opts = opts || {};
     opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    // 请求必须超时。连接半开时 fetch 可能挂上几分钟，期间 refreshing 标志一直
+    // 卡在 true，整页轮询就停摆了。
+    var ac = typeof AbortController === "function" ? new AbortController() : null;
+    if (ac) opts.signal = ac.signal;
+    var kill = ac ? setTimeout(function () { ac.abort(); }, API_TIMEOUT_MS) : null;
     try {
       var r = await fetch(apiBase() + path, opts);
       var d = await r.json();
@@ -59,6 +65,8 @@
     } catch (e) {
       setConn(false);
       return { ok: false, error: t("msg.connFail", { e: e.message }) };
+    } finally {
+      clearTimeout(kill);
     }
   }
   function post(path, body) { return api(path, { method: "POST", body: JSON.stringify(body || {}) }); }
@@ -111,9 +119,19 @@
     });
     var crumb = $("crumbPage"); if (crumb) crumb.textContent = t("nav." + PAGE);
     mountPage();
-    if (!PREVIEW) {
-      refreshAll();
-      if (!window._seTimer) window._seTimer = setInterval(refreshAll, 10000);
+    if (!PREVIEW) startPolling();
+  }
+  // 轮询只在页面看得见的时候跑：后台标签页里的定时请求没有任何意义，
+  // 切回来时立即刷新一次补上空档。
+  function startPolling() {
+    refreshAll();
+    if (window._seTimer) return;
+    window._seTimer = setInterval(function () { if (!document.hidden) refreshAll(); }, 10000);
+    if (!window._seVisBound) {
+      window._seVisBound = true;
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && window._seTimer) refreshAll();
+      });
     }
   }
   async function tryResume() {
@@ -189,15 +207,27 @@
   }
 
   var PAGES = {};
+  var MOUNTED = "";
   function register(name, mod) { PAGES[name] = mod; }
-  function mountPage() { var m = PAGES[PAGE]; if (m && m.mount) m.mount(); if (m && m.render) m.render(); }
+  function unmountPage() {
+    // 旧页面的定时器、长连接、解码器不会随 DOM 一起消失，必须由页面自己收尾。
+    var m = PAGES[MOUNTED];
+    MOUNTED = "";
+    if (m && m.unmount) { try { m.unmount(); } catch (e) { } }
+  }
+  function mountPage() {
+    var m = PAGES[PAGE];
+    MOUNTED = PAGE;
+    if (m && m.mount) m.mount();
+    if (m && m.render) m.render();
+  }
   function renderPage() { var m = PAGES[PAGE]; if (m && m.render) m.render(); }
 
   // ---- 无路径切换：左侧导航原地换内容，不刷新文档、地址栏保持不变 ----
   function currentVer() {
     var sc = document.querySelector("script[src*='/web/shell.js?v=']");
     var m = sc && sc.getAttribute("src").match(/[?&]v=([^&]+)/);
-    return m ? m[1] : "20261211c";
+    return m ? m[1] : "20261213a";
   }
   function loadPageScript(name) {
     return new Promise(function (resolve) {
@@ -212,16 +242,23 @@
       setTimeout(resolve, 2500);
     });
   }
+  var _navSeq = 0;
   async function openConsole(path) {
     path = path || "/web/index.html";
+    // 连点导航时只认最后一次：先发的请求后回来，不能把页面换成旧目标
+    var seq = ++_navSeq;
     try {
       var r = await fetch(path, { credentials: "same-origin" });
+      if (seq !== _navSeq) return;
       if (!r.ok) throw new Error("http " + r.status);
       var html = await r.text();
+      if (seq !== _navSeq) return;
       var doc = new DOMParser().parseFromString(html, "text/html");
       var srcMain = doc.querySelector(".content");
       var dstMain = document.querySelector(".content");
       if (!srcMain || !dstMain) throw new Error("no content");
+      // 旧页面先收尾：关掉它的画面连接、解码器和定时器，再换内容
+      unmountPage();
       // 把目标页独有的弹窗（分享/密码等，位于 #app 之外）一并带过来
       Array.prototype.forEach.call(doc.body.children, function (el) {
         if (!el.id || !el.classList || !el.classList.contains("modal-mask")) return;
@@ -237,13 +274,16 @@
       document.title = BRAND_TITLE;
       window.scrollTo(0, 0);
       await loadPageScript(PAGE);
-      var mod = PAGES[PAGE];
-      if (mod && mod.mount) mod.mount();
-      if (mod && mod.render) mod.render();
-      var rb2 = $("btnRefresh"); // 新页面的按钮无需重新绑定，刷新逻辑挂在页面级
-      if (!window._seTimer) window._seTimer = setInterval(refreshAll, 10000);
-    } catch (err) { if (window.console) console.warn("[se-open] fail", err && err.message); location.href = path; }
+      if (seq !== _navSeq) return;      // 加载脚本期间又切了页
+      mountPage();
+      startPolling();
+    } catch (err) { if (seq === _navSeq) { if (window.console) console.warn("[se-open] fail", err && err.message); location.href = path; } }
   }
+  window.addEventListener("pagehide", unmountPage);
+  // 浏览器"后退"可能从往返缓存整页还原：DOM 还在，但页面模块已被收尾，需要重新挂载
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted && !MOUNTED && !PREVIEW) { mountPage(); startPolling(); }
+  });
   window.__seOpen = openConsole;
   if (location.pathname.indexOf("/web/") === 0) {
     document.addEventListener("click", function (e) {
@@ -319,7 +359,7 @@
     if (prof && prof.parentNode === menu) menu.insertBefore(item, prof); else menu.appendChild(item);
   })();
 
-  var rb = $("btnRefresh"); if (rb) rb.onclick = function () { refreshAll(); toast(t("msg.refreshed")); };
+  var rb = $("btnRefresh"); if (rb) rb.onclick = function () { refreshAll().then(function () { toast(t("msg.refreshed")); }); };
 
   // 语言
   (function () {
@@ -377,7 +417,7 @@
   var PAGE_SIZE = 20;
 
   window.SE = {
-    page: PAGE, $: $, t: t, esc: esc, rel: rel, api: api, post: post, del: del, apiBase: apiBase,
+    get page() { return PAGE; }, $: $, t: t, esc: esc, rel: rel, api: api, post: post, del: del, apiBase: apiBase,
     toast: toast, uiConfirm: uiConfirm, setConn: setConn, renderPager: renderPager, PAGE_SIZE: PAGE_SIZE,
     refreshAll: refreshAll, register: register, devicePicker: devicePicker, policyOf: policyOf,
     loadDetail: async function (code) {

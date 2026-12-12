@@ -60,7 +60,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 81242
+      "size": 119545
     },
     {
       "id": "com.newera.gamble-rules",
@@ -152,7 +152,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 79548
+      "size": 112744
     },
     {
       "id": "com.newera.quick-nav",
@@ -181,7 +181,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 74282
+      "size": 118353
     },
     {
       "id": "com.newera.snow",
@@ -212,7 +212,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 78790
+      "size": 107551
     },
     {
       "id": "com.windf.autoclean",
@@ -243,7 +243,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 82104
+      "size": 126630
     },
     {
       "id": "com.windf.bridge-link",
@@ -340,7 +340,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 83110
+      "size": 112577
     },
     {
       "id": "com.windf.kids-mode",
@@ -400,7 +400,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 74882
+      "size": 97710
     },
     {
       "id": "com.windf.midnight",
@@ -430,7 +430,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 82078
+      "size": 104496
     },
     {
       "id": "com.windf.phish-rules",
@@ -490,7 +490,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 73387
+      "size": 109216
     },
     {
       "id": "com.newera.scan-desk",
@@ -551,7 +551,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 79006,
+      "size": 123719,
       "ai": true
     },
     {
@@ -582,7 +582,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 86265,
+      "size": 132969,
       "ai": true
     },
     {
@@ -644,7 +644,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 91092,
+      "size": 133612,
       "ai": true
     },
     {
@@ -675,7 +675,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 96701,
+      "size": 126552,
       "ai": true
     },
     {
@@ -706,7 +706,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 82569,
+      "size": 139251,
       "ai": true
     },
     {
@@ -737,7 +737,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 94465,
+      "size": 142187,
       "ai": true
     },
     {
@@ -768,7 +768,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 76133,
+      "size": 121861,
       "ai": true
     },
     {
@@ -799,7 +799,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 76493,
+      "size": 123414,
       "ai": true
     },
     {
@@ -830,7 +830,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 85799,
+      "size": 125182,
       "ai": true
     },
     {
@@ -861,7 +861,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 85102,
+      "size": 137697,
       "ai": true
     },
     {
@@ -892,7 +892,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 79705,
+      "size": 128274,
       "ai": true
     },
     {
@@ -923,7 +923,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 84246,
+      "size": 135596,
       "ai": true
     },
     {
@@ -954,7 +954,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 86249,
+      "size": 139460,
       "ai": true
     },
     {
@@ -1078,7 +1078,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 72816,
+      "size": 114330,
       "ai": true
     },
     {
@@ -1109,7 +1109,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 76578,
+      "size": 120878,
       "ai": true
     },
     {
@@ -1140,7 +1140,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 82254,
+      "size": 132821,
       "ai": true
     },
     {
@@ -1171,7 +1171,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 77624,
+      "size": 128141,
       "ai": true
     },
     {
@@ -1202,7 +1202,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 88605,
+      "size": 138532,
       "ai": true
     },
     {
@@ -1232,7 +1232,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 101710,
+      "size": 145870,
       "ai": true
     },
     {
@@ -1262,7 +1262,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 88704,
+      "size": 145813,
       "ai": true
     },
     {

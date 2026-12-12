@@ -72,6 +72,20 @@
                              was a flat block sitting under a coloured cap — the
                              material only read on the top third of the card. -->
                         <Border Grid.RowSpan="2" CornerRadius="8" IsHitTestVisible="False">
+                            <!-- Deterministic per-card gradient is the FALLBACK colour
+                                 base: bloom sidecars are generated off-thread, so a
+                                 freshly built card can bind HeaderBlur=null while its
+                                 sidecar is still pending (or absent). Without this the
+                                 tile fell back to flat grey acrylic — the "some cards
+                                 uncoloured" bug. The gradient is stable per plugin id,
+                                 so every card is tinted in every state; the bloom Image
+                                 simply paints over it once it lands. -->
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="{Binding CardC1}" Offset="0"/>
+                                    <GradientStop Color="{Binding CardC2}" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
                             <!-- Fill, not UniformToFill: the bloom is a detail-free
                                  colour field, so stretching it to the full tile keeps
                                  the same hue from the header down to the footer
@@ -156,6 +170,16 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
+                    <!-- Deterministic gradient sits under the bloom so a card
+                         whose sidecar is still pending is tinted, never flat grey. -->
+                    <Border Grid.Row="0" CornerRadius="8" IsHitTestVisible="False">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="{Binding CardC1}" Offset="0"/>
+                                <GradientStop Color="{Binding CardC2}" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
                     <Border Grid.Row="0" CornerRadius="8" IsHitTestVisible="False">
                         <Border.Background>
                             <ImageBrush ImageSource="{Binding HeaderBlur}" Stretch="UniformToFill"/>

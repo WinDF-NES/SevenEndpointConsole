@@ -464,6 +464,7 @@
             <Grid Grid.Row="0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="16"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -472,25 +473,33 @@
                     <Button x:Name="FilterModification" Click="OnFilterModification" MinWidth="96"/>
                     <Button x:Name="FilterResource" Click="OnFilterResource" MinWidth="96"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal"
-                            HorizontalAlignment="Right" VerticalAlignment="Center"
-                            Spacing="10">
-                    <ComboBox x:Name="SortBox" MinWidth="132"
+                <!-- Right cluster uses a Grid with an elastic search column so it
+                     shrinks on narrow windows instead of overflowing left onto the
+                     filter buttons (the old StackPanel had a fixed 460px TextBox
+                     that pressed into the buttons). The 16px middle column keeps a
+                     guaranteed gap between the two groups. -->
+                <Grid Grid.Column="2" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="SortBox" MinWidth="132" Margin="0,0,10,0"
                               SelectionChanged="OnSortChanged"
                               VerticalAlignment="Center"/>
                     <!-- AI shelf switch: entries flagged "ai" in index.json stay
                          hidden until this is on. Off is the default so the first
                          screen of the store is the human-curated shelf. -->
-                    <ToggleSwitch x:Name="AiToggle" Toggled="OnAiToggle"
-                                  MinWidth="0" Margin="0,0,0,-6"
+                    <ToggleSwitch x:Name="AiToggle" Grid.Column="1" Toggled="OnAiToggle"
+                                  MinWidth="0" Margin="0,0,10,-6"
                                   OnContent="" OffContent=""
                                   UseSystemFocusVisuals="True"
                                   ToolTipService.ToolTip="显示 / 隐藏 AI 开发的插件"/>
-                    <TextBox x:Name="SearchBox" Width="460"
-                             VerticalAlignment="Center"
+                    <TextBox x:Name="SearchBox" Grid.Column="2" MinWidth="120" MaxWidth="460"
+                             HorizontalAlignment="Right" VerticalAlignment="Center"
                              PlaceholderText="{Binding Strings.Plug_Search}"
                              TextChanged="OnSearchChanged"/>
-                </StackPanel>
+                </Grid>
             </Grid>
             <Grid Grid.Row="1" Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>

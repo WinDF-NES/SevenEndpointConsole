@@ -1539,23 +1539,42 @@ public sealed partial class PluginStorePage : Page
     }
     // ============ detail sheet motion ============
 
+    /// <summary>Size the modal veil to the whole XamlRoot (title bar + nav pane
+    /// + content). A Popup floats at the topmost layer, so its child Grid has to
+    /// be told the window size explicitly — unlike an in-grid child it does not
+    /// stretch to its parent automatically. Keep it in sync while open so a
+    /// window resize can never leave a gap at the edge.</summary>
+    private void SizeDetailVeil()
+    {
+        if (XamlRoot is null) return;
+        DetailPane.Width = XamlRoot.Size.Width;
+        DetailPane.Height = XamlRoot.Size.Height;
+    }
+
+    private void OnDetailRootSizeChanged(Microsoft.UI.Xaml.XamlRoot sender,
+                                         Microsoft.UI.Xaml.XamlRootChangedEventArgs args)
+        => SizeDetailVeil();
+
     private void AnimateDetailOpen()
     {
-        if (DetailPane.Visibility == Visibility.Visible) return;
+        if (DetailPopup.IsOpen) return;
+        SizeDetailVeil();
         DetailPane.Opacity = 0;
         DetailCard.RenderTransform = new CompositeTransform { ScaleX = 0.96, ScaleY = 0.96 };
-        DetailPane.Visibility = Visibility.Visible;
+        if (XamlRoot is not null) XamlRoot.Changed += OnDetailRootSizeChanged;
+        DetailPopup.IsOpen = true;
         FadeTo(DetailPane, 1.0, 200);
         ScaleTo(DetailCard, 1.0, 220);
     }
 
     private async void CloseDetailPane()
     {
-        if (DetailPane.Visibility != Visibility.Visible || _closing) return;
+        if (!DetailPopup.IsOpen || _closing) return;
         _closing = true;
         await FadeOutAsync();
         _closing = false;
-        DetailPane.Visibility = Visibility.Collapsed;
+        DetailPopup.IsOpen = false;
+        if (XamlRoot is not null) XamlRoot.Changed -= OnDetailRootSizeChanged;
     }
 
     private static void FadeTo(UIElement target, double to, int ms)
@@ -1626,7 +1645,7 @@ public sealed partial class PluginStorePage : Page
     /// then leaves the search view. One key, no hunting for a button.</summary>
     private void OnEscInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (DetailPane.Visibility == Visibility.Visible)
+        if (DetailPopup.IsOpen)
         {
             args.Handled = true;
             CloseDetailPane();

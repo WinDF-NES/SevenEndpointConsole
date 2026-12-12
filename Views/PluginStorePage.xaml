@@ -712,7 +712,12 @@
 
 
         <!-- ============ detail sheet ============ -->
-        <Grid x:Name="DetailPane" Visibility="Collapsed"
+        <!-- Popup renders at the XamlRoot's topmost layer, so its smoke veil
+             covers the WHOLE window (title bar + nav pane + content) rather than
+             just the store's inset Root grid (Margin 36,24,36,24). The detail
+             card stays above the veil inside the Popup. -->
+        <Popup x:Name="DetailPopup" IsLightDismissEnabled="False">
+        <Grid x:Name="DetailPane"
               Background="{ThemeResource Overlay}" PointerPressed="OnDetailBackdrop">
             <Border x:Name="DetailCard" Width="880" MaxWidth="900" MaxHeight="640" Padding="20"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -787,10 +792,19 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <FlipView x:Name="ShotFlip" Height="280" Background="{ThemeResource AccentSoft}">
+                                <!-- Promo shots: a Viewbox scales the image to the panel by its
+                                     OWN aspect ratio (no crop, no letterbox tint). The rounded
+                                     Border hugs the image edge so its CornerRadius is actually
+                                     visible on the picture's corners — an ImageBrush+Uniform left
+                                     the picture short of the border's arc and read as square. -->
+                                <FlipView x:Name="ShotFlip" Background="Transparent">
                                     <FlipView.ItemTemplate>
                                         <DataTemplate>
-                                            <Image Source="{Binding}" Stretch="Uniform" Margin="8"/>
+                                            <Viewbox Stretch="Uniform" StretchDirection="Both" Margin="4">
+                                                <Border CornerRadius="22">
+                                                    <Image Source="{Binding}" Stretch="Uniform"/>
+                                                </Border>
+                                            </Viewbox>
                                         </DataTemplate>
                                     </FlipView.ItemTemplate>
                                 </FlipView>
@@ -848,5 +862,6 @@
                 </Grid>
             </Border>
         </Grid>
+        </Popup>
     </Grid>
 </Page>

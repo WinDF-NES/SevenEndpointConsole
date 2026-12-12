@@ -538,6 +538,21 @@ public sealed partial class PluginStorePage : Page
 
     // ============ cards ============
 
+    /// <summary>Keep the preview box at a true 16:9 ratio so the 1280x720
+    /// poster fills it exactly — no cropping, no accent-coloured letterbox
+    /// bars. Height follows the rendered width; the width-change guard stops
+    /// the height write from re-triggering this handler in a loop.</summary>
+    private void OnPreviewSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is not FrameworkElement box) return;
+        if (e.NewSize.Width <= 0) return;
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 0.5) return;
+
+        var target = Math.Round(e.NewSize.Width * 9.0 / 16.0);
+        if (Math.Abs(box.Height - target) > 0.5)
+            box.Height = target;
+    }
+
     // Card hover: the default GridViewItem hover is hidden under the opaque
     // card Border, so the accent ring is drawn on the card itself instead.
     private void OnCardEnter(object sender, PointerRoutedEventArgs e)

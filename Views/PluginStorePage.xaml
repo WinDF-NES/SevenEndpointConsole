@@ -161,18 +161,18 @@
                                 PointerEntered="OnCardEnter" PointerExited="OnCardExit">
                             <Grid>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="146"/>
+                                    <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
+                                <!-- Preview border keeps a true 16:9 box: its Height is set
+                                     to Width * 9/16 in code, so the 1280x720 poster fills it
+                                     with UniformToFill — no crop and no letterbox bars. -->
                                 <Border Grid.Row="0" CornerRadius="9,9,0,0"
-                                        Background="{ThemeResource AccentSoft}">
+                                        Background="{ThemeResource AccentSoft}"
+                                        SizeChanged="OnPreviewSizeChanged">
                                     <Grid>
-                                        <!-- Posters are 16:9 (1280x720). Uniform keeps the
-                                             whole poster visible even when a card is a few
-                                             pixels off ratio; the leftover band shows the
-                                             soft accent background instead of cropping. -->
-                                        <Image Source="{Binding Preview}" Stretch="Uniform"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Image Source="{Binding Preview}" Stretch="UniformToFill"
+                                               HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
                                         <Border HorizontalAlignment="Left" VerticalAlignment="Top"
                                                 Margin="10,10,0,0" CornerRadius="5" Padding="8,3"
                                                 Background="{Binding KindBrush}">

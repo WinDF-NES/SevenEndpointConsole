@@ -31,7 +31,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 80132
+      "size": 116233
     },
     {
       "id": "com.newera.focus-mode",
@@ -90,7 +90,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 80872
+      "size": 121528
     },
     {
       "id": "com.newera.live-overview",
@@ -119,7 +119,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 92383
+      "size": 140988
     },
     {
       "id": "com.newera.perfpulse",
@@ -369,7 +369,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 77047
+      "size": 121428
     },
     {
       "id": "com.windf.launchpad",
@@ -460,7 +460,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 82280
+      "size": 112364
     },
     {
       "id": "com.windf.sysinfo",
@@ -520,7 +520,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 75815,
+      "size": 133428,
       "ai": true
     },
     {
@@ -613,7 +613,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 84107,
+      "size": 139795,
       "ai": true
     },
     {
@@ -985,7 +985,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 86568,
+      "size": 149251,
       "ai": true
     },
     {
@@ -1016,7 +1016,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 93113,
+      "size": 147935,
       "ai": true
     },
     {
@@ -1047,7 +1047,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 79647,
+      "size": 137515,
       "ai": true
     },
     {
@@ -1292,7 +1292,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 93786,
+      "size": 150427,
       "ai": true
     },
     {
@@ -1322,7 +1322,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 99093,
+      "size": 142727,
       "ai": true
     },
     {
@@ -1352,7 +1352,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 91839,
+      "size": 144807,
       "ai": true
     },
     {
@@ -1382,7 +1382,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 106277,
+      "size": 157649,
       "ai": true
     },
     {
@@ -1412,7 +1412,7 @@
         "icon.png",
         "screenshots/1.png"
       ],
-      "size": 103357,
+      "size": 151441,
       "ai": true
     }
   ]

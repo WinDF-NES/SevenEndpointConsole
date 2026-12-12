@@ -1326,6 +1326,10 @@ public sealed partial class MainWindow : Window
         {
             // The XAML solid fallback remains usable if composition is unavailable.
         }
+
+        // Broadcast to pages holding their own shared surface brush (store
+        // cards/detail sheet) so they re-tint live on material/theme flips.
+        try { ShellMaterial.NotifyMaterialChanged(); } catch { }
     }
 
     // WinUI paints the caption buttons from the *system* theme — not from

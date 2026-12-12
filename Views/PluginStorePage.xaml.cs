@@ -100,7 +100,20 @@ public sealed partial class PluginStorePage : Page
         AiToggle.IsOn = AppSettings.ShowAiPlugins;
         _suppressAiToggle = false;
         InitSortBox();
-        Loaded += async (_, _) => await LoadAsync();
+
+        // Material: the card/detail surfaces bind to one shared AcrylicBrush
+        // resource. Re-tint it from the saved backdrop choice now, then follow
+        // live material/theme flips through ShellMaterial's broadcast. Keeping
+        // one instance and re-tinting in place avoids a data-template rebuild.
+        ApplyStoreMaterial();
+        ShellMaterial.MaterialChanged += OnStoreMaterialChanged;
+        Unloaded += (_, _) => ShellMaterial.MaterialChanged -= OnStoreMaterialChanged;
+
+        Loaded += async (_, _) =>
+        {
+            ApplyStoreMaterial();
+            await LoadAsync();
+        };
 
         // Hero carousel: build the three slides once and start auto-rotation.
         // Pointer hover pauses it so the user can read a slide without it
@@ -133,6 +146,28 @@ public sealed partial class PluginStorePage : Page
             }
         };
     }
+
+    // ============ material ============
+    private AcrylicBrush? _storeSurfaceBrush;
+
+    /// <summary>Re-tints the one AcrylicBrush shared by every card surface and
+    /// the detail sheet to match the saved window material (Mica / Mica Alt /
+    /// Acrylic / none) and the current theme. Resolve the StaticResource lazily
+    /// (it is not available until InitializeComponent + first layout).</summary>
+    private void ApplyStoreMaterial()
+    {
+        try
+        {
+            _storeSurfaceBrush ??= Resources.TryGetValue("StoreSurfaceBrush", out var b)
+                ? b as AcrylicBrush
+                : null;
+            if (_storeSurfaceBrush is not null)
+                ShellMaterial.RetintSharedSurface(_storeSurfaceBrush);
+        }
+        catch { }
+    }
+
+    private void OnStoreMaterialChanged() => ApplyStoreMaterial();
 
     // ============ hero carousel ============
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _heroTimer;

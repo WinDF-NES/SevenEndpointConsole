@@ -21,6 +21,12 @@ namespace SevenEndpoint.Console.Services;
 /// </summary>
 public static class ShellMaterial
 {
+    /// <summary>Raised whenever the saved window material changes (Settings ▸
+    /// appearance, or a policy restore). In-window surfaces that keep a shared
+    /// brush — e.g. the store cards — subscribe and re-tint in place.</summary>
+    public static event Action? MaterialChanged;
+    public static void NotifyMaterialChanged() => MaterialChanged?.Invoke();
+
     /// <summary>Windows 11 personalization ▸ transparency effects. Off means
     /// every material degrades to a solid fill — the user asked for it, and the
     /// composition system stops blending those layers anyway.
@@ -107,12 +113,7 @@ public static class ShellMaterial
     public static Brush CreateSurfaceBrush()
     {
         var dark = ShellTheme.IsDark();
-        var tint = dark
-            ? Windows.UI.Color.FromArgb(0xFF, 0x20, 0x20, 0x20)
-            : Windows.UI.Color.FromArgb(0xFF, 0xF6, 0xF6, 0xF6);
-        var fallback = dark
-            ? Windows.UI.Color.FromArgb(0xFF, 0x28, 0x28, 0x28)
-            : Windows.UI.Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9);
+        var (tint, fallback) = SurfaceColours(dark);
         var kind = AppSettings.Backdrop;
 
         if (kind == BackdropKind.None || !TransparencyEnabled)
@@ -120,18 +121,7 @@ public static class ShellMaterial
             return new SolidColorBrush(fallback);
         }
 
-        // Low tint is what lets the composition blur read: the old 0.58 tint
-        // buried the blur under a near-opaque wash and looked like plain
-        // translucency. Luminosity opacity keeps text contrast once tint drops.
-        // Acrylic (lightest) < Mica < MicaAlt (heaviest) preserves the depth
-        // hierarchy between the three material choices.
-        var (tintOpacity, luminosity) = kind switch
-        {
-            BackdropKind.Acrylic => dark ? (0.32, 0.72) : (0.30, 0.86),
-            BackdropKind.MicaAlt => dark ? (0.58, 0.62) : (0.52, 0.74),
-            _ => dark ? (0.44, 0.68) : (0.40, 0.80),
-        };
-
+        var (tintOpacity, luminosity) = SurfaceOpacities(kind, dark);
         return new AcrylicBrush
         {
             TintColor = tint,
@@ -139,6 +129,56 @@ public static class ShellMaterial
             TintLuminosityOpacity = luminosity,
             FallbackColor = fallback,
         };
+    }
+
+    private static (Windows.UI.Color tint, Windows.UI.Color fallback) SurfaceColours(bool dark)
+        => dark
+            ? (Windows.UI.Color.FromArgb(0xFF, 0x20, 0x20, 0x20),
+               Windows.UI.Color.FromArgb(0xFF, 0x28, 0x28, 0x28))
+            : (Windows.UI.Color.FromArgb(0xFF, 0xF6, 0xF6, 0xF6),
+               Windows.UI.Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9));
+
+    private static (double tintOpacity, double luminosity) SurfaceOpacities(BackdropKind kind, bool dark)
+        => kind switch
+        {
+            BackdropKind.Acrylic => dark ? (0.32, 0.72) : (0.30, 0.86),
+            BackdropKind.MicaAlt => dark ? (0.58, 0.62) : (0.52, 0.74),
+            _ => dark ? (0.44, 0.68) : (0.40, 0.80),
+        };
+
+    /// <summary>
+    /// Re-tints an EXISTING shared AcrylicBrush in place so a whole grid of
+    /// cards bound to one brush follows a material/theme change without any
+    /// element rebuild. Kept type-stable (always AcrylicBrush): a shared brush
+    /// cannot change runtime type, so "none"/transparency-off is expressed by
+    /// tintOpacity 1.0 + the solid fallback colour, which renders identically
+    /// to a SolidColorBrush. Every caller keeps the same brush instance.
+    /// </summary>
+    public static void RetintSharedSurface(AcrylicBrush brush)
+    {
+        try
+        {
+            var dark = ShellTheme.IsDark();
+            var (tint, fallback) = SurfaceColours(dark);
+            var kind = AppSettings.Backdrop;
+            if (kind == BackdropKind.None || !TransparencyEnabled)
+            {
+                brush.TintColor = fallback;
+                brush.TintOpacity = 1.0;
+                brush.TintLuminosityOpacity = 1.0;
+                brush.FallbackColor = fallback;
+                return;
+            }
+            var (tintOpacity, luminosity) = SurfaceOpacities(kind, dark);
+            brush.TintColor = tint;
+            brush.TintOpacity = tintOpacity;
+            brush.TintLuminosityOpacity = luminosity;
+            brush.FallbackColor = fallback;
+        }
+        catch
+        {
+            // Material refresh must never crash a page; keep the current tint.
+        }
     }
 
     /// <summary>Applies the saved backdrop choice to the window. True = a live

@@ -27,9 +27,19 @@
                  container under the cursor and produced the reflow artefacts.
                  WinUI's own GridViewItem pointer visuals stay underneath the
                  (unchanging) card chrome, so hovering is now layout-stable. -->
+            <!-- One shared material brush for every card surface. It is a
+                 resource singleton (StaticResource), so all cards reference the
+                 SAME AcrylicBrush instance; code-behind re-tints that instance
+                 on material/theme changes via ShellMaterial.RetintSharedSurface.
+                 Type stays AcrylicBrush so it can be re-tinted in place; "none"
+                 is expressed as tintOpacity 1.0 = an opaque solid fill. -->
+            <AcrylicBrush x:Key="StoreSurfaceBrush"
+                          TintColor="#FF202020" TintOpacity="0.44"
+                          TintLuminosityOpacity="0.68" FallbackColor="#FF282828"/>
+
             <DataTemplate x:Key="StoreCardTemplate">
                 <Border CornerRadius="9" Width="176"
-                        Background="{ThemeResource PanelSolid}"
+                        Background="{StaticResource StoreSurfaceBrush}"
                         BorderBrush="{ThemeResource Border}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -83,7 +93,7 @@
 
             <!-- Compact card template for the "for you" recommendation row. -->
             <DataTemplate x:Key="CompactCardTemplate">
-                <Border CornerRadius="8" Width="250" Padding="10" Background="{ThemeResource PanelSolid}"
+                <Border CornerRadius="8" Width="250" Padding="10" Background="{StaticResource StoreSurfaceBrush}"
                         BorderBrush="{ThemeResource Border}" BorderThickness="1">
                     <Grid ColumnSpacing="10">
                         <Grid.ColumnDefinitions>
@@ -555,7 +565,7 @@
               Background="{ThemeResource Overlay}" PointerPressed="OnDetailBackdrop">
             <Border x:Name="DetailCard" Width="880" MaxWidth="900" MaxHeight="640" Padding="20"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
-                    CornerRadius="14" Background="{ThemeResource PanelSolid}"
+                    CornerRadius="14" Background="{StaticResource StoreSurfaceBrush}"
                     BorderBrush="{ThemeResource Border}" BorderThickness="1"
                     PointerPressed="OnDetailCardPointer">
                 <Grid>

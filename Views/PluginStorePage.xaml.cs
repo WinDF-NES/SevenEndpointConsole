@@ -15,8 +15,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Numerics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -796,18 +798,72 @@ public sealed partial class PluginStorePage : Page
 
     // ============ search view (top-right entry → dedicated result page) ============
 
-    /// <summary>Switch the page chrome into the dedicated result view: the hero
-    /// banner and every home shelf (including "为你推荐") are hidden, the filter
-    /// bar and the flat result grid take their place. Shared by search and by
-    /// the category "更多 ›" link so both land on the same clean, banner-free
-    /// screen — the only difference is the title and which filters are set.</summary>
-    private void ShowResultView()
+    // ============ home ⇄ result transition ============
+
+    /// <summary>Outgoing column: a short dip with an 8px lift, so the shelves
+    /// read as receding rather than being cut off.</summary>
+    private const int SwapOutMs = 130;
+
+    /// <summary>Incoming column: dissolve while rising 14px. Slightly longer
+    /// than the dip so the two halves read as one move, not two events.</summary>
+    private const int SwapInMs = 240;
+
+    private static readonly Vector2 SwapEase = new(0.16f, 1f);
+
+    private UIElement[] HomeColumn => new UIElement[] { HeroBanner, StoreIntroBar, ShelvesHost };
+    private UIElement[] ResultColumn => new UIElement[] { FilterPanel, SearchHost };
+
+    /// <summary>Bumped on every swap; a run whose token is stale drops its
+    /// completion instead of writing Visibility over a newer state (rapid
+    /// click-through on 更多 › and 返回 used to leave both columns up).</summary>
+    private int _swapToken;
+
+    /// <summary>
+    /// Moves between the home shelves and the dedicated result view with a
+    /// dissolve instead of a hard cut. Shared by search and by the category
+    /// "更多 ›" link — both land on the same banner-free screen, only the title
+    /// and the filters differ.
+    ///
+    /// The two columns occupy the same page slot and change the scroll height,
+    /// so they must not be visible together: the outgoing one fades to nothing
+    /// first, then the swap happens and the new one becomes visible at opacity
+    /// zero. Cross-fading in place would render both layouts stacked.
+    /// </summary>
+    private void SwapColumn(bool toResult, Action? done = null)
     {
-        HeroBanner.Visibility = Visibility.Collapsed;
-        StoreIntroBar.Visibility = Visibility.Collapsed;
-        FilterPanel.Visibility = Visibility.Visible;
-        ShelvesHost.Visibility = Visibility.Collapsed;
-        SearchHost.Visibility = Visibility.Visible;
+        var token = ++_swapToken;
+        var entering = toResult ? ResultColumn : HomeColumn;
+        var leaving = toResult ? HomeColumn : ResultColumn;
+
+        void Reveal()
+        {
+            if (token != _swapToken) return;
+
+            foreach (var el in leaving) el.Visibility = Visibility.Collapsed;
+
+            for (var i = 0; i < entering.Length; i++)
+            {
+                var el = entering[i];
+                // Reset the XAML value first: the previous run left the leaving
+                // column at Opacity 0, and a property pass would otherwise
+                // re-stamp that zero over the ramp.
+                el.Opacity = 0;
+                el.Visibility = Visibility.Visible;
+                var last = i == entering.Length - 1;
+                Comp.FadeSlide(el, 0, 1, 12, 0, SwapInMs, SwapEase, SwapEase,
+                    last ? new Action(() =>
+                    {
+                        if (token != _swapToken) return;
+                        done?.Invoke();
+                    }) : null);
+            }
+        }
+
+        for (var i = 0; i < leaving.Length; i++)
+        {
+            Comp.FadeSlide(leaving[i], 1, 0, 0, -8, SwapOutMs, SwapEase, SwapEase,
+                i == 0 ? new Action(Reveal) : null);
+        }
     }
 
     /// <summary>Switch from the home shelves into the search result view. The
@@ -817,10 +873,14 @@ public sealed partial class PluginStorePage : Page
     {
         _searchMode = true;
         _homeScroll = PageScroll.VerticalOffset;
-        ShowResultView();
-        PageScroll.ChangeView(null, 0, null, true);
+        // Build first: the grid must be populated by the time the column
+        // dissolves in, otherwise the cards pop in after the motion ends.
         BuildCards();
-        SearchBox.Focus(FocusState.Programmatic);
+        SwapColumn(true, () =>
+        {
+            PageScroll.ChangeView(null, 0, null, true);
+            SearchBox.Focus(FocusState.Programmatic);
+        });
     }
 
     /// <summary>Return home. Clears the query and all filters so the shelves
@@ -832,20 +892,18 @@ public sealed partial class PluginStorePage : Page
         SearchBox.Text = "";
         _filter = null;
         _category = null;
-        HeroBanner.Visibility = Visibility.Visible;
-        StoreIntroBar.Visibility = Visibility.Visible;
-        FilterPanel.Visibility = Visibility.Collapsed;
-        ShelvesHost.Visibility = Visibility.Visible;
-        SearchHost.Visibility = Visibility.Collapsed;
         SearchEntryButton.Visibility = Visibility.Visible;
         ExitSearchButton.Visibility = Visibility.Collapsed;
         ApplyFilterLabels();
         BuildCategoryChips();
         BuildCards();
-        // Layout has to finish re-showing the shelves before the old offset is
-        // valid again, so the restore is deferred one tick.
-        var restore = _homeScroll;
-        DispatcherQueue.TryEnqueue(() => PageScroll.ChangeView(null, restore, null, true));
+        SwapColumn(false, () =>
+        {
+            // The shelves only have a usable extent once they are laid out
+            // again, so the offset comes back one tick after the dissolve.
+            var restore = _homeScroll;
+            DispatcherQueue.TryEnqueue(() => PageScroll.ChangeView(null, restore, null, true));
+        });
     }
 
     /// <summary>Ctrl+F: open the search view from anywhere on the page and put
@@ -1163,10 +1221,9 @@ public sealed partial class PluginStorePage : Page
         // so the title and grid show the category, not an old search.
         _search = "";
         SearchBox.Text = "";
-        ShowResultView();
         BuildCategoryChips();
         BuildCards();
-        PageScroll.ChangeView(null, 0, null, false);
+        SwapColumn(true, () => PageScroll.ChangeView(null, 0, null, false));
     }
 
     /// <summary>Search covers every user-visible field: name, author,

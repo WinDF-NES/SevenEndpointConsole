@@ -218,30 +218,7 @@
                  round buttons on the banner edges are the only navigation. The
                  ScrollViewer keeps MandatorySingle snap points so SelectedIndex
                  changes still animate as a full-page slide. -->
-            <Style x:Key="HeroFlipStyle" TargetType="FlipView">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="FlipView">
-                            <Border Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}">
-                                <ScrollViewer x:Name="ScrollingHost"
-                                              HorizontalScrollMode="Enabled"
-                                              VerticalScrollMode="Disabled"
-                                              HorizontalScrollBarVisibility="Hidden"
-                                              VerticalScrollBarVisibility="Hidden"
-                                              HorizontalSnapPointsType="MandatorySingle"
-                                              HorizontalSnapPointsAlignment="Center"
-                                              ZoomMode="Disabled" IsTabStop="False"
-                                              BringIntoViewOnFocusChange="False">
-                                    <ItemsPresenter/>
-                                </ScrollViewer>
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
+
 
             <!-- Flat item container: a bare ContentPresenter, so the default
                  GridViewItem fill/padding can never peek around a card or
@@ -275,56 +252,9 @@
                    BasedOn="{StaticResource ShelfItemStyle}">
                 <Setter Property="Margin" Value="0,0,12,12"/>
             </Style>
-        </ResourceDictionary>
-    </Page.Resources>
-
-    <!-- Three fixed regions: heading, filter row, scrolling card grid. The
-         detail sheet is a sibling overlay so it never fights the GridView's
-         own scroll viewer. Every colour comes from a theme resource. -->
-    <Grid x:Name="Root" Margin="36,24,36,24"
-          KeyboardAcceleratorPlacementMode="Hidden">
-        <!-- Esc closes the detail sheet. The accelerator itself is invisible:
-             WinUI's automatic "Esc" keycap tooltip pops up under the cursor
-             after hovering the page for a second, which reads as a random
-              overlay — placement is hidden, the key still works. -->
-        <Grid.KeyboardAccelerators>
-            <KeyboardAccelerator Key="Escape" Modifiers="None" Invoked="OnEscInvoked"/>
-            <!-- Ctrl+F jumps straight into the dedicated search view. -->
-            <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnSearchAccelerator"/>
-        </Grid.KeyboardAccelerators>
-        <!-- Thin indeterminate bar pinned to the window edge while the online
-             index is being re-checked. It replaces "the store feels frozen" with
-             a visible, non-blocking signal — the cached cards stay interactive. -->
-        <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Height="3"
-                     VerticalAlignment="Top" Margin="0,-24,0,0" Visibility="Collapsed"
-                     IsHitTestVisible="False" AutomationProperties.Name="正在检查插件索引"/>
-        <!-- Whole page scrolls as one surface. Previously only the shelf area
-             had a ScrollViewer while the hero/title/filter rows stayed fixed,
-             which clipped the reco row against the static header on scroll.
-             The inner GridViews scroll horizontally only, so wheel events bubble
-             up to this single vertical viewer. The scrollbar is an overlay on
-             Windows 11 and never steals card width. -->
-        <!-- Right padding reserves a lane for the overlay vertical scrollbar:
-             WinUI 3 draws it ON TOP of content at the right edge, so without
-             this the thumb sat over the cards' right rim. Content now ends
-             before the bar, which lives in the empty lane instead. -->
-        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollMode="Disabled" ZoomMode="Disabled"
-                      Padding="0,0,14,24" SizeChanged="OnSearchAreaSizeChanged">
-            <StackPanel x:Name="PageHost">
-
-        <!-- ============ hero banner (3 slides, auto-rotating) ============ -->
-        <Border x:Name="HeroBanner" CornerRadius="14" Height="196"
-                Margin="0,0,0,14" BorderBrush="{ThemeResource Border}" BorderThickness="1"
-                PointerEntered="OnHeroEnter" PointerExited="OnHeroExit">
-            <!-- Each slide paints its own rounded gradient (see the template),
-                 so the arc survives slide flips, resizes and DPI changes without
-                 a composition clip that can drift out of sync. -->
-            <Grid x:Name="HeroClip">
-                <FlipView x:Name="HeroFlip" Style="{StaticResource HeroFlipStyle}"
-                          SelectionChanged="OnHeroSlideChanged">
-                    <FlipView.ItemTemplate>
-                        <DataTemplate>
+        <!-- One banner slide. The stage shows a single slide at a time so a
+             neighbour can never slide into view during a flip. -->
+<DataTemplate x:Key="HeroSlideTemplate">
                             <Grid Padding="0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -372,8 +302,58 @@
                                 </ItemsControl>
                             </Grid>
                         </DataTemplate>
-                    </FlipView.ItemTemplate>
-                </FlipView>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <!-- Three fixed regions: heading, filter row, scrolling card grid. The
+         detail sheet is a sibling overlay so it never fights the GridView's
+         own scroll viewer. Every colour comes from a theme resource. -->
+    <Grid x:Name="Root" Margin="36,24,36,24"
+          KeyboardAcceleratorPlacementMode="Hidden">
+        <!-- Esc closes the detail sheet. The accelerator itself is invisible:
+             WinUI's automatic "Esc" keycap tooltip pops up under the cursor
+             after hovering the page for a second, which reads as a random
+              overlay — placement is hidden, the key still works. -->
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Escape" Modifiers="None" Invoked="OnEscInvoked"/>
+            <!-- Ctrl+F jumps straight into the dedicated search view. -->
+            <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnSearchAccelerator"/>
+        </Grid.KeyboardAccelerators>
+        <!-- Thin indeterminate bar pinned to the window edge while the online
+             index is being re-checked. It replaces "the store feels frozen" with
+             a visible, non-blocking signal — the cached cards stay interactive. -->
+        <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Height="3"
+                     VerticalAlignment="Top" Margin="0,-24,0,0" Visibility="Collapsed"
+                     IsHitTestVisible="False" AutomationProperties.Name="正在检查插件索引"/>
+        <!-- Whole page scrolls as one surface. Previously only the shelf area
+             had a ScrollViewer while the hero/title/filter rows stayed fixed,
+             which clipped the reco row against the static header on scroll.
+             The inner GridViews scroll horizontally only, so wheel events bubble
+             up to this single vertical viewer. The scrollbar is an overlay on
+             Windows 11 and never steals card width. -->
+        <!-- Right padding reserves a lane for the overlay vertical scrollbar:
+             WinUI 3 draws it ON TOP of content at the right edge, so without
+             this the thumb sat over the cards' right rim. Content now ends
+             before the bar, which lives in the empty lane instead. -->
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollMode="Disabled" ZoomMode="Disabled"
+                      Padding="0,0,14,24" SizeChanged="OnSearchAreaSizeChanged">
+            <StackPanel x:Name="PageHost">
+
+        <!-- ============ hero banner (3 slides, auto-rotating) ============ -->
+        <Border x:Name="HeroBanner" CornerRadius="14" Height="196"
+                Margin="0,0,0,14" BorderBrush="{ThemeResource Border}" BorderThickness="1"
+                PointerEntered="OnHeroEnter" PointerExited="OnHeroExit">
+            <!-- Each slide paints its own rounded gradient (see the template),
+                 so the arc survives slide flips, resizes and DPI changes without
+                 a composition clip that can drift out of sync. -->
+            <Grid x:Name="HeroClip">
+                <!-- Single slide stage: no FlipView, so no native horizontal
+                     scroll that revealed the next slide mid-flip. Cross-fade is
+                     driven in code-behind (fade out -> swap Content -> fade in). -->
+                <ContentControl x:Name="HeroStage"
+                                ContentTemplate="{StaticResource HeroSlideTemplate}"
+                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
                 <!-- Native WinUI 3 buttons: default control fill / corner radius /
                      theme foreground, no custom circle or hard-coded colours. Only
                      layout, tooltip and the click handlers are kept. -->

@@ -137,7 +137,7 @@ public sealed partial class PluginStorePage : Page
         _heroTimer.IsRepeating = true;
         _heroTimer.Tick += (_, _) =>
         {
-            if (!_heroPaused && !_heroHover && HeroFlip.Items.Count > 1)
+            if (!_heroPaused && !_heroHover && _heroSlideCount > 1)
                 HeroStep(1);
         };
         Loaded += (_, _) => { BuildHero(); _heroTimer.Start(); };
@@ -218,6 +218,8 @@ public sealed partial class PluginStorePage : Page
     private bool _heroHover;
     private bool _heroFading;
     private int _heroSlideCount = 3;
+    private int _heroIndex;
+    private HeroSlide[]? _slides;
 
     /// <summary>One hero slide. Colours are literal ARGB so the gradient can
     /// be bound straight into a LinearGradientBrush; icons are BitmapImages
@@ -291,10 +293,11 @@ public sealed partial class PluginStorePage : Page
         Fill(slides[1], Sample("security"));
         Fill(slides[2], Sample("tool", "appearance"));
 
-        HeroFlip.ItemsSource = slides;
+        _slides = slides;
         _heroSlideCount = slides.Length;
+        _heroIndex = 0;
+        HeroStage.Content = slides[0];
         BuildHeroDots();
-        HeroFlip.SelectedIndex = 0;
         UpdateHeroPlayGlyph();
     }
 
@@ -311,12 +314,8 @@ public sealed partial class PluginStorePage : Page
             };
             dot.PointerPressed += (_, _) =>
             {
-                if (i == HeroFlip.SelectedIndex) return;
-                // A dot jump can span several slides. A plain SelectedIndex
-                // write makes FlipView rewind through every in-between slide;
-                // cross-fade instead so it reads as a clean cut.
-                var wrap = Math.Abs(i - HeroFlip.SelectedIndex) > 1;
-                if (wrap) HeroFadeTo(i); else HeroFlip.SelectedIndex = i;
+                if (i == _heroIndex) return;
+                HeroFadeTo(i);
             };
             HeroDots.Children.Add(dot);
         }
@@ -334,8 +333,7 @@ public sealed partial class PluginStorePage : Page
         }
     }
 
-    private void OnHeroSlideChanged(object sender, SelectionChangedEventArgs e)
-        => RefreshHeroDots(HeroFlip.SelectedIndex);
+    // Slides switch explicitly inside HeroFadeTo; no selection event needed.
 
     private void OnHeroPrev(object sender, RoutedEventArgs e) => HeroStep(-1);
 
@@ -348,11 +346,8 @@ public sealed partial class PluginStorePage : Page
     private void HeroStep(int delta)
     {
         if (_heroSlideCount < 2 || _heroFading) return;
-        var cur = HeroFlip.SelectedIndex;
-        var next = (cur + delta + _heroSlideCount) % _heroSlideCount;
-        var isWrap = delta > 0 ? cur == _heroSlideCount - 1 : cur == 0;
-        if (isWrap) HeroFadeTo(next);
-        else HeroFlip.SelectedIndex = next;
+        var next = (_heroIndex + delta + _heroSlideCount) % _heroSlideCount;
+        HeroFadeTo(next);
     }
 
     /// <summary>Cross-fade the banner to a target slide: fade the FlipView down,
@@ -369,14 +364,16 @@ public sealed partial class PluginStorePage : Page
             Duration = new Duration(TimeSpan.FromMilliseconds(180)),
             EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
         };
-        Storyboard.SetTarget(fadeOut, HeroFlip);
+        Storyboard.SetTarget(fadeOut, HeroStage);
         Storyboard.SetTargetProperty(fadeOut, "Opacity");
         sb.Children.Add(fadeOut);
         sb.Completed += (_, _) =>
         {
-            HeroFlip.SelectedIndex = target;
+            _heroIndex = target;
+            if (_slides is not null && target < _slides.Length)
+                HeroStage.Content = _slides[target];
             RefreshHeroDots(target);
-            FadeTo(HeroFlip, 1.0, 220);
+            FadeTo(HeroStage, 1.0, 220);
             _heroFading = false;
         };
         sb.Begin();
@@ -744,9 +741,14 @@ public sealed partial class PluginStorePage : Page
         catch (Exception) { }
         finally { SetBusy(false); }
         BuildCards();
-        var keep = HeroFlip.SelectedIndex;
+        var keep = _heroIndex;
         BuildHero();
-        if (keep >= 0 && keep < _heroSlideCount) HeroFlip.SelectedIndex = keep;
+        if (keep >= 0 && keep < _heroSlideCount && _slides is not null)
+        {
+            _heroIndex = keep;
+            HeroStage.Content = _slides[keep];
+            RefreshHeroDots(keep);
+        }
     }
 
     // ============ filters: kind chips, category chips, search ============

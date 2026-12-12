@@ -357,26 +357,20 @@ public sealed partial class PluginStorePage : Page
     {
         if (_heroFading || target < 0 || target >= _heroSlideCount) return;
         _heroFading = true;
-        var sb = new Storyboard();
-        var fadeOut = new DoubleAnimation
-        {
-            To = 0.0,
-            Duration = new Duration(TimeSpan.FromMilliseconds(180)),
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
-        };
-        Storyboard.SetTarget(fadeOut, HeroStage);
-        Storyboard.SetTargetProperty(fadeOut, "Opacity");
-        sb.Children.Add(fadeOut);
-        sb.Completed += (_, _) =>
+        // This used to be a XAML Storyboard held in a local variable. In the
+        // single-file build its Completed handler occasionally never fired, so
+        // the stage stayed stuck half-faded and the slide never advanced — the
+        // banner looked washed out. Comp.Fade runs on the composition visual with
+        // a rooted one-shot timer and commits the resting Opacity on completion,
+        // so the stage always comes back to full opacity and the swap always runs.
+        Comp.Fade(HeroStage, 1.0, 0.0, 150, () =>
         {
             _heroIndex = target;
             if (_slides is not null && target < _slides.Length)
                 HeroStage.Content = _slides[target];
             RefreshHeroDots(target);
-            FadeTo(HeroStage, 1.0, 220);
-            _heroFading = false;
-        };
-        sb.Begin();
+            Comp.Fade(HeroStage, 0.0, 1.0, 220, () => _heroFading = false);
+        });
     }
 
     private void OnHeroEnter(object sender, PointerRoutedEventArgs e) => _heroHover = true;

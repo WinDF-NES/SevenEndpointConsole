@@ -804,11 +804,10 @@ public sealed partial class PluginStorePage : Page
     private void ShowResultView()
     {
         HeroBanner.Visibility = Visibility.Collapsed;
+        StoreIntroBar.Visibility = Visibility.Collapsed;
         FilterPanel.Visibility = Visibility.Visible;
         ShelvesHost.Visibility = Visibility.Collapsed;
         SearchHost.Visibility = Visibility.Visible;
-        SearchEntryButton.Visibility = Visibility.Collapsed;
-        ExitSearchButton.Visibility = Visibility.Visible;
     }
 
     /// <summary>Switch from the home shelves into the search result view. The
@@ -834,6 +833,7 @@ public sealed partial class PluginStorePage : Page
         _filter = null;
         _category = null;
         HeroBanner.Visibility = Visibility.Visible;
+        StoreIntroBar.Visibility = Visibility.Visible;
         FilterPanel.Visibility = Visibility.Collapsed;
         ShelvesHost.Visibility = Visibility.Visible;
         SearchHost.Visibility = Visibility.Collapsed;

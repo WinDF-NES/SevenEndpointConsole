@@ -386,7 +386,7 @@
             </Grid>
         </Border>
 
-        <Border Style="{ThemeResource CardBorderStyle}" Padding="18,16"
+        <Border x:Name="StoreIntroBar" Style="{ThemeResource CardBorderStyle}" Padding="18,16"
                 Margin="0,0,0,14">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -649,6 +649,17 @@
 
         <!-- ============ search result view (mutually exclusive with shelves) ============ -->
         <StackPanel x:Name="SearchHost" Visibility="Collapsed">
+                <!-- Dedicated back button for the result/category view. The home
+                     info bar (with its own 返回 button) is hidden here, so the
+                     result screen needs its own always-visible way home. -->
+                <Button x:Name="ResultBackButton" Click="OnExitSearch" HorizontalAlignment="Left"
+                        Margin="0,0,0,12" AutomationProperties.AutomationId="StoreResultBack"
+                        ToolTipService.ToolTip="返回商店">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72B;" FontSize="14"/>
+                        <TextBlock Text="返回"/>
+                    </StackPanel>
+                </Button>
                 <TextBlock x:Name="SearchResultTitle" Style="{ThemeResource BodyStrongTextBlockStyle}"
                            Foreground="{ThemeResource Text}" Margin="0,0,0,10"/>
                 <GridView x:Name="SearchGrid" SelectionMode="None" IsItemClickEnabled="True"

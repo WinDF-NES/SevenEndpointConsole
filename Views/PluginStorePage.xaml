@@ -36,17 +36,22 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Height="118" CornerRadius="8,8,0,0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="{Binding CardC1}" Offset="0"/>
-                                    <GradientStop Color="{Binding CardC2}" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                        <Border Grid.Row="0" Height="118" CornerRadius="8,8,0,0"
+                                Background="#FF141422">
                             <Grid>
-                                <Image Source="{Binding Icon}" Width="66" Height="66"
-                                       Stretch="Uniform" HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"/>
+                                <!-- Blurred copy of the plugin's own icon fills the
+                                     header; a dark veil keeps the foreground legible. -->
+                                <Image Source="{Binding HeaderBlur}" Stretch="UniformToFill"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Opacity="0.85"/>
+                                <Border Background="#A6000000"/>
+                                <Border Width="74" Height="74" CornerRadius="16"
+                                        Background="#3FFFFFFF" HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                    <Image Source="{Binding Icon}" Width="62" Height="62"
+                                           Stretch="Uniform" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                                </Border>
                                 <Border HorizontalAlignment="Right" VerticalAlignment="Top"
                                         Margin="0,8,8,0" CornerRadius="12"
                                         Background="#33000000">
@@ -98,11 +103,60 @@
                 </Border>
             </DataTemplate>
 
+            <!-- Flat GridViewItem: WinUI's default item template paints a solid
+                 PointerOver/Pressed fill under the card. On the horizontal
+                 reco row (hover bug reported) that fill has its own padding and
+                 selection chrome which peek around the compact card and reflow.
+                 Re-templating the item to a bare ContentPresenter removes ALL
+                 container visuals — the cards stay pixel-stable on hover while
+                 ItemClick (handled at the GridView level) still works. -->
+            <!-- Hero FlipView without its built-in prev/next arrows. The custom
+                 round buttons on the banner edges are the only navigation. The
+                 ScrollViewer keeps MandatorySingle snap points so SelectedIndex
+                 changes still animate as a full-page slide. -->
+            <Style x:Key="HeroFlipStyle" TargetType="FlipView">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="FlipView">
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}">
+                                <ScrollViewer x:Name="ScrollingHost"
+                                              HorizontalScrollMode="Enabled"
+                                              VerticalScrollMode="Disabled"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Hidden"
+                                              HorizontalSnapPointsType="MandatorySingle"
+                                              HorizontalSnapPointsAlignment="Center"
+                                              ZoomMode="Disabled" IsTabStop="False"
+                                              BringIntoViewOnFocusChange="False">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <Style x:Key="ShelfItemStyle" TargetType="GridViewItem">
                 <Setter Property="Margin" Value="0,0,12,0"/>
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="MinWidth" Value="0"/>
                 <Setter Property="MinHeight" Value="0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="GridViewItem">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
         </ResourceDictionary>
     </Page.Resources>
@@ -131,7 +185,8 @@
                 Margin="0,0,0,14" BorderBrush="{ThemeResource Border}" BorderThickness="1"
                 PointerEntered="OnHeroEnter" PointerExited="OnHeroExit">
             <Grid>
-                <FlipView x:Name="HeroFlip" SelectionChanged="OnHeroSlideChanged">
+                <FlipView x:Name="HeroFlip" Style="{StaticResource HeroFlipStyle}"
+                          SelectionChanged="OnHeroSlideChanged">
                     <FlipView.ItemTemplate>
                         <DataTemplate>
                             <Grid Padding="0">
@@ -248,11 +303,33 @@
                     </Button>
                     <Button x:Name="RefreshButton" Content="{Binding Strings.Plug_Refresh}"
                             Click="OnRefresh" VerticalAlignment="Center"/>
+                    <!-- Search entry lives in the top-right corner. Entering search
+                         switches the store into a dedicated result view where the
+                         filter bar (hidden on the home shelf) becomes visible. -->
+                    <Button x:Name="SearchEntryButton" Click="OnEnterSearch" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="StoreSearchEntry"
+                            ToolTipService.ToolTip="搜索插件">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE721;" FontSize="14"/>
+                            <TextBlock Text="搜索"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ExitSearchButton" Click="OnExitSearch" VerticalAlignment="Center"
+                            Visibility="Collapsed" AutomationProperties.AutomationId="StoreExitSearch"
+                            ToolTipService.ToolTip="返回商店">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE72B;" FontSize="14"/>
+                            <TextBlock Text="返回"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <Grid Grid.Row="2" Margin="0,14,0,10">
+        <!-- Filter bar is hidden on the home shelf. It only appears inside the
+             dedicated search view (see EnterSearch), matching the reference where
+             the filter chips/sort/AI switch belong to the search screen. -->
+        <Grid x:Name="FilterPanel" Grid.Row="2" Margin="0,14,0,10" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -441,6 +518,31 @@
                 </StackPanel>
 
                 <TextBlock x:Name="EmptyText" Text="{Binding Strings.Plug_Empty}"
+                           Style="{ThemeResource EmptyText}" Visibility="Collapsed"
+                           HorizontalAlignment="Center" Margin="0,40,0,0"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============ search result view (mutually exclusive with shelves) ============ -->
+        <ScrollViewer Grid.Row="3" x:Name="SearchScroll" Visibility="Collapsed"
+                      VerticalScrollBarVisibility="Auto" Padding="0,0,0,24"
+                      SizeChanged="OnSearchAreaSizeChanged">
+            <StackPanel>
+                <TextBlock x:Name="SearchResultTitle" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                           Foreground="{ThemeResource Text}" Margin="0,0,0,10"/>
+                <GridView x:Name="SearchGrid" SelectionMode="None" IsItemClickEnabled="True"
+                          ItemClick="OnItemClick" ItemTemplate="{StaticResource StoreCardTemplate}"
+                          ItemContainerStyle="{StaticResource ShelfItemStyle}"
+                          ScrollViewer.VerticalScrollMode="Disabled"
+                          ScrollViewer.HorizontalScrollMode="Disabled">
+                    <GridView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsWrapGrid x:Name="SearchWrap" Orientation="Horizontal"
+                                           MaximumRowsOrColumns="8"/>
+                        </ItemsPanelTemplate>
+                    </GridView.ItemsPanel>
+                </GridView>
+                <TextBlock x:Name="SearchEmptyText" Text="{Binding Strings.Plug_Empty}"
                            Style="{ThemeResource EmptyText}" Visibility="Collapsed"
                            HorizontalAlignment="Center" Margin="0,40,0,0"/>
             </StackPanel>

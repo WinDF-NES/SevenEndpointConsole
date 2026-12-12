@@ -1,8 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using DrawingBitmap = System.Drawing.Bitmap;
+using DrawingGraphics = System.Drawing.Graphics;
+using DrawingImaging = System.Drawing.Imaging.ImageFormat;
+using DrawingInterpolation = System.Drawing.Drawing2D.InterpolationMode;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -49,6 +55,9 @@ public sealed class StoreCard
     public Visibility InstallVisibility { get; init; } = Visibility.Collapsed;
     public BitmapImage? Icon { get; init; }
     public BitmapImage? Preview { get; init; }
+    /// <summary>Soft, large, blurred copy of the icon used as the tile header
+    /// backdrop; the crisp icon is drawn on top inside a translucent plate.</summary>
+    public BitmapImage? HeaderBlur { get; init; }
     public Brush KindBrush { get; init; } = new SolidColorBrush();
 }
 
@@ -70,6 +79,9 @@ public sealed partial class PluginStorePage : Page
     private bool _loadedOnce;
     private bool _busy;
     private bool _closing;
+    /// <summary>True while the dedicated search result view is shown instead of
+    /// the home shelves. The filter bar is only visible in this mode.</summary>
+    private bool _searchMode;
     /// <summary>Guards the initial IsOn assignment so restoring the saved
     /// AI-shelf preference does not double-write settings or rebuild cards
     /// before the page has an index.</summary>
@@ -312,6 +324,49 @@ public sealed partial class PluginStorePage : Page
         catch (Exception) { return null; }
     }
 
+    /// <summary>Build a soft, enlarged, blurred backdrop from the plugin icon.
+    /// Downscale → upscale with a high-quality bicubic filter is a cheap
+    /// separable blur that needs no extra NuGet dependency. Result is cached
+    /// to a sidecar .blur.png next to the cached icon so it is generated at
+    /// most once per artwork file (filter/refresh rebuilds never regenerate).
+    /// Falls back to null (the header keeps its solid colour) on any error.</summary>
+    private static readonly Dictionary<string, BitmapImage?> BlurCache = new(StringComparer.OrdinalIgnoreCase);
+    private static BitmapImage? BlurredHeader(string? iconPath)
+    {
+        if (string.IsNullOrEmpty(iconPath) || !File.Exists(iconPath)) return null;
+        if (BlurCache.TryGetValue(iconPath, out var cached)) return cached;
+
+        BitmapImage? result = null;
+        try
+        {
+            var outPath = iconPath + ".blur.png";
+            if (!File.Exists(outPath))
+            {
+                using var src = new DrawingBitmap(iconPath);
+                // Shrink hard, then grow back with bicubic smoothing = blur.
+                var smallW = Math.Max(8, src.Width / 12);
+                var smallH = Math.Max(8, src.Height / 12);
+                using var small = new DrawingBitmap(smallW, smallH);
+                using (var g = DrawingGraphics.FromImage(small))
+                {
+                    g.InterpolationMode = DrawingInterpolation.HighQualityBicubic;
+                    g.DrawImage(src, 0, 0, smallW, smallH);
+                }
+                using var big = new DrawingBitmap(352, 236);
+                using (var g = DrawingGraphics.FromImage(big))
+                {
+                    g.InterpolationMode = DrawingInterpolation.HighQualityBicubic;
+                    g.DrawImage(small, 0, 0, big.Width, big.Height);
+                }
+                big.Save(outPath, DrawingImaging.Png);
+            }
+            result = new BitmapImage(new Uri(outPath, UriKind.Absolute));
+        }
+        catch (Exception) { result = null; }
+        BlurCache[iconPath] = result;
+        return result;
+    }
+
     private static Brush BrushFor(PluginKind kind) => kind switch
     {
         PluginKind.Modification => ModificationBrush,
@@ -427,8 +482,61 @@ public sealed partial class PluginStorePage : Page
         return chip;
     }
 
+    // ============ search view (top-right entry → dedicated result page) ============
+
+    /// <summary>Switch from the home shelves into the search result view. The
+    /// filter bar is revealed here (hidden on home), search takes focus and the
+    /// result grid reuses the same card template as the shelves.</summary>
+    private void OnEnterSearch(object sender, RoutedEventArgs e)
+    {
+        _searchMode = true;
+        HeroBanner.Visibility = Visibility.Collapsed;
+        FilterPanel.Visibility = Visibility.Visible;
+        ShelfScroll.Visibility = Visibility.Collapsed;
+        SearchScroll.Visibility = Visibility.Visible;
+        SearchEntryButton.Visibility = Visibility.Collapsed;
+        ExitSearchButton.Visibility = Visibility.Visible;
+        BuildCards();
+        SearchBox.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>Return home. Clears the query and all filters so the shelves
+    /// come back exactly as they were, then hides the filter bar again.</summary>
+    private void OnExitSearch(object sender, RoutedEventArgs e)
+    {
+        _searchMode = false;
+        _search = "";
+        SearchBox.Text = "";
+        _filter = null;
+        _category = null;
+        HeroBanner.Visibility = Visibility.Visible;
+        FilterPanel.Visibility = Visibility.Collapsed;
+        ShelfScroll.Visibility = Visibility.Visible;
+        SearchScroll.Visibility = Visibility.Collapsed;
+        SearchEntryButton.Visibility = Visibility.Visible;
+        ExitSearchButton.Visibility = Visibility.Collapsed;
+        ApplyFilterLabels();
+        BuildCategoryChips();
+        BuildCards();
+    }
+
+    /// <summary>Keep the result GridView at 2–8 columns as the window resizes,
+    /// same rule as the old shelf layout so cards never crop or letterbox.</summary>
+    private void OnSearchAreaSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.NewSize.Width <= 0) return;
+        // ItemsPanelTemplate children are not promoted to named fields; resolve the
+        // live wrap panel through ItemsPanelRoot instead.
+        if (SearchGrid.ItemsPanelRoot is not ItemsWrapGrid wrap) return;
+        var columns = Math.Clamp((int)Math.Floor(e.NewSize.Width / 190.0), 2, 8);
+        wrap.ItemWidth = Math.Floor(e.NewSize.Width / columns);
+    }
+
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {
+        // The search box only drives the dedicated result view. On the home
+        // shelves it is hidden, so ignore any text event from there.
+        if (!_searchMode) return;
         // Debounced: rebuilding the grid for every keystroke stutters; 250 ms
         // of quiet is imperceptible but keeps the rebuild to one per burst.
         if (_searchTimer is null)
@@ -625,6 +733,7 @@ public sealed partial class PluginStorePage : Page
                 InstallVisibility = installs > 0 ? Visibility.Visible : Visibility.Collapsed,
                 KindBrush = BrushFor(e.Kind),
                 Icon = Bitmap(iconPath),
+                HeaderBlur = BlurredHeader(iconPath),
                 // Posters are no longer loaded per-card: only the 256px icon is
                 // needed by the new tile. Screenshots are still loaded on-demand
                 // in the detail sheet, so dropping this removes ~46 full-size
@@ -657,6 +766,13 @@ public sealed partial class PluginStorePage : Page
 
         CountText.Text = string.Format(T("Plug_StoreCount"), cards.Count);
         EmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // Search result view reuses the same filtered/sorted set, flat.
+        SearchGrid.ItemsSource = cards;
+        SearchResultTitle.Text = string.IsNullOrEmpty(_search)
+            ? T("Plug_All") + "  (" + cards.Count + ")"
+            : "\"" + _search + "\"  (" + cards.Count + ")";
+        SearchEmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static void BindShelf(

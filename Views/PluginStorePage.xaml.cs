@@ -80,14 +80,14 @@ public sealed partial class PluginStorePage : Page
         InitSortBox();
         Loaded += async (_, _) => await LoadAsync();
 
-        // Three cards per row: the wrap panel gets a slot width of exactly a
-        // third of the grid (each card keeps a 14 px right gutter inside its
-        // slot), recomputed whenever the page resizes.
-        StoreGrid.SizeChanged += (_, _) =>
-        {
-            if (StoreGrid.ItemsPanelRoot is ItemsWrapGrid wrap)
-                wrap.ItemWidth = Math.Max(260, Math.Floor(StoreGrid.ActualWidth / 3));
-        };
+        // Column count follows the window instead of being pinned to three.
+        // Each card's poster is 16:9 in a fixed 146 px tall preview, so a card
+        // ~260 px wide (146 * 16/9) shows the whole poster; wider cards crop it.
+        // Keep cards near that width and add columns as the window grows, so a
+        // poster is never stretched wide and clipped. Stretch=Uniform in XAML
+        // is the final guard for the few pixels of ratio drift.
+        StoreGrid.SizeChanged += (_, _) => UpdateStoreColumns();
+        Loaded += (_, _) => UpdateStoreColumns();
 
         // PipsPager mirrors the screenshot FlipView in both directions; the
         // guards keep the two-way wiring from echoing the same index back.
@@ -105,6 +105,31 @@ public sealed partial class PluginStorePage : Page
                 ShotFlip.SelectedIndex = ShotPager.SelectedPageIndex;
             }
         };
+    }
+
+    /// <summary>Posters are 16:9 in a 146 px tall preview, so a card about
+    /// 260 px wide (146 * 16/9) renders one without cropping. Pick the column
+    /// count from the window width at that target card width, clamped so a
+    /// narrow window never drops below two cards and an ultra-wide one never
+    /// turns into a wall of thin slivers. The gutter is inside each slot, so
+    /// slot width = available / columns is all that is needed.</summary>
+    private const double TargetCardWidth = 260;
+    private const int MinStoreColumns = 2;
+    private const int MaxStoreColumns = 8;
+
+    private void UpdateStoreColumns()
+    {
+        if (StoreGrid.ItemsPanelRoot is not ItemsWrapGrid wrap) return;
+        var available = StoreGrid.ActualWidth;
+        if (available <= 0) return;
+
+        var columns = Math.Clamp(
+            (int)Math.Floor(available / TargetCardWidth),
+            MinStoreColumns, MaxStoreColumns);
+
+        if (wrap.MaximumRowsOrColumns != columns)
+            wrap.MaximumRowsOrColumns = columns;
+        wrap.ItemWidth = Math.Floor(available / columns);
     }
 
     private static string T(string key) => Localization.T(key);

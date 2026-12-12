@@ -46,7 +46,7 @@
          the artefact jumped from 322 MB to 645 MB (and 353 MB compressed). The
          probe folder, the screenshot dump and the scratch folders all have to
          be excluded for the same reason. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;_pub_new\**;_pub_crash\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**;_deploy_merged\**;_deploy_site\**;fleet-server\**;_e2e_*.py;*.bak;*.bak-pre-live;*.bak-pre-*;Services\DevicePopups.cs;Services\DeviceWatcher.cs;Services\NetworkWatch.cs;Services\VolumeWatch.cs;Services\PopupSounds.cs;Services\NotifyIcons.cs;Views\DevicePopupWindow.cs;Views\DevicePopupToolPage.xaml;Views\DevicePopupToolPage.xaml.cs</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;publish\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;_pub_new\**;_pub_crash\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**;_deploy_merged\**;_deploy_site\**;fleet-server\**;_e2e_*.py;*.bak;*.bak-pre-live;*.bak-pre-*;Services\DevicePopups.cs;Services\DeviceWatcher.cs;Services\NetworkWatch.cs;Services\VolumeWatch.cs;Services\PopupSounds.cs;Services\NotifyIcons.cs;Views\DevicePopupWindow.cs;Views\DevicePopupToolPage.xaml;Views\DevicePopupToolPage.xaml.cs</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

@@ -571,7 +571,8 @@ public static class PluginRepository
                 }
                 else if (File.Exists(path))
                 {
-                    System.IO.Compression.ZipFile.ExtractToDirectory(path, staging, overwriteFiles: true);
+                    var zipError = ExtractZip(path, staging);
+                    if (zipError != null) return Task.FromResult((false, zipError));
                     staging = FlattenSingleRoot(staging);
                 }
                 else
@@ -589,6 +590,66 @@ public static class PluginRepository
         catch (Exception ex)
         {
             return Task.FromResult((false, ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// Upper bound for what a plugin package may unpack to, and how many files
+    /// it may contain. A few megabytes of deflate can expand to gigabytes, so
+    /// the budget is enforced on the bytes actually written, not on the sizes
+    /// the archive claims.
+    /// </summary>
+    private const long MaxPackageBytes = 256L * 1024 * 1024;
+    private const int MaxPackageEntries = 20000;
+
+    /// <summary>
+    /// Unpacks a zip into <paramref name="staging"/>. Returns null on success,
+    /// otherwise a reason. Every entry name is validated on its own: on Windows
+    /// a component such as ".. " or "con" bypasses the usual path comparison,
+    /// and "name:stream" would write an alternate data stream instead of a file.
+    /// </summary>
+    private static string? ExtractZip(string path, string staging)
+    {
+        try
+        {
+            using var zip = System.IO.Compression.ZipFile.OpenRead(path);
+            var root = Path.GetFullPath(staging)
+                .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var buffer = new byte[81920];
+            long written = 0;
+            var count = 0;
+            foreach (var entry in zip.Entries)
+            {
+                if (++count > MaxPackageEntries) return "package has too many files";
+                var name = entry.FullName.Replace('\\', '/');
+                var unsafeName = name.StartsWith('/') || name.Split('/').Any(part =>
+                    part == "." || part == ".." || part.EndsWith(".") || part.EndsWith(" ")
+                    || part.IndexOf(':') >= 0);
+                if (unsafeName) return "package contains an unsafe path";
+                var target = Path.GetFullPath(Path.Combine(staging, name.Replace('/', Path.DirectorySeparatorChar)));
+                if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                    return "package contains an unsafe path";
+                if (name.EndsWith("/") || entry.Name.Length == 0)
+                {
+                    Directory.CreateDirectory(target);
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                using var src = entry.Open();
+                using var dst = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None);
+                int n;
+                while ((n = src.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    written += n;
+                    if (written > MaxPackageBytes) return "package is too large";
+                    dst.Write(buffer, 0, n);
+                }
+            }
+            return null;
+        }
+        catch (InvalidDataException)
+        {
+            return "not a valid zip package";
         }
     }
 

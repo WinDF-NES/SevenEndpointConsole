@@ -532,6 +532,7 @@ public partial class App : Application
         LaunchCrashWatchdog();
 
         MainWindow = new MainWindow();
+        StartStorageHousekeeping();
         // WinUI 3 has no OnExit override; the window closing is app shutdown.
         MainWindow.Closed += (s, e) =>
         {
@@ -750,6 +751,123 @@ public partial class App : Application
             // no resident listener (older build, or developer mode): fall back
             // to restoring a visible window, which BringExistingToFront does
         }
+    }
+
+    // ---- storage housekeeping ----
+    private const long PluginCacheBudgetBytes = 256L * 1024 * 1024;
+    private const long PluginCacheTargetBytes = 192L * 1024 * 1024;
+    private const int CrashDumpsKept = 10;
+
+    /// <summary>
+    /// Clears what accumulates in the app data folder across runs. The WebView2
+    /// profile folder is created per process id, so every launch that gets a
+    /// new pid leaves about 5 MB behind for good; settings writes interrupted
+    /// by a crash leave their temp file; crash dumps and the plugin resource
+    /// cache have no upper bound of their own. Runs on a background thread
+    /// once the window exists, and never lets a failure reach startup.
+    /// </summary>
+    private static void StartStorageHousekeeping()
+    {
+        _ = System.Threading.Tasks.Task.Run(() =>
+        {
+            try
+            {
+                var root = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SevenEndpoint");
+                if (!System.IO.Directory.Exists(root)) return;
+                var now = DateTime.UtcNow;
+
+                // WebView2 profiles of processes that are gone. A profile owned by
+                // a live process is skipped: deleting it under a running instance
+                // (developer mode runs several) would corrupt that instance.
+                var mine = "webview2-" + Environment.ProcessId;
+                foreach (var dir in System.IO.Directory.EnumerateDirectories(root, "webview2-*"))
+                {
+                    var name = System.IO.Path.GetFileName(dir);
+                    if (name.Equals(mine, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!int.TryParse(name["webview2-".Length..], out var pid)) continue;
+                    if (ProcessAlive(pid)) continue;
+                    TryDeleteDirectory(dir);
+                }
+
+                // Temp files from settings writes that never reached the rename.
+                foreach (var file in System.IO.Directory.EnumerateFiles(root, "settings.json.*.tmp"))
+                {
+                    if (now - System.IO.File.GetLastWriteTimeUtc(file) < TimeSpan.FromDays(1)) continue;
+                    TryDeleteFile(file);
+                }
+
+                // Crash dumps: keep the most recent ones for diagnosis, drop the rest
+                // once they are also past a month old.
+                var dumps = System.IO.Path.Combine(root, "dumps");
+                if (System.IO.Directory.Exists(dumps))
+                {
+                    var files = new System.Collections.Generic.List<string>(
+                        System.IO.Directory.EnumerateFiles(dumps, "*.dmp"));
+                    if (files.Count > CrashDumpsKept)
+                    {
+                        files.Sort((a, b) => System.IO.File.GetLastWriteTimeUtc(b)
+                            .CompareTo(System.IO.File.GetLastWriteTimeUtc(a)));
+                        for (var i = CrashDumpsKept; i < files.Count; i++)
+                        {
+                            if (now - System.IO.File.GetLastWriteTimeUtc(files[i]) < TimeSpan.FromDays(30)) continue;
+                            TryDeleteFile(files[i]);
+                        }
+                    }
+                }
+
+                // Plugin resource cache: least recently used files go first once the
+                // cache is over budget, down to the target size.
+                var cache = PluginRepository.CacheDir;
+                if (System.IO.Directory.Exists(cache))
+                {
+                    var entries = new System.Collections.Generic.List<(string Path, long Size, DateTime Used)>();
+                    long total = 0;
+                    foreach (var file in System.IO.Directory.EnumerateFiles(cache, "*", System.IO.SearchOption.AllDirectories))
+                    {
+                        try
+                        {
+                            var info = new System.IO.FileInfo(file);
+                            entries.Add((file, info.Length, info.LastAccessTimeUtc < info.LastWriteTimeUtc
+                                ? info.LastWriteTimeUtc : info.LastAccessTimeUtc));
+                            total += info.Length;
+                        }
+                        catch { }
+                    }
+                    if (total > PluginCacheBudgetBytes)
+                    {
+                        entries.Sort((a, b) => a.Used.CompareTo(b.Used));
+                        foreach (var entry in entries)
+                        {
+                            if (total <= PluginCacheTargetBytes) break;
+                            if (TryDeleteFile(entry.Path)) total -= entry.Size;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // housekeeping is best effort; nothing here is worth disturbing the user
+            }
+        });
+    }
+
+    private static bool ProcessAlive(int pid)
+    {
+        try { using var p = System.Diagnostics.Process.GetProcessById(pid); return !p.HasExited; }
+        catch { return false; }
+    }
+
+    private static bool TryDeleteFile(string path)
+    {
+        try { System.IO.File.Delete(path); return true; }
+        catch { return false; }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try { System.IO.Directory.Delete(path, recursive: true); }
+        catch { }
     }
 
     private const string MutexName = "Local\\SevenEndpointConsole.SingleInstance";

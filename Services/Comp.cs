@@ -287,30 +287,6 @@ public static class Comp
     /// There is no XAML rounded Clip in WinUI 3, so the shape comes from a
     /// composition geometric clip; it is re-sized from SizeChanged because the
     /// geometry is in DIPs and never follows layout by itself.</summary>
-    public static void ClipRounded(FrameworkElement target, double radius)
-    {
-        if (target is null) return;
-
-        var visual = ElementCompositionPreview.GetElementVisual(target);
-        var geometry = visual.Compositor.CreateRoundedRectangleGeometry();
-        visual.Clip = visual.Compositor.CreateGeometricClip(geometry);
-
-        void Sync()
-        {
-            var w = (float)target.ActualWidth;
-            var h = (float)target.ActualHeight;
-            if (w <= 0 || h <= 0) return;
-            // Radius in DIPs; the clip lives on the element's own visual, so it
-            // must not be scaled by RasterizationScale (composition does that).
-            geometry.CornerRadius = new Vector2((float)radius, (float)radius);
-            geometry.Size = new Vector2(w, h);
-        }
-
-        target.SizeChanged += (_, _) => Sync();
-        target.Loaded += (_, _) => Sync();
-        Sync();
-    }
-
     /// <summary>Popup arrival: fade plus a 96%→100% scale anchored on the top
     /// edge, so a drop-down grows from its anchor row instead of its centre.
     /// Parks the target at the "from" state first — no flash frame.</summary>

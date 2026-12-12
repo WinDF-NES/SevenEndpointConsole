@@ -317,26 +317,32 @@
         <Border x:Name="HeroBanner" CornerRadius="14" Height="196"
                 Margin="0,0,0,14" BorderBrush="{ThemeResource Border}" BorderThickness="1"
                 PointerEntered="OnHeroEnter" PointerExited="OnHeroExit">
-            <!-- Named for the rounded clip in code-behind: the slide gradient is
-                 full-bleed, and Border.CornerRadius does not clip children, so
-                 without it the banner's corners render square. 13 vs the outer
-                 14 leaves the 1px border stroke visible on the arc. -->
+            <!-- Each slide paints its own rounded gradient (see the template),
+                 so the arc survives slide flips, resizes and DPI changes without
+                 a composition clip that can drift out of sync. -->
             <Grid x:Name="HeroClip">
                 <FlipView x:Name="HeroFlip" Style="{StaticResource HeroFlipStyle}"
                           SelectionChanged="OnHeroSlideChanged">
                     <FlipView.ItemTemplate>
                         <DataTemplate>
                             <Grid Padding="0">
-                                <Grid.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="{Binding C1}" Offset="0"/>
-                                        <GradientStop Color="{Binding C2}" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Grid.Background>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
+                                <!-- Rounded gradient lives on a Border so the
+                                     arc is painted by the layout pass, not a
+                                     composition clip (which lost sync after a
+                                     slide flip / resize in the packaged build).
+                                     13 = outer 14 minus the 1px border stroke. -->
+                                <Border Grid.ColumnSpan="2" CornerRadius="13" IsHitTestVisible="False">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="{Binding C1}" Offset="0"/>
+                                            <GradientStop Color="{Binding C2}" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
                                 <StackPanel VerticalAlignment="Center" Margin="72,0,0,0" Spacing="8">
                                     <TextBlock Text="{Binding Kicker}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="#BFFFFFFF" CharacterSpacing="60"

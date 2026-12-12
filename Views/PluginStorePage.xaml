@@ -269,6 +269,14 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+
+            <!-- Same flat item chrome as the shelves, but with a bottom gap:
+                 the result grid wraps, and ShelfItemStyle only reserves space
+                 on the right, which left stacked cards touching. -->
+            <Style x:Key="SearchItemStyle" TargetType="GridViewItem"
+                   BasedOn="{StaticResource ShelfItemStyle}">
+                <Setter Property="Margin" Value="0,0,12,12"/>
+            </Style>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -456,8 +464,18 @@
         <!-- Filter bar is hidden on the home shelf. It only appears inside the
              dedicated search view (see EnterSearch), matching the reference where
              the filter chips/sort/AI switch belong to the search screen. -->
+        <!-- Filter bar is hidden on the home shelf. It only appears inside the
+             dedicated search view (see EnterSearch), matching the reference where
+             the filter chips/sort/AI switch belong to the search screen.
+
+             Rows: chips/sort on top, then the search field at full width, then
+             the category chips. The field used to share a row with the filter
+             cluster, where four buttons + sort + the AI switch squeezed it down
+             to its 120px minimum on an ordinary window; a dedicated row means it
+             is always as wide as the content column. -->
         <Grid x:Name="FilterPanel" Margin="0,0,0,10" Visibility="Collapsed">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
@@ -473,35 +491,33 @@
                     <Button x:Name="FilterModification" Click="OnFilterModification" MinWidth="96"/>
                     <Button x:Name="FilterResource" Click="OnFilterResource" MinWidth="96"/>
                 </StackPanel>
-                <!-- Right cluster uses a Grid with an elastic search column so it
-                     shrinks on narrow windows instead of overflowing left onto the
-                     filter buttons (the old StackPanel had a fixed 460px TextBox
-                     that pressed into the buttons). The 16px middle column keeps a
-                     guaranteed gap between the two groups. -->
-                <Grid Grid.Column="2" VerticalAlignment="Center">
+                <!-- Sort + AI switch ride the right edge as a shrink-to-fit grid,
+                     so they stay grouped and never anchor to the window edge the
+                     way a full-width grid would. -->
+                <Grid Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                      ColumnSpacing="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <ComboBox x:Name="SortBox" MinWidth="132" Margin="0,0,10,0"
+                    <ComboBox x:Name="SortBox" MinWidth="132"
                               SelectionChanged="OnSortChanged"
                               VerticalAlignment="Center"/>
                     <!-- AI shelf switch: entries flagged "ai" in index.json stay
                          hidden until this is on. Off is the default so the first
                          screen of the store is the human-curated shelf. -->
                     <ToggleSwitch x:Name="AiToggle" Grid.Column="1" Toggled="OnAiToggle"
-                                  MinWidth="0" Margin="0,0,10,-6"
+                                  MinWidth="0" Margin="0,0,0,-6"
                                   OnContent="" OffContent=""
                                   UseSystemFocusVisuals="True"
                                   ToolTipService.ToolTip="显示 / 隐藏 AI 开发的插件"/>
-                    <TextBox x:Name="SearchBox" Grid.Column="2" MinWidth="120" MaxWidth="460"
-                             HorizontalAlignment="Right" VerticalAlignment="Center"
-                             PlaceholderText="{Binding Strings.Plug_Search}"
-                             TextChanged="OnSearchChanged"/>
                 </Grid>
             </Grid>
-            <Grid Grid.Row="1" Margin="0,8,0,0">
+            <TextBox x:Name="SearchBox" Grid.Row="1" Margin="0,8,0,0"
+                     HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                     PlaceholderText="{Binding Strings.Plug_Search}"
+                     TextChanged="OnSearchChanged"/>
+            <Grid Grid.Row="2" Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -673,7 +689,7 @@
                            Foreground="{ThemeResource Text}" Margin="0,0,0,10"/>
                 <GridView x:Name="SearchGrid" SelectionMode="None" IsItemClickEnabled="True"
                           ItemClick="OnItemClick" ItemTemplate="{StaticResource StoreCardTemplate}"
-                          ItemContainerStyle="{StaticResource ShelfItemStyle}"
+                          ItemContainerStyle="{StaticResource SearchItemStyle}"
                           ScrollViewer.VerticalScrollMode="Disabled"
                           ScrollViewer.HorizontalScrollMode="Disabled">
                     <GridView.ItemsPanel>

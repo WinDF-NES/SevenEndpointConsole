@@ -77,7 +77,7 @@
                                  sidecar is still pending (or absent). Without this the
                                  tile fell back to flat grey acrylic — the "some cards
                                  uncoloured" bug. The gradient is stable per plugin id,
-                                 so every card is tinted in every state; the bloom Image
+                                 so every card is tinted in every state; the bloom brush
                                  simply paints over it once it lands. -->
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -85,12 +85,18 @@
                                     <GradientStop Color="{Binding CardC2}" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
-                            <!-- Fill, not UniformToFill: the bloom is a detail-free
-                                 colour field, so stretching it to the full tile keeps
-                                 the same hue from the header down to the footer
-                                 instead of cropping to the bright centre band and
-                                 leaving the text area with the washed-out edge. -->
-                            <Image Source="{Binding HeaderBlur}" Stretch="Fill"/>
+                        </Border>
+                        <!-- Bloom as a BRUSH, not an <Image> child. A Border's
+                             CornerRadius clips only its own Background — an Image
+                             child ignores it, so the square white-based bloom's four
+                             corners spilled past the arc and read as a white edge at
+                             every corner. As an ImageBrush on its own rounded Border
+                             the same picture is clipped to the arc; Fill keeps the
+                             colour field stretched edge-to-edge as before. -->
+                        <Border Grid.RowSpan="2" CornerRadius="9" IsHitTestVisible="False">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding HeaderBlur}" Stretch="Fill"/>
+                            </Border.Background>
                         </Border>
                         <Border Grid.RowSpan="2" CornerRadius="9"
                                 Background="{StaticResource StoreSurfaceBrush}"

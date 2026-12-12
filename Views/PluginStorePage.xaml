@@ -355,6 +355,14 @@
                                 ContentTemplate="{StaticResource HeroSlideTemplate}"
                                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                <!-- Second stage stacked on top for true cross-fade: the incoming
+                     slide is loaded here at Opacity 0 and faded up while the
+                     HeroStage below fades down, so no dark gap ever shows. -->
+                <ContentControl x:Name="HeroStageBack"
+                                ContentTemplate="{StaticResource HeroSlideTemplate}"
+                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                Opacity="0" IsHitTestVisible="False"/>
                 <!-- Native WinUI 3 buttons: default control fill / corner radius /
                      theme foreground, no custom circle or hard-coded colours. Only
                      layout, tooltip and the click handlers are kept. -->

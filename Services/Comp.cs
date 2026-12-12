@@ -199,6 +199,49 @@ public static class Comp
     }
 
     /// <summary>
+    /// True cross-fade between two stacked layers. The incoming layer rises
+    /// 0→1 on a decelerate curve while the outgoing one falls 1→0 on a
+    /// complementary accelerate curve, so their combined opacity stays close
+    /// to 1 and the dark background never flashes through. A sequential
+    /// fade-out → swap → fade-in dips to empty in the middle and reads as a
+    /// hard blink; this does not. One rooted timer drives both layers and
+    /// commits the resting opacities on completion.
+    /// </summary>
+    public static void CrossFade(UIElement outgoing, UIElement incoming, int ms,
+                                 Action? done = null)
+    {
+        var outV = ElementCompositionPreview.GetElementVisual(outgoing);
+        var inV = ElementCompositionPreview.GetElementVisual(incoming);
+        var comp = outV.Compositor;
+
+        // Incoming lands softly: quick to become visible, gentle at the end.
+        var inEase = Ease(comp, new Vector2(0.10f, 0.90f), new Vector2(0.20f, 1.00f));
+        var inAnim = comp.CreateScalarKeyFrameAnimation();
+        inAnim.InsertKeyFrame(0f, 0f);
+        inAnim.InsertKeyFrame(1f, 1f, inEase);
+        inAnim.Duration = TimeSpan.FromMilliseconds(ms);
+        inV.StartAnimation("Opacity", inAnim);
+
+        // Outgoing holds for a beat then leaves — complementary to the rise.
+        var outEase = Ease(comp, new Vector2(0.40f, 0f), new Vector2(0.90f, 0.60f));
+        var outAnim = comp.CreateScalarKeyFrameAnimation();
+        outAnim.InsertKeyFrame(0f, 1f);
+        outAnim.InsertKeyFrame(1f, 0f, outEase);
+        outAnim.Duration = TimeSpan.FromMilliseconds(ms);
+        outV.StartAnimation("Opacity", outAnim);
+
+        Schedule(ms, () =>
+        {
+            outV.StopAnimation("Opacity");
+            inV.StopAnimation("Opacity");
+            // Commit both ends so an interrupted run never freezes mid-fade.
+            outgoing.Opacity = 0;
+            incoming.Opacity = 1;
+            done?.Invoke();
+        });
+    }
+
+    /// <summary>
     /// Fade that starts after <paramref name="delayMs"/>. Used when chrome has
     /// to wait for the page in front of it: fading the bottom bar back in the
     /// instant the next page starts rising makes it lead the content instead of

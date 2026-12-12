@@ -220,6 +220,11 @@ public sealed partial class PluginStorePage : Page
     private int _heroSlideCount = 3;
     private int _heroIndex;
     private HeroSlide[]? _slides;
+    // Two stacked stages. _heroFront is the visible one; _heroBack is parked at
+    // opacity 0 and receives the incoming slide during a cross-fade. They swap
+    // roles after each run so neither ever has to be torn down mid-animation.
+    private ContentControl? _heroFront;
+    private ContentControl? _heroBack;
 
     /// <summary>One hero slide. Colours are literal ARGB so the gradient can
     /// be bound straight into a LinearGradientBrush; icons are BitmapImages
@@ -296,7 +301,12 @@ public sealed partial class PluginStorePage : Page
         _slides = slides;
         _heroSlideCount = slides.Length;
         _heroIndex = 0;
-        HeroStage.Content = slides[0];
+        _heroFront = HeroStage;
+        _heroBack = HeroStageBack;
+        _heroFront.Opacity = 1;
+        _heroBack.Opacity = 0;
+        _heroFront.Content = slides[0];
+        _heroBack.Content = null;
         BuildHeroDots();
         UpdateHeroPlayGlyph();
     }
@@ -356,20 +366,30 @@ public sealed partial class PluginStorePage : Page
     private void HeroFadeTo(int target)
     {
         if (_heroFading || target < 0 || target >= _heroSlideCount) return;
+        if (_heroFront is null || _heroBack is null || _slides is null) return;
+        if (target >= _slides.Length) return;
+        if (target == _heroIndex) return;
         _heroFading = true;
-        // This used to be a XAML Storyboard held in a local variable. In the
-        // single-file build its Completed handler occasionally never fired, so
-        // the stage stayed stuck half-faded and the slide never advanced — the
-        // banner looked washed out. Comp.Fade runs on the composition visual with
-        // a rooted one-shot timer and commits the resting Opacity on completion,
-        // so the stage always comes back to full opacity and the swap always runs.
-        Comp.Fade(HeroStage, 1.0, 0.0, 150, () =>
+
+        // Load the incoming slide into the parked layer, then cross-fade the two
+        // stacked stages: new one rises 0→1 while the old one falls 1→0. Their
+        // opacities stay complementary throughout, so the banner never dips to
+        // the dark container between slides the way the old sequential fade-out
+        // → swap → fade-in did. On completion swap the front/back references.
+        var outgoing = _heroFront;
+        var incoming = _heroBack;
+        incoming.Content = _slides[target];
+        incoming.Opacity = 0;
+        RefreshHeroDots(target);
+        Comp.CrossFade(outgoing, incoming, 520, () =>
         {
+            _heroFront = incoming;
+            _heroBack = outgoing;
             _heroIndex = target;
-            if (_slides is not null && target < _slides.Length)
-                HeroStage.Content = _slides[target];
-            RefreshHeroDots(target);
-            Comp.Fade(HeroStage, 0.0, 1.0, 220, () => _heroFading = false);
+            _heroFading = false;
+            // outgoing now parks at opacity 0; clear its content so the recycled
+            // layer does not hold a stale slide (and its decoded icons) forever.
+            outgoing.Content = null;
         });
     }
 
@@ -740,7 +760,15 @@ public sealed partial class PluginStorePage : Page
         if (keep >= 0 && keep < _heroSlideCount && _slides is not null)
         {
             _heroIndex = keep;
-            HeroStage.Content = _slides[keep];
+            // BuildHero reset the layers with slide 0 on the front stage; put the
+            // kept slide back there and re-park the back stage, keeping both in sync.
+            if (_heroFront is not null && _heroBack is not null)
+            {
+                _heroFront.Content = _slides[keep];
+                _heroFront.Opacity = 1;
+                _heroBack.Content = null;
+                _heroBack.Opacity = 0;
+            }
             RefreshHeroDots(keep);
         }
     }

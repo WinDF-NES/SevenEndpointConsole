@@ -4,7 +4,7 @@
 
 ## 安装
 
-- 分发包：`dist/com.windf.bridge-link.cwplugin`（zip，8 文件）
+- 分发包：`sevenendpoint-classwidgets2.cwplugin`（9 个文件：清单、图标、入口、联动逻辑、README 与四个 QML 页面）
 - 在 Class Widgets 2 插件管理中选择本地安装该文件，或直接把整个 `classwidgets2/` 目录放入其插件目录。
 
 ## 组件

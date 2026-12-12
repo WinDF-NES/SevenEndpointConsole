@@ -25,9 +25,6 @@
                  ghost); the mid stop bends the ramp into an ease-out curve so
                  even a 100%-to-0 alpha drop reads as a soft dissolve rather than
                  a hard cut. Same RGB throughout: only alpha ramps. -->
-            <Color x:Key="PageFadeSolid">#FFF2F2F2</Color>
-            <Color x:Key="PageFadeMid">#5AF2F2F2</Color>
-            <Color x:Key="PageFadeClear">#00F2F2F2</Color>
             <SolidColorBrush x:Key="Sidebar" Color="#FFF3F3F3"/>
             <SolidColorBrush x:Key="SidebarText" Color="#E4000000"/>
             <SolidColorBrush x:Key="SidebarOn" Color="#E4000000"/>
@@ -144,9 +141,6 @@
             <!-- Measured shell tint over Mica (slightly lighter than SolidBg,
                  which Mica's luminosity pass brightens). Full-opacity solid end,
                  ease-out mid, true-zero clear; same RGB so only alpha ramps. -->
-            <Color x:Key="PageFadeSolid">#FF262626</Color>
-            <Color x:Key="PageFadeMid">#5A262626</Color>
-            <Color x:Key="PageFadeClear">#00262626</Color>
             <SolidColorBrush x:Key="Sidebar" Color="#FF202020"/>
             <SolidColorBrush x:Key="SidebarText" Color="#FFFFFFFF"/>
             <SolidColorBrush x:Key="SidebarOn" Color="#FFFFFFFF"/>

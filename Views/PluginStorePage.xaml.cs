@@ -437,7 +437,7 @@ public sealed partial class PluginStorePage : Page
     private static readonly HashSet<string> BloomInFlight = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object BloomGate = new();
 
-    private static string BloomPath(string iconPath) => iconPath + ".bloom-v5-white.png";
+    private static string BloomPath(string iconPath) => iconPath + ".bloom-v6-edge.png";
 
     /// <summary>Cache-or-file lookup only — this never generates. Producing the
     /// artwork is a gaussian pass per plugin; doing 40+ of them inline during a
@@ -465,12 +465,14 @@ public sealed partial class PluginStorePage : Page
     {
         try
         {
-            // v5 = saturated white-base bloom that sits UNDER the card's acrylic
-            // sheet. A white base keeps the colour field bright and stable (a
-            // transparent base gets its RGB polluted to dark during the gaussian
-            // pass). The sheet's opacity decides how much of this shows through.
-            // The suffix retires older sidecars.
-            var outPath = iconPath + ".bloom-v5-white.png";
+            // v6 = white-base bloom with its OUTER BAND faded to the card's dark
+            // base. The white base keeps the colour field bright through the
+            // gaussian pass, but a bright edge leaks through the card's rounded
+            // anti-aliased corners as a light outline ("white edge on all four
+            // corners"). Feathering the outer ~12% down to dark before saving
+            // means the arc blends into the card instead of glowing. Suffix bump
+            // retires the v5 white-to-the-edge sidecars.
+            var outPath = BloomPath(iconPath);
             if (!File.Exists(outPath))
             {
                 using var src = new DrawingBitmap(iconPath);
@@ -523,6 +525,14 @@ public sealed partial class PluginStorePage : Page
                 // 3) Wider Gaussian blur (sigma 13) melts the discs into one
                 //    continuous haze with no visible disc edges.
                 GaussianBlur(canvas, 26);
+
+                // 4) Feather the outer band down to the card's dark base. The
+                //    bloom is drawn on white, so its edges are bright; a rounded
+                //    Border only anti-aliases its Background, so that bright edge
+                //    bled through the arc as a light outline on all four corners.
+                //    Multiplying each edge pixel toward dark (0,0,0) over a soft
+                //    ramp makes the arc read as part of the card, not a frame.
+                FeatherEdge(canvas, band: 24);
 
                 canvas.Save(outPath, DrawingImaging.Png);
             }
@@ -619,6 +629,42 @@ public sealed partial class PluginStorePage : Page
         }
         finally { tiny.UnlockBits(data); }
         return list;
+    }
+
+    /// <summary>Fades the outer <paramref name="band"/> pixels of a bloom toward
+    /// black so the card's rounded-corner anti-aliasing no longer reveals a
+    /// bright rim. Uses a smoothstep ramp on the smaller of the four distances
+    /// to the edges (so corners, nearest two edges, fade soonest), applied to
+    /// RGB in place. Alpha is left at 255 — the dark base then matches the
+    /// card surface instead of turning transparent and polluting the hue.</summary>
+    private static void FeatherEdge(DrawingBitmap bmp, int band)
+    {
+        if (band < 1) return;
+        var w = bmp.Width; var h = bmp.Height;
+        var data = bmp.LockBits(new DrawingRectangle(0, 0, w, h),
+            DrawingLockMode.ReadWrite, DrawingPixelFormat.Format32bppArgb);
+        try
+        {
+            var stride = data.Stride;
+            var px = new byte[stride * h];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, px, 0, px.Length);
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                {
+                    var d = Math.Min(Math.Min(x, w - 1 - x), Math.Min(y, h - 1 - y));
+                    if (d >= band) continue;
+                    // smoothstep(t): 0 at the very edge, 1 at the inner end of band
+                    var t = d / (double)band;
+                    var k = t * t * (3 - 2 * t);
+                    var o = y * stride + x * 4;
+                    px[o] = (byte)(px[o] * k);         // B
+                    px[o + 1] = (byte)(px[o + 1] * k); // G
+                    px[o + 2] = (byte)(px[o + 2] * k); // R
+                    // alpha (o+3) stays 255
+                }
+            System.Runtime.InteropServices.Marshal.Copy(px, 0, data.Scan0, px.Length);
+        }
+        finally { bmp.UnlockBits(data); }
     }
 
     /// <summary>Separable Gaussian blur in-place. Two 1D passes (horizontal then

@@ -588,8 +588,28 @@ def can_use(u, code, device_id, need):
     return False
 
 
-def share_hash(password, salt):
+SHARE_KDF = "pbkdf2"                 # 新分享一律用 PBKDF2；旧的单轮 SHA-256 记录验证通过后自动升级
+SHARE_KDF_ROUNDS = 200000
+
+
+def share_hash(password, salt, kdf=SHARE_KDF):
+    if kdf == SHARE_KDF:
+        return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"),
+                                   SHARE_KDF_ROUNDS).hex()
+    # 兼容旧记录：单轮 SHA-256
     return hashlib.sha256((salt + "|" + password).encode("utf-8")).hexdigest()
+
+
+def share_verify(share, password):
+    """校验分享密码；旧算法的记录在验证通过后原地升级，调用方随后落盘即可。"""
+    kdf = share.get("kdf", "sha256")
+    stored = str(share.get("passwordHash", ""))
+    if not stored or not hmac.compare_digest(share_hash(password, str(share.get("salt", "")), kdf), stored):
+        return False
+    if kdf != SHARE_KDF:
+        share["passwordHash"] = share_hash(password, share["salt"])
+        share["kdf"] = SHARE_KDF
+    return True
 
 
 # 远程桌面帧与观看会话：纯内存，不落盘（帧大且时效短）
@@ -1656,7 +1676,7 @@ class Handler(BaseHTTPRequestHandler):
                     salt = secrets.token_hex(8)
                     sh = {"id": new_id(), "token": secrets.token_hex(16), "ownerUid": sp["ownerUid"],
                           "ownerName": sp["ownerName"], "code": code, "deviceId": dev,
-                          "deviceName": m["deviceName"], "salt": salt,
+                          "deviceName": m["deviceName"], "salt": salt, "kdf": SHARE_KDF,
                           "passwordHash": share_hash(pwd, salt), "createdAt": now(),
                           "active": True, "fails": 0, "lockUntil": 0, "note": note, "bindings": []}
                     with LOCK:
@@ -1700,6 +1720,7 @@ class Handler(BaseHTTPRequestHandler):
                     salt = secrets.token_hex(8)
                     with LOCK:
                         sh["salt"] = salt
+                        sh["kdf"] = SHARE_KDF
                         sh["passwordHash"] = share_hash(pwd, salt)
                         sh["fails"] = 0
                         sh["lockUntil"] = 0
@@ -1754,7 +1775,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.err("密码错误次数过多，请 %d 分钟后再试"
                                         % int((sh["lockUntil"] - time.time()) / 60 + 1))
                     pwd = str(body.get("password", ""))
-                    if not hmac.compare_digest(share_hash(pwd, sh["salt"]), sh["passwordHash"]):
+                    if not share_verify(sh, pwd):
                         with LOCK:
                             sh["fails"] = int(sh.get("fails", 0)) + 1
                             if sh["fails"] >= 5:

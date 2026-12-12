@@ -80,19 +80,42 @@ jobs:
       # 的校验口径一致；PyPI 抽风时回退到仓库内脚本，产物逐文件相同。
       - name: 打包 Class Widgets 插件（.cwplugin + .zip）
         shell: bash
+        env:
+          # runner 的默认控制台编码是 cp1252，官方 CLI 一 echo 中文就抛
+          # UnicodeEncodeError；UTF-8 模式把这个坑按死。
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
         run: |
           set -euo pipefail
           SRC=plugins/com.windf.bridge-link-cw/classwidgets2
+          CW=sevenendpoint-classwidgets2
           mkdir -p out
+
+          pack_official() {
+            cw-plugin-pack "$SRC" -o "out/$CW.cwplugin" \
+              && cw-plugin-pack "$SRC" --format zip -o "out/$CW.zip"
+          }
+
           if python -m pip install -q class-widgets-sdk 2>/dev/null \
              && command -v cw-plugin-pack >/dev/null 2>&1; then
             echo "使用官方 cw-plugin-pack"
-            cw-plugin-pack "$SRC" -o out/sevenendpoint-classwidgets2.cwplugin
-            cw-plugin-pack "$SRC" --format zip -o out/sevenendpoint-classwidgets2.zip
+            if ! pack_official; then
+              echo "::warning::官方 cw-plugin-pack 执行失败，回退仓库内脚本"
+              rm -f "out/$CW.cwplugin" "out/$CW.zip"
+              python tools/pack_cwplugin.py "$SRC" out
+            fi
           else
             echo "::warning::cw-plugin-pack 不可用，改用 tools/pack_cwplugin.py"
             python tools/pack_cwplugin.py "$SRC" out
           fi
+
+          # 两种格式都得在，少一个就把「Release 缺 zip」原样演一遍
+          for f in "out/$CW.cwplugin" "out/$CW.zip"; do
+            if [ ! -s "$f" ]; then
+              echo "::error::缺少 $f"
+              exit 1
+            fi
+          done
           ls -l out/
 
       - name: 创建或更新 Release

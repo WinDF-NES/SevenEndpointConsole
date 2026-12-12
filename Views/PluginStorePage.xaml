@@ -353,7 +353,8 @@
                      driven in code-behind (fade out -> swap Content -> fade in). -->
                 <ContentControl x:Name="HeroStage"
                                 ContentTemplate="{StaticResource HeroSlideTemplate}"
-                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 <!-- Native WinUI 3 buttons: default control fill / corner radius /
                      theme foreground, no custom circle or hard-coded colours. Only
                      layout, tooltip and the click handlers are kept. -->

@@ -23,9 +23,15 @@ public sealed class StoreCard
     public StoreEntry Entry { get; init; } = new();
     public string Name { get; init; } = "";
     public string AuthorLine { get; init; } = "";
+    public string VersionLine { get; init; } = "";
     public string Description { get; init; } = "";
     public string Tags { get; init; } = "";
     public string StatusLine { get; init; } = "";
+    /// <summary>Two ARGB stops for the tile's gradient header, assigned from a
+    /// fixed palette by plugin id so a card keeps the same colour across
+    /// rebuilds (no per-hover recolouring → no relayout churn).</summary>
+    public Windows.UI.Color CardC1 { get; init; }
+    public Windows.UI.Color CardC2 { get; init; }
     public string KindLabel { get; init; } = "";
     public string CategoryLabel { get; init; } = "";
     /// <summary>Visible only on AI-authored cards, and only while the AI
@@ -89,7 +95,7 @@ public sealed partial class PluginStorePage : Page
         _heroTimer.Tick += (_, _) =>
         {
             if (!_heroPaused && !_heroHover && HeroFlip.Items.Count > 1)
-                HeroFlip.SelectedIndex = (HeroFlip.SelectedIndex + 1) % HeroFlip.Items.Count;
+                HeroStep(1);
         };
         Loaded += (_, _) => { BuildHero(); _heroTimer.Start(); };
         Unloaded += (_, _) => _heroTimer.Stop();
@@ -116,6 +122,7 @@ public sealed partial class PluginStorePage : Page
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _heroTimer;
     private bool _heroPaused;
     private bool _heroHover;
+    private bool _heroFading;
     private int _heroSlideCount = 3;
 
     /// <summary>One hero slide. Colours are literal ARGB so the gradient can
@@ -208,7 +215,15 @@ public sealed partial class PluginStorePage : Page
                 Background = new SolidColorBrush(ARGB(0x66, 0xFF, 0xFF, 0xFF)),
                 Tag = i,
             };
-            dot.PointerPressed += (_, _) => HeroFlip.SelectedIndex = i;
+            dot.PointerPressed += (_, _) =>
+            {
+                if (i == HeroFlip.SelectedIndex) return;
+                // A dot jump can span several slides. A plain SelectedIndex
+                // write makes FlipView rewind through every in-between slide;
+                // cross-fade instead so it reads as a clean cut.
+                var wrap = Math.Abs(i - HeroFlip.SelectedIndex) > 1;
+                if (wrap) HeroFadeTo(i); else HeroFlip.SelectedIndex = i;
+            };
             HeroDots.Children.Add(dot);
         }
         RefreshHeroDots(0);
@@ -228,16 +243,49 @@ public sealed partial class PluginStorePage : Page
     private void OnHeroSlideChanged(object sender, SelectionChangedEventArgs e)
         => RefreshHeroDots(HeroFlip.SelectedIndex);
 
-    private void OnHeroPrev(object sender, RoutedEventArgs e)
+    private void OnHeroPrev(object sender, RoutedEventArgs e) => HeroStep(-1);
+
+    private void OnHeroNext(object sender, RoutedEventArgs e) => HeroStep(1);
+
+    /// <summary>Advance one slide. Within the run FlipView keeps its native
+    /// slide animation; crossing the boundary (last → first or first → last)
+    /// would otherwise make FlipView rewind through every slide in between,
+    /// so that case uses a cross-fade and reads as a seamless wrap.</summary>
+    private void HeroStep(int delta)
     {
-        if (_heroSlideCount < 2) return;
-        HeroFlip.SelectedIndex = (HeroFlip.SelectedIndex - 1 + _heroSlideCount) % _heroSlideCount;
+        if (_heroSlideCount < 2 || _heroFading) return;
+        var cur = HeroFlip.SelectedIndex;
+        var next = (cur + delta + _heroSlideCount) % _heroSlideCount;
+        var isWrap = delta > 0 ? cur == _heroSlideCount - 1 : cur == 0;
+        if (isWrap) HeroFadeTo(next);
+        else HeroFlip.SelectedIndex = next;
     }
 
-    private void OnHeroNext(object sender, RoutedEventArgs e)
+    /// <summary>Cross-fade the banner to a target slide: fade the FlipView down,
+    /// swap the index while it is invisible, then fade it back up. Used for the
+    /// last→first wrap and for multi-slide dot jumps.</summary>
+    private void HeroFadeTo(int target)
     {
-        if (_heroSlideCount < 2) return;
-        HeroFlip.SelectedIndex = (HeroFlip.SelectedIndex + 1) % _heroSlideCount;
+        if (_heroFading || target < 0 || target >= _heroSlideCount) return;
+        _heroFading = true;
+        var sb = new Storyboard();
+        var fadeOut = new DoubleAnimation
+        {
+            To = 0.0,
+            Duration = new Duration(TimeSpan.FromMilliseconds(180)),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+        };
+        Storyboard.SetTarget(fadeOut, HeroFlip);
+        Storyboard.SetTargetProperty(fadeOut, "Opacity");
+        sb.Children.Add(fadeOut);
+        sb.Completed += (_, _) =>
+        {
+            HeroFlip.SelectedIndex = target;
+            RefreshHeroDots(target);
+            FadeTo(HeroFlip, 1.0, 220);
+            _heroFading = false;
+        };
+        sb.Begin();
     }
 
     private void OnHeroEnter(object sender, PointerRoutedEventArgs e) => _heroHover = true;
@@ -447,6 +495,31 @@ public sealed partial class PluginStorePage : Page
     private static readonly Windows.UI.Color StarYellow =
         Windows.UI.Color.FromArgb(0xFF, 0xEA, 0xC5, 0x4F);
 
+    /// <summary>Fixed gradient palette for the Class Widgets-style tiles. Each
+    /// plugin is assigned one pair by a stable hash of its id, so colours do
+    /// not reshuffle when the grid is rebuilt by a filter or a refresh.</summary>
+    private static readonly (Windows.UI.Color A, Windows.UI.Color B)[] TilePalette =
+    {
+        (ARGB(0xFF,0xF8,0x8A,0x5A), ARGB(0xFF,0xF2,0x5D,0x6B)), // coral
+        (ARGB(0xFF,0x4F,0xC9,0xF0), ARGB(0xFF,0x2F,0x7A,0xD9)), // sky
+        (ARGB(0xFF,0x5C,0xC9,0x9C), ARGB(0xFF,0x2F,0x9B,0x74)), // mint
+        (ARGB(0xFF,0xF5,0xC8,0x5B), ARGB(0xFF,0xEC,0x9B,0x3C)), // amber
+        (ARGB(0xFF,0x9A,0x8C,0xF0), ARGB(0xFF,0x6B,0x54,0xD6)), // violet
+        (ARGB(0xFF,0x5A,0xC8,0xC0), ARGB(0xFF,0x2E,0x9E,0xA6)), // teal
+        (ARGB(0xFF,0xF2,0x8B,0xB5), ARGB(0xFF,0xD5,0x5B,0x8E)), // rose
+        (ARGB(0xFF,0x7E,0xB4,0xF5), ARGB(0xFF,0x3F,0x6E,0xC9)), // blue
+    };
+
+    private static (Windows.UI.Color A, Windows.UI.Color B) TileColors(string id)
+    {
+        unchecked
+        {
+            var h = 17;
+            foreach (var c in id) h = h * 31 + c;
+            return TilePalette[(uint)h % (uint)TilePalette.Length];
+        }
+    }
+
     private static Brush StarBrushFor(bool starred)
         => starred
             ? new SolidColorBrush(StarYellow)
@@ -515,7 +588,6 @@ public sealed partial class PluginStorePage : Page
             var installed = local is not null;
             var updatable = installed && e.NewerThan(local!.Version);
             var iconPath = PluginRepository.CacheFile(e, e.Icon);
-            var previewPath = PluginRepository.CacheFile(e, e.Screenshots.FirstOrDefault() ?? e.Icon);
 
             // Card status is a plain native WinUI button (accent styling comes
             // from the theme itself) — no custom badge colors anymore.
@@ -527,12 +599,16 @@ public sealed partial class PluginStorePage : Page
 
             var installs = AppSettings.InstallCount(e.Id);
             var starred = AppSettings.IsStarred(e.Id);
+            var tile = TileColors(e.Id);
 
             cards.Add(new StoreCard
             {
                 Entry = e,
                 Name = e.Name,
-                AuthorLine = e.Author + "  ·  v" + e.Version,
+                AuthorLine = e.Author,
+                VersionLine = "v" + e.Version + (installed ? "  ·  " + T("Plug_Installed") : ""),
+                CardC1 = tile.A,
+                CardC2 = tile.B,
                 Description = e.Description,
                 Tags = string.Join(" · ", e.Tags.Take(3)),
                 StatusLine = statusLine,
@@ -549,7 +625,10 @@ public sealed partial class PluginStorePage : Page
                 InstallVisibility = installs > 0 ? Visibility.Visible : Visibility.Collapsed,
                 KindBrush = BrushFor(e.Kind),
                 Icon = Bitmap(iconPath),
-                Preview = Bitmap(previewPath) ?? Bitmap(iconPath),
+                // Posters are no longer loaded per-card: only the 256px icon is
+                // needed by the new tile. Screenshots are still loaded on-demand
+                // in the detail sheet, so dropping this removes ~46 full-size
+                // decodes from every filter/refresh rebuild.
             });
         }
         // "For you" shelf: starred first, then the rest, capped at 12 so the
@@ -709,44 +788,13 @@ public sealed partial class PluginStorePage : Page
 
     // ============ cards ============
 
-    /// <summary>Keep the preview box at a true 16:9 ratio so the 1280x720
-    /// poster fills it exactly — no cropping, no accent-coloured letterbox
-    /// bars. Height follows the rendered width; the width-change guard stops
-    /// the height write from re-triggering this handler in a loop.</summary>
-    private void OnPreviewSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (sender is not FrameworkElement box) return;
-        if (e.NewSize.Width <= 0) return;
-        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 0.5) return;
-
-        var target = Math.Round(e.NewSize.Width * 9.0 / 16.0);
-        if (Math.Abs(box.Height - target) > 0.5)
-            box.Height = target;
-    }
-
-    // Card hover: the default GridViewItem hover is hidden under the opaque
-    // card Border, so the accent ring is drawn on the card itself instead.
-    private void OnCardEnter(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is not Border card) return;
-        try
-        {
-            card.BorderBrush = (Brush)Application.Current.Resources["Accent"];
-            card.BorderThickness = new Thickness(1.4);
-        }
-        catch (Exception) { }
-    }
-
-    private void OnCardExit(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is not Border card) return;
-        try
-        {
-            card.BorderBrush = (Brush)Application.Current.Resources["Border"];
-            card.BorderThickness = new Thickness(1);
-        }
-        catch (Exception) { }
-    }
+    // Card tiles are intentionally static. The former hover handler rewrote
+    // BorderThickness (1 → 1.4) on every PointerEntered/Exited. Because the
+    // cards live in a virtualised GridView, that layout-property change forced
+    // a re-measure of the item under the cursor; the new geometry fired another
+    // pointer transition, feeding a reflow loop that showed up as flicker,
+    // displaced tiles and torn posters. WinUI's native GridViewItem pointer
+    // visual now provides the hover feedback without touching layout.
 
     private async void OnRefresh(object sender, RoutedEventArgs e)
     {

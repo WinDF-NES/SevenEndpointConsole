@@ -19,83 +19,58 @@
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
-            <!-- Shared card template: every shelf GridView binds to this so the
-                 card chrome stays identical across the recommendation row and
-                 all five category rows. Card width comes from each GridView's
-                 ItemWidth; the 16:9 preview keeps the poster uncropped. -->
+            <!-- Class Widgets-style shelf tile: a 2-colour gradient header with
+                 one large centred app icon, then a compact 3-line footer.
+                 Deliberately NO pointer handlers and NO SizeChanged: the old
+                 hover handler rewrote BorderThickness on every enter/exit,
+                 which forces a measure/arrange pass on the virtualised
+                 container under the cursor and produced the reflow artefacts.
+                 WinUI's own GridViewItem pointer visuals stay underneath the
+                 (unchanging) card chrome, so hovering is now layout-stable. -->
             <DataTemplate x:Key="StoreCardTemplate">
-                <Border CornerRadius="10" Width="252"
+                <Border CornerRadius="9" Width="176"
                         Background="{ThemeResource PanelSolid}"
-                        BorderBrush="{ThemeResource Border}" BorderThickness="1"
-                        PointerEntered="OnCardEnter" PointerExited="OnCardExit">
+                        BorderBrush="{ThemeResource Border}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" CornerRadius="9,9,0,0"
-                                Background="{ThemeResource AccentSoft}"
-                                SizeChanged="OnPreviewSizeChanged">
+                        <Border Grid.Row="0" Height="118" CornerRadius="8,8,0,0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="{Binding CardC1}" Offset="0"/>
+                                    <GradientStop Color="{Binding CardC2}" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
                             <Grid>
-                                <Image Source="{Binding Preview}" Stretch="UniformToFill"
-                                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-                                <Border HorizontalAlignment="Left" VerticalAlignment="Top"
-                                        Margin="10,10,0,0" CornerRadius="5" Padding="8,3"
-                                        Background="{Binding KindBrush}">
-                                    <TextBlock Text="{Binding KindLabel}" FontSize="11" Foreground="White"/>
+                                <Image Source="{Binding Icon}" Width="66" Height="66"
+                                       Stretch="Uniform" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                                <Border HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,8,8,0" CornerRadius="12"
+                                        Background="#33000000">
+                                    <Button Width="26" Height="26" MinWidth="0" MinHeight="0"
+                                            Padding="0" Background="Transparent" CornerRadius="13"
+                                            Click="OnStarClick" ToolTipService.ToolTip="{Binding StarTip}">
+                                        <TextBlock Text="{Binding StarGlyph}" FontFamily="Segoe Fluent Icons"
+                                                   FontSize="14" Foreground="{Binding StarBrush}"/>
+                                    </Button>
                                 </Border>
-                                <Button HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Margin="0,8,8,0" Padding="5" MinWidth="0" MinHeight="0"
-                                        CornerRadius="14" Click="OnStarClick"
-                                        Background="{Binding StarBg}"
-                                        ToolTipService.ToolTip="{Binding StarTip}">
-                                    <TextBlock Text="{Binding StarGlyph}" FontFamily="Segoe Fluent Icons"
-                                               FontSize="16" Margin="0,-1,0,0" Foreground="{Binding StarBrush}"/>
-                                </Button>
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                        Margin="9,0,0,9" CornerRadius="4" Padding="5,2"
+                                        Background="#33000000" Visibility="{Binding AiBadgeVisibility}">
+                                    <TextBlock Text="AI" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
+                                </Border>
                             </Grid>
                         </Border>
-                        <StackPanel Grid.Row="1" Padding="14,12,14,14" Spacing="8">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Image Source="{Binding Icon}" Width="36" Height="36" VerticalAlignment="Center"/>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Name}"
-                                               Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                               Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{Binding AuthorLine}"
-                                                   Style="{ThemeResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource Muted}"/>
-                                        <Border CornerRadius="4" Padding="4,1" VerticalAlignment="Center"
-                                                Background="{ThemeResource AccentSoft}"
-                                                Visibility="{Binding AiBadgeVisibility}">
-                                            <TextBlock Text="AI" FontSize="10" FontWeight="SemiBold"
-                                                       Foreground="{ThemeResource Accent}"/>
-                                        </Border>
-                                    </StackPanel>
-                                </StackPanel>
-                            </StackPanel>
-                            <TextBlock Text="{Binding Description}"
-                                       Style="{ThemeResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource Muted}"
-                                       TextWrapping="Wrap" MaxLines="3"
-                                       TextTrimming="CharacterEllipsis" Height="54"/>
-                            <Grid>
-                                <TextBlock Text="{Binding Tags}" Style="{ThemeResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource Muted}" VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"/>
-                                <StackPanel Orientation="Horizontal" Spacing="8"
-                                            HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding InstallLine}" Visibility="{Binding InstallVisibility}"
-                                               Style="{ThemeResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource Muted}" VerticalAlignment="Center"/>
-                                    <Border VerticalAlignment="Center" CornerRadius="11" Padding="10,4"
-                                            Background="{ThemeResource PanelSolid}"
-                                            BorderBrush="{ThemeResource Border}" BorderThickness="1">
-                                        <TextBlock Text="{Binding StatusLine}" FontSize="12"
-                                                   Foreground="{ThemeResource Muted}"/>
-                                    </Border>
-                                </StackPanel>
-                            </Grid>
+                        <StackPanel Grid.Row="1" Padding="11,9,11,11" Spacing="4">
+                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding AuthorLine}" FontSize="11"
+                                       Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding VersionLine}" FontSize="11"
+                                       Foreground="{ThemeResource Accent}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -104,8 +79,7 @@
             <!-- Compact card template for the "for you" recommendation row. -->
             <DataTemplate x:Key="CompactCardTemplate">
                 <Border CornerRadius="8" Width="250" Padding="10" Background="{ThemeResource PanelSolid}"
-                        BorderBrush="{ThemeResource Border}" BorderThickness="1"
-                        PointerEntered="OnCardEnter" PointerExited="OnCardExit">
+                        BorderBrush="{ThemeResource Border}" BorderThickness="1">
                     <Grid ColumnSpacing="10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -171,7 +145,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="40,0,0,0" Spacing="8">
+                                <StackPanel VerticalAlignment="Center" Margin="72,0,0,0" Spacing="8">
                                     <TextBlock Text="{Binding Kicker}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="#BFFFFFFF" CharacterSpacing="60"
                                                HorizontalAlignment="Left" TextAlignment="Left"/>
@@ -209,19 +183,25 @@
                         Background="#33000000" ToolTipService.ToolTip="暂停 / 继续轮播">
                     <FontIcon x:Name="HeroPlayGlyph" Glyph="&#xE769;" FontSize="12" Foreground="White"/>
                 </Button>
-                <!-- pager dots + prev/next -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                            Margin="0,0,0,14" Spacing="8">
-                    <Button x:Name="HeroPrev" Width="26" Height="26" MinWidth="0" MinHeight="0"
-                            CornerRadius="13" Padding="0" Click="OnHeroPrev" Background="#33000000">
-                        <FontIcon Glyph="&#xE76B;" FontSize="11" Foreground="White"/>
-                    </Button>
-                    <StackPanel x:Name="HeroDots" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center"/>
-                    <Button x:Name="HeroNext" Width="26" Height="26" MinWidth="0" MinHeight="0"
-                            CornerRadius="13" Padding="0" Click="OnHeroNext" Background="#33000000">
-                        <FontIcon Glyph="&#xE76C;" FontSize="11" Foreground="White"/>
-                    </Button>
-                </StackPanel>
+                <!-- Large prev / next buttons on the banner edges. They sit above
+                     the FlipView so a click never falls through to a slide drag. -->
+                <Button x:Name="HeroPrev" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        Margin="14,0,0,0" Width="40" Height="40" MinWidth="0" MinHeight="0"
+                        CornerRadius="20" Padding="0" Click="OnHeroPrev" Background="#44000000"
+                        AutomationProperties.AutomationId="HeroPrevBtn" AutomationProperties.Name="HeroPrev"
+                        ToolTipService.ToolTip="上一张">
+                    <FontIcon Glyph="&#xE76B;" FontSize="15" Foreground="White"/>
+                </Button>
+                <Button x:Name="HeroNext" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Margin="0,0,14,0" Width="40" Height="40" MinWidth="0" MinHeight="0"
+                        CornerRadius="20" Padding="0" Click="OnHeroNext" Background="#44000000"
+                        AutomationProperties.AutomationId="HeroNextBtn" AutomationProperties.Name="HeroNext"
+                        ToolTipService.ToolTip="下一张">
+                    <FontIcon Glyph="&#xE76C;" FontSize="15" Foreground="White"/>
+                </Button>
+                <!-- pager dots, centred at the bottom -->
+                <StackPanel x:Name="HeroDots" Orientation="Horizontal" Spacing="7"
+                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14"/>
             </Grid>
         </Border>
 
@@ -354,7 +334,7 @@
                                      HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
                     </Grid>
                     <GridView x:Name="SecurityGrid" SelectionMode="None" IsItemClickEnabled="True"
-                              ItemClick="OnItemClick" Height="316"
+                              ItemClick="OnItemClick" Height="200"
                               ItemTemplate="{StaticResource StoreCardTemplate}"
                               ItemContainerStyle="{StaticResource ShelfItemStyle}"
                               ScrollViewer.HorizontalScrollBarVisibility="Hidden"
@@ -377,7 +357,7 @@
                                      HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
                     </Grid>
                     <GridView x:Name="ToolGrid" SelectionMode="None" IsItemClickEnabled="True"
-                              ItemClick="OnItemClick" Height="316"
+                              ItemClick="OnItemClick" Height="200"
                               ItemTemplate="{StaticResource StoreCardTemplate}"
                               ItemContainerStyle="{StaticResource ShelfItemStyle}"
                               ScrollViewer.HorizontalScrollBarVisibility="Hidden"
@@ -400,7 +380,7 @@
                                      HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
                     </Grid>
                     <GridView x:Name="AppearanceGrid" SelectionMode="None" IsItemClickEnabled="True"
-                              ItemClick="OnItemClick" Height="316"
+                              ItemClick="OnItemClick" Height="200"
                               ItemTemplate="{StaticResource StoreCardTemplate}"
                               ItemContainerStyle="{StaticResource ShelfItemStyle}"
                               ScrollViewer.HorizontalScrollBarVisibility="Hidden"
@@ -423,7 +403,7 @@
                                      HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
                     </Grid>
                     <GridView x:Name="ReportGrid" SelectionMode="None" IsItemClickEnabled="True"
-                              ItemClick="OnItemClick" Height="316"
+                              ItemClick="OnItemClick" Height="200"
                               ItemTemplate="{StaticResource StoreCardTemplate}"
                               ItemContainerStyle="{StaticResource ShelfItemStyle}"
                               ScrollViewer.HorizontalScrollBarVisibility="Hidden"
@@ -446,7 +426,7 @@
                                      HorizontalAlignment="Right" FontSize="12" Padding="4,0"/>
                     </Grid>
                     <GridView x:Name="OtherGrid" SelectionMode="None" IsItemClickEnabled="True"
-                              ItemClick="OnItemClick" Height="316"
+                              ItemClick="OnItemClick" Height="200"
                               ItemTemplate="{StaticResource StoreCardTemplate}"
                               ItemContainerStyle="{StaticResource ShelfItemStyle}"
                               ScrollViewer.HorizontalScrollBarVisibility="Hidden"

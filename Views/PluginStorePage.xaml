@@ -1,4 +1,4 @@
-﻿<Page
+<Page
     x:Class="SevenEndpoint.Console.Views.PluginStorePage"
     NavigationCacheMode="Enabled"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -52,7 +52,11 @@
                      reads through the whole card. -->
                 <Border CornerRadius="9" Width="176"
                         Background="{StaticResource StoreSurfaceBrush}"
-                        BorderBrush="{ThemeResource Border}" BorderThickness="1">
+                        BorderBrush="{ThemeResource Border}" BorderThickness="1"
+                        PointerEntered="OnCardPointerEntered"
+                        PointerExited="OnCardPointerExited"
+                        AutomationProperties.Name="{Binding Name}"
+                        AutomationProperties.HelpText="{Binding Description}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="118"/>
@@ -94,16 +98,41 @@
                                        Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding AuthorLine}" FontSize="11"
                                        Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding VersionLine}" FontSize="11"
-                                       Foreground="{ThemeResource Accent}" TextTrimming="CharacterEllipsis"/>
+                            <!-- version on the left, install-state chip on the
+                                 right. The chip only exists once the plugin is on
+                                 this machine, so a clean shelf has no badges. -->
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding VersionLine}" FontSize="11"
+                                           VerticalAlignment="Center"
+                                           Foreground="{ThemeResource Accent}" TextTrimming="CharacterEllipsis"/>
+                                <Border Grid.Column="1" CornerRadius="4" Padding="5,1"
+                                        VerticalAlignment="Center"
+                                        Background="{Binding StatusBg}"
+                                        Visibility="{Binding StatusVisibility}">
+                                    <TextBlock Text="{Binding StatusText}" FontSize="10"
+                                               FontWeight="SemiBold" Foreground="{Binding StatusFg}"/>
+                                </Border>
+                            </Grid>
                         </StackPanel>
+                        <!-- Hover veil. Kept as the LAST child of this grid so the
+                             pointer handlers can find it by index; opacity-only so
+                             a hover can never re-measure the card. -->
+                        <Border Grid.RowSpan="2" CornerRadius="9" Opacity="0" Tag="veil"
+                                Background="#0EFFFFFF" IsHitTestVisible="False"/>
                     </Grid>
                 </Border>
             </DataTemplate>
 
             <!-- Compact card: same three-layer frosted glass, content-driven height. -->
             <DataTemplate x:Key="CompactCardTemplate">
-                <Grid Width="250">
+                <Grid Width="250" AutomationProperties.Name="{Binding Name}"
+                      AutomationProperties.HelpText="{Binding Description}"
+                      PointerEntered="OnCardPointerEntered"
+                      PointerExited="OnCardPointerExited">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
@@ -130,6 +159,9 @@
                                        Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Grid>
+                    <!-- Hover veil: last child, toggled by the pointer handlers. -->
+                    <Border Grid.Row="0" CornerRadius="8" Opacity="0" Tag="veil"
+                            Background="#0EFFFFFF" IsHitTestVisible="False"/>
                 </Grid>
             </DataTemplate>
 
@@ -169,11 +201,16 @@
                 </Setter>
             </Style>
 
+            <!-- Flat item container: a bare ContentPresenter, so the default
+                 GridViewItem fill/padding can never peek around a card or
+                 reflow it (that was the hover bug). Highlighting lives INSIDE
+                 the card template instead, where pointer handlers are wired. -->
             <Style x:Key="ShelfItemStyle" TargetType="GridViewItem">
                 <Setter Property="Margin" Value="0,0,12,0"/>
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="MinWidth" Value="0"/>
                 <Setter Property="MinHeight" Value="0"/>
+                <Setter Property="UseSystemFocusVisuals" Value="True"/>
                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                 <Setter Property="VerticalContentAlignment" Value="Stretch"/>
                 <Setter Property="Template">
@@ -202,7 +239,15 @@
               overlay — placement is hidden, the key still works. -->
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="Escape" Modifiers="None" Invoked="OnEscInvoked"/>
+            <!-- Ctrl+F jumps straight into the dedicated search view. -->
+            <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnSearchAccelerator"/>
         </Grid.KeyboardAccelerators>
+        <!-- Thin indeterminate bar pinned to the window edge while the online
+             index is being re-checked. It replaces "the store feels frozen" with
+             a visible, non-blocking signal — the cached cards stay interactive. -->
+        <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Height="3"
+                     VerticalAlignment="Top" Margin="0,-24,0,0" Visibility="Collapsed"
+                     IsHitTestVisible="False" AutomationProperties.Name="正在检查插件索引"/>
         <!-- Whole page scrolls as one surface. Previously only the shelf area
              had a ScrollViewer while the hero/title/filter rows stayed fixed,
              which clipped the reco row against the static header on scroll.

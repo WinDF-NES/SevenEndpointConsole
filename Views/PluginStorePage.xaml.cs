@@ -37,6 +37,13 @@ public sealed class StoreCard
     public string Description { get; init; } = "";
     public string Tags { get; init; } = "";
     public string StatusLine { get; init; } = "";
+
+    /// <summary>Install-state chip in the card footer: "已安装" or "可更新".
+    /// Empty + collapsed for anything not on this machine.</summary>
+    public string StatusText { get; init; } = "";
+    public Visibility StatusVisibility { get; init; } = Visibility.Collapsed;
+    public Brush StatusBg { get; init; } = new SolidColorBrush();
+    public Brush StatusFg { get; init; } = new SolidColorBrush();
     /// <summary>Two ARGB stops for the tile's gradient header, assigned from a
     /// fixed palette by plugin id so a card keeps the same colour across
     /// rebuilds (no per-hover recolouring → no relayout churn).</summary>
@@ -86,6 +93,10 @@ public sealed partial class PluginStorePage : Page
     /// <summary>True while the dedicated search result view is shown instead of
     /// the home shelves. The filter bar is only visible in this mode.</summary>
     private bool _searchMode;
+
+    /// <summary>Where the home shelves were scrolled to before search opened.
+    /// Coming back from search used to dump the user at the top of the page.</summary>
+    private double _homeScroll;
     /// <summary>Guards the initial IsOn assignment so restoring the saved
     /// AI-shelf preference does not double-write settings or rebuild cards
     /// before the page has an index.</summary>
@@ -168,6 +179,12 @@ public sealed partial class PluginStorePage : Page
     }
 
     private void OnStoreMaterialChanged() => ApplyStoreMaterial();
+
+    /// <summary>Thin indeterminate bar at the window edge while a network
+    /// round-trip is in flight. Deliberately non-modal: the cached cards stay
+    /// clickable, so the store never looks frozen while GitHub answers.</summary>
+    private void SetBusy(bool on)
+        => BusyBar.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
 
     // ============ hero carousel ============
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _heroTimer;
@@ -356,10 +373,20 @@ public sealed partial class PluginStorePage : Page
 
     private static string T(string key) => Localization.T(key);
 
-    private static BitmapImage? Bitmap(string? path)
+    /// <summary>Decodes an image from disk. <paramref name="decodeWidth"/> caps
+    /// the decoded bitmap width — promo screenshots are 1080p+, and decoding
+    /// them at full size just to show them in a 560 px pane cost ~8 MB each and
+    /// made the detail sheet stutter open.</summary>
+    private static BitmapImage? Bitmap(string? path, int decodeWidth = 0)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
-        try { return new BitmapImage(new Uri(path, UriKind.Absolute)); }
+        try
+        {
+            var bmp = new BitmapImage();
+            if (decodeWidth > 0) bmp.DecodePixelWidth = decodeWidth;
+            bmp.UriSource = new Uri(path, UriKind.Absolute);
+            return bmp;
+        }
         catch (Exception) { return null; }
     }
 
@@ -370,12 +397,35 @@ public sealed partial class PluginStorePage : Page
     /// most once per artwork file (filter/refresh rebuilds never regenerate).
     /// Falls back to null (the header keeps its solid colour) on any error.</summary>
     private static readonly Dictionary<string, BitmapImage?> BlurCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> BloomInFlight = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly object BloomGate = new();
+
+    private static string BloomPath(string iconPath) => iconPath + ".bloom-v5-white.png";
+
+    /// <summary>Cache-or-file lookup only — this never generates. Producing the
+    /// artwork is a gaussian pass per plugin; doing 40+ of them inline during a
+    /// page build froze the store for seconds on first run. Missing sidecars are
+    /// built on the thread pool by <see cref="PrepareBloomsAsync"/> and the
+    /// cards are rebuilt once when they land.</summary>
     private static BitmapImage? BlurredHeader(string? iconPath)
     {
         if (string.IsNullOrEmpty(iconPath) || !File.Exists(iconPath)) return null;
         if (BlurCache.TryGetValue(iconPath, out var cached)) return cached;
 
-        BitmapImage? result = null;
+        var file = BloomPath(iconPath);
+        if (!File.Exists(file)) return null;    // scheduled, not on disk yet
+
+        BitmapImage? result;
+        try { result = new BitmapImage(new Uri(file, UriKind.Absolute)); }
+        catch (Exception) { result = null; }
+        BlurCache[iconPath] = result;
+        return result;
+    }
+
+    /// <summary>Generates one bloom sidecar. Pure GDI+: no XAML object is touched
+    /// here, so it is safe to call from any thread.</summary>
+    private static void BuildBloomFile(string iconPath)
+    {
         try
         {
             // v5 = saturated white-base bloom that sits UNDER the card's acrylic
@@ -439,11 +489,60 @@ public sealed partial class PluginStorePage : Page
 
                 canvas.Save(outPath, DrawingImaging.Png);
             }
-            result = new BitmapImage(new Uri(outPath, UriKind.Absolute));
+            // Done — the next rebuild picks the sidecar up through BlurredHeader.
         }
-        catch (Exception) { result = null; }
-        BlurCache[iconPath] = result;
-        return result;
+        catch (Exception)
+        {
+            // One unreadable icon must never take a shelf down with it.
+        }
+    }
+
+    /// <summary>Schedules every missing bloom sidecar on the thread pool (max 3
+    /// at a time — GDI+ decoding is CPU bound and 46 icons at once starves the
+    /// compositor), then rebuilds the cards exactly once so all headers appear
+    /// together instead of popping in one by one.</summary>
+    private async void PrepareBloomsAsync()
+    {
+        var missing = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in _index.Plugins)
+        {
+            var icon = PluginRepository.CacheFile(e, e.Icon);
+            if (string.IsNullOrEmpty(icon) || !File.Exists(icon)) continue;
+            if (!seen.Add(icon)) continue;
+            if (BlurCache.ContainsKey(icon) || File.Exists(BloomPath(icon))) continue;
+            lock (BloomGate)
+            {
+                if (!BloomInFlight.Add(icon)) continue;
+            }
+            missing.Add(icon);
+        }
+        if (missing.Count == 0) return;
+
+        try
+        {
+            await Task.Run(() =>
+            {
+                var options = new ParallelOptions { MaxDegreeOfParallelism = 3 };
+                Parallel.ForEach(missing, options, icon => BuildBloomFile(icon));
+            });
+        }
+        catch (Exception) { }
+        finally
+        {
+            lock (BloomGate)
+            {
+                foreach (var icon in missing) BloomInFlight.Remove(icon);
+            }
+        }
+
+        // BitmapImage is a XAML object: re-read the files on the UI thread.
+        foreach (var icon in missing)
+        {
+            BlurCache.Remove(icon);
+            BlurredHeader(icon);
+        }
+        if (!_busy) BuildCards();
     }
 
     /// <summary>Pick the most saturated, mid-bright pixels from a tiny icon
@@ -588,7 +687,9 @@ public sealed partial class PluginStorePage : Page
         BuildCards();
 
         StatusText.Text = T("Plug_Checking");
+        SetBusy(true);
         var (index, online) = await PluginRepository.GetIndexAsync();
+        SetBusy(false);
         if (!online)
         {
             StatusText.Text = T("Plug_Offline");
@@ -611,9 +712,11 @@ public sealed partial class PluginStorePage : Page
         try
         {
             using var warmCts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            SetBusy(true);
             await PluginRepository.WarmCacheAsync(index, warmCts.Token).ConfigureAwait(true);
         }
         catch (Exception) { }
+        finally { SetBusy(false); }
         BuildCards();
         var keep = HeroFlip.SelectedIndex;
         BuildHero();
@@ -676,6 +779,7 @@ public sealed partial class PluginStorePage : Page
     private void OnEnterSearch(object sender, RoutedEventArgs e)
     {
         _searchMode = true;
+        _homeScroll = PageScroll.VerticalOffset;
         HeroBanner.Visibility = Visibility.Collapsed;
         FilterPanel.Visibility = Visibility.Visible;
         ShelvesHost.Visibility = Visibility.Collapsed;
@@ -700,12 +804,25 @@ public sealed partial class PluginStorePage : Page
         FilterPanel.Visibility = Visibility.Collapsed;
         ShelvesHost.Visibility = Visibility.Visible;
         SearchHost.Visibility = Visibility.Collapsed;
-        PageScroll.ChangeView(null, 0, null, true);
         SearchEntryButton.Visibility = Visibility.Visible;
         ExitSearchButton.Visibility = Visibility.Collapsed;
         ApplyFilterLabels();
         BuildCategoryChips();
         BuildCards();
+        // Layout has to finish re-showing the shelves before the old offset is
+        // valid again, so the restore is deferred one tick.
+        var restore = _homeScroll;
+        DispatcherQueue.TryEnqueue(() => PageScroll.ChangeView(null, restore, null, true));
+    }
+
+    /// <summary>Ctrl+F: open the search view from anywhere on the page and put
+    /// the caret in the box. Inside search it just refocuses the query.</summary>
+    private void OnSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (!_searchMode) OnEnterSearch(this, new RoutedEventArgs());
+        SearchBox.Focus(FocusState.Programmatic);
+        SearchBox.SelectAll();
     }
 
     /// <summary>Keep the result GridView at 2–8 columns as the window resizes,
@@ -902,7 +1019,16 @@ public sealed partial class PluginStorePage : Page
                 Entry = e,
                 Name = e.Name,
                 AuthorLine = e.Author,
-                VersionLine = "v" + e.Version + (installed ? "  ·  " + T("Plug_Installed") : ""),
+                VersionLine = "v" + e.Version,
+                StatusText = updatable ? T("Plug_UpdateBadge")
+                    : installed ? T("Plug_Installed") : "",
+                StatusVisibility = installed ? Visibility.Visible : Visibility.Collapsed,
+                StatusBg = updatable
+                    ? Res("AccentSoft", ARGB(0x33, 0x4C, 0xC2, 0xA0))
+                    : new SolidColorBrush(ARGB(0x1A, 0x80, 0x80, 0x80)),
+                StatusFg = updatable
+                    ? Res("Accent", ARGB(0xFF, 0x4C, 0xC2, 0xA0))
+                    : Res("Muted", ARGB(0xFF, 0x8A, 0x8A, 0x8A)),
                 CardC1 = tile.A,
                 CardC2 = tile.B,
                 Description = e.Description,
@@ -961,7 +1087,18 @@ public sealed partial class PluginStorePage : Page
             ? T("Plug_All") + "  (" + cards.Count + ")"
             : "\"" + _search + "\"  (" + cards.Count + ")";
         SearchEmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // Header blooms are precomputed off-thread; any sidecar still missing is
+        // scheduled here and back-filled with a single rebuild when it lands.
+        PrepareBloomsAsync();
     }
+
+    /// <summary>Theme-aware brush lookup with a literal fallback, so a resource
+    /// rename degrades to a readable chip instead of an invisible one.</summary>
+    private static Brush Res(string key, Windows.UI.Color fallback)
+        => Application.Current.Resources.TryGetValue(key, out var v) && v is Brush b
+            ? b
+            : new SolidColorBrush(fallback);
 
     private static void BindShelf(
         GridView grid, StackPanel shelf,
@@ -1092,13 +1229,43 @@ public sealed partial class PluginStorePage : Page
 
     // ============ cards ============
 
-    // Card tiles are intentionally static. The former hover handler rewrote
-    // BorderThickness (1 → 1.4) on every PointerEntered/Exited. Because the
-    // cards live in a virtualised GridView, that layout-property change forced
-    // a re-measure of the item under the cursor; the new geometry fired another
-    // pointer transition, feeding a reflow loop that showed up as flicker,
-    // displaced tiles and torn posters. WinUI's native GridViewItem pointer
-    // visual now provides the hover feedback without touching layout.
+    // Card hover = one translucent veil declared as the LAST child of each card
+    // template, toggled from the template root's pointer handlers. Two earlier
+    // attempts are worth remembering: a VisualState hover on the re-templated
+    // GridViewItem never fires (ListViewBase never enters CommonStates for a
+    // bare ContentPresenter), and handlers declared inside a Style's
+    // ControlTemplate are silently not wired. Handlers on the DataTemplate root
+    // do fire, and the veil only animates Opacity, so hovering cannot reflow the
+    // card the way the old BorderThickness hover did.
+
+    private static void SetCardVeil(object sender, double opacity)
+    {
+        // Card root is either a Border wrapping the layout grid (shelf card) or
+        // that grid itself (compact card); the veil is tagged "veil" inside it.
+        // Tagged lookup instead of an index: a later template tweak can reorder
+        // children without silently pointing the hover at the wrong layer.
+        Panel? host = sender switch
+        {
+            Border b => b.Child as Panel,
+            Panel p => p,
+            _ => null,
+        };
+        if (host is null) return;
+        for (var i = host.Children.Count - 1; i >= 0; i--)
+        {
+            if (host.Children[i] is FrameworkElement fe && (fe.Tag as string) == "veil")
+            {
+                fe.Opacity = opacity;
+                return;
+            }
+        }
+    }
+
+    private void OnCardPointerEntered(object sender, PointerRoutedEventArgs e)
+        => SetCardVeil(sender, 1);
+
+    private void OnCardPointerExited(object sender, PointerRoutedEventArgs e)
+        => SetCardVeil(sender, 0);
 
     private async void OnRefresh(object sender, RoutedEventArgs e)
     {
@@ -1107,7 +1274,9 @@ public sealed partial class PluginStorePage : Page
         if (_busy) return;
         RefreshButton.IsEnabled = false;
         StatusText.Text = T("Plug_Checking");
+        SetBusy(true);
         var (index, online) = await PluginRepository.GetIndexAsync();
+        SetBusy(false);
         RefreshButton.IsEnabled = true;
         if (!online)
         {
@@ -1158,7 +1327,7 @@ public sealed partial class PluginStorePage : Page
         var shots = new List<BitmapImage>();
         foreach (var rel in e.Screenshots)
         {
-            var image = Bitmap(PluginRepository.CacheFile(e, rel));
+            var image = Bitmap(PluginRepository.CacheFile(e, rel), 1200);
             if (image is not null) shots.Add(image);
         }
         ShotFlip.ItemsSource = shots;
@@ -1278,11 +1447,21 @@ public sealed partial class PluginStorePage : Page
 
     private void OnDetailCardPointer(object sender, PointerRoutedEventArgs e) => e.Handled = true;
 
+    /// <summary>Esc is the page-level "back": it closes the detail sheet first,
+    /// then leaves the search view. One key, no hunting for a button.</summary>
     private void OnEscInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (DetailPane.Visibility != Visibility.Visible) return;
-        args.Handled = true;
-        CloseDetailPane();
+        if (DetailPane.Visibility == Visibility.Visible)
+        {
+            args.Handled = true;
+            CloseDetailPane();
+            return;
+        }
+        if (_searchMode)
+        {
+            args.Handled = true;
+            OnExitSearch(this, new RoutedEventArgs());
+        }
     }
 
     private async void OnHomepageClick(object sender, RoutedEventArgs e)

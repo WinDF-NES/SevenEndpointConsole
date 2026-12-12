@@ -72,25 +72,28 @@ jobs:
           Compress-Archive -Path $stage -DestinationPath SevenEndpoint-FleetServer.zip -Force
           Get-Item SevenEndpoint-FleetServer.zip | Select-Object Name,Length
 
-      # 仓库里那份 .cwplugin 是构建产物，容易和 .py/.qml 源码脱节；
-      # 这里按固定文件清单从源码现打一份，保证附件与源码同版本。
-      - name: 重新打包 .cwplugin（与源码同步）
-        shell: python
+      # 仓库里那份 .cwplugin 是构建产物，容易和 .py/.qml 源码脱节，所以每次
+      # 从源码现打。插件广场的规范是「.cwplugin 装机用、.zip 传广场用」，
+      # 两者内容相同、只是扩展名不同，缺一个商店详情页就少一条下载路径。
+      #
+      # 优先用官方 cw-plugin-pack（来自 class-widgets-sdk），保证与插件广场
+      # 的校验口径一致；PyPI 抽风时回退到仓库内脚本，产物逐文件相同。
+      - name: 打包 Class Widgets 插件（.cwplugin + .zip）
+        shell: bash
         run: |
-          import pathlib, zipfile
-          src = pathlib.Path("plugins/com.windf.bridge-link-cw/classwidgets2")
-          out = pathlib.Path("out/sevenendpoint-classwidgets2.cwplugin")
-          out.parent.mkdir(parents=True, exist_ok=True)
-          files = ["cwplugin.json", "main.py", "linkage.py", "icon.png",
-                   "assets/security.qml", "assets/scan.qml",
-                   "assets/course.qml", "assets/settings.qml"]
-          missing = [f for f in files if not (src / f).is_file()]
-          if missing:
-              raise SystemExit("missing: " + ", ".join(missing))
-          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-              for f in files:
-                  z.write(src / f, f)
-          print("packed", out.name, out.stat().st_size, "bytes,", len(files), "files")
+          set -euo pipefail
+          SRC=plugins/com.windf.bridge-link-cw/classwidgets2
+          mkdir -p out
+          if python -m pip install -q class-widgets-sdk 2>/dev/null \
+             && command -v cw-plugin-pack >/dev/null 2>&1; then
+            echo "使用官方 cw-plugin-pack"
+            cw-plugin-pack "$SRC" -o out/sevenendpoint-classwidgets2.cwplugin
+            cw-plugin-pack "$SRC" --format zip -o out/sevenendpoint-classwidgets2.zip
+          else
+            echo "::warning::cw-plugin-pack 不可用，改用 tools/pack_cwplugin.py"
+            python tools/pack_cwplugin.py "$SRC" out
+          fi
+          ls -l out/
 
       - name: 创建或更新 Release
         shell: bash
@@ -115,6 +118,7 @@ jobs:
           for f in publish/SevenEndpointConsole.exe publish/WebView2Loader.dll \
                    SevenEndpoint-FleetServer.zip \
                    out/sevenendpoint-classwidgets2.cwplugin \
+                   out/sevenendpoint-classwidgets2.zip \
                    plugins/com.windf.bridge-link/classisland/sevenendpoint-classisland.cipx; do
             if [ -f "$f" ]; then
               FILES+=("$f")

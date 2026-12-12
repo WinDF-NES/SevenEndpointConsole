@@ -5,9 +5,10 @@ namespace SevenEndpoint.Console.Services;
 
 /// <summary>
 /// Fleet client. Every operation is a real HTTP call against FleetCloud.BaseUrl
-/// (loopback in this local build). When the central service exists, only the
-/// base URL and a token scheme need to change — the page keeps using the same
-/// methods and the same join/verify handshake.
+/// (the live service at sevenep.newera2625.top). The protocol mirrors the
+/// SevenEndpoint-Live bundle: direct bind with the account's 6-digit PIN, member
+/// token for heartbeat/policy/commands, binary JPEG frames for live view, and
+/// the two-sided leave handshake.
 /// </summary>
 public static class FleetClient
 {

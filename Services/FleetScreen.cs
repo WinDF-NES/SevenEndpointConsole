@@ -9,7 +9,8 @@ namespace SevenEndpoint.Console.Services;
 /// Remote desktop backend for the fleet console. Two halves:
 ///
 ///  - Capture: GDI screen grab of the primary monitor, downscaled and JPEG
-///    encoded (~45 quality), uploaded as base64 while a viewer is attached.
+///    encoded (~45 quality), uploaded as raw JPEG (binary frame route) while a
+///    viewer is attached.
 ///  - Control: SendInput injection of mouse/keyboard events on the same
 ///    monitor. Coordinates arrive normalized (0..1) so the web console works
 ///    regardless of the two sides' resolutions.

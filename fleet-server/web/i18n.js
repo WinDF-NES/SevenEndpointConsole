@@ -5,22 +5,66 @@
  * 语言存 localStorage("se_lang")，默认跟随 navigator.language。 */
 window.I18N = (function () {
   var zh = {
+    "top.mySpace": "我的空间", "top.copyCode": "点击复制绑定码",
+    "top.roleAdmin": "管理员", "top.roleUser": "用户",
+    "nav.myDevices": "我的设备", "nav.myShares": "我的分享",
+    "stat.myDevices": "我的设备", "stat.offline": "离线", "stat.bound": "分享绑定",
+    "st.online": "在线", "st.offline": "离线",
+    "tbl.device": "设备", "tbl.status": "状态", "tbl.ip": "IP", "tbl.lastSeen": "最后心跳",
+    "tbl.share": "分享", "tbl.shareCount": "个分享", "tbl.type": "类型", "tbl.code": "验证码",
+    "tbl.time": "时间", "tbl.actions": "操作", "tbl.joined": "加入时间", "tbl.owner": "所有者",
+    "tbl.myPerms": "我的权限", "devices.detail": "设备详情", "devices.ownerSelf": "所有者（我）",
+    "devices.ownerShare": "来自 {n} 的分享", "devices.sharedBadge": "分享设备", "devices.allPerms": "全部权限", "devices.noPerm": "无权限",
+    "tbl.perms": "权限", "tbl.bound": "已绑定", "tbl.created": "创建时间", "tbl.user": "用户",
+    "tbl.email": "邮箱", "tbl.boundAt": "绑定时间", "tbl.join": "加入", "tbl.leave": "退出",
+    "dev.join": "加入", "dev.last": "心跳", "btn.share": "分享", "btn.remove": "移除",
+    "devSel.label": "设备", "devSel.hint": "这台设备的策略独立保存",
+    "devSel.hintHistory": "只看这台设备的命令记录", "devSel.none": "暂无设备", "devSel.all": "全部设备",
+    "devices.h1": "我的设备", "devices.desc": "用绑定码把客户端接入你的空间，再决定分享给谁",
+    "devices.bindCode": "我的绑定码", "devices.copyCode": "复制绑定码",
+    "devices.bindPin": "绑定验证码", "devices.copyPin": "复制验证码",
+    "devices.howTitle": "设备绑定方法",
+    "devices.step1": "客户端打开「设备接入」，服务器地址填 https://sevenep.newera2625.top",
+    "devices.step2": "填入上面的绑定码和 6 位验证码，再填设备名称，点「直接绑定」",
+    "devices.step3": "验证通过后立即加入设备列表，不需要审核、不需要等待",
+    "devices.step4": "重装客户端可再次用绑定码 + 验证码绑定，旧凭证会自动失效",
+    "devices.pending": "退出申请", "devices.list": "设备列表",
+    "devices.rejectTitle": "拒绝这条申请", "devices.rejectTip": "拒绝后设备需要重新发起申请。",
+    "devices.removeTitle": "移除设备", "devices.removeTip": "确定把「{n}」从我的空间移除？移除后其凭证立即失效。",
+    "share.title": "分享设备", "share.pwdLabel": "分享密码（访问链接的人必须输入）",
+    "share.pwdPh": "至少 4 位，自己设一个", "share.noteLabel": "备注（可选）",
+    "share.notePh": "例如：给同事临时排查用", "share.create": "生成分享链接",
+    "share.okTip": "链接已生成，把它和密码一起发给对方",
+    "share.copy": "复制", "share.warn": "删除这条分享会让所有已绑定的人立即失效。",
+    "share.manage": "去我的分享", "share.pwdShort": "分享密码至少 4 位",
+    "shares.h1": "我的分享", "shares.desc": "管理分享出去的设备、访问密码和绑定的人",
+    "shares.list": "我分享出去的设备", "shares.sharedToMe": "别人分享给我的设备",
+    "shares.resetTitle": "重置分享密码", "shares.detailTitle": "分享详情",
+    "shares.ownerLabel": "设备归属", "shares.urlLabel": "链接", "shares.createdLabel": "创建时间",
+    "shares.delTitle": "删除分享", "shares.delTip": "删除后链接立即失效，已绑定的 {n} 人会全部解绑。",
+    "shares.delOk": "已删除，解绑 {n} 人", "shares.permOk": "权限已更新",
+    "shares.unbindTitle": "解除此人绑定", "shares.unbindTip": "解除后该用户立即失去这台设备的访问权限。",
+    "shares.unbindOk": "已解除绑定", "shares.pwdOk": "分享密码已更新",
+    "perm.view": "可观看", "perm.control": "可控制", "perm.command": "可执行命令", "perm.policy": "可改策略", "perm.ro": "只读",
+    "msg.copied": "已复制", "msg.okDone": "操作成功", "m.close": "关闭",
+    "dash.pending": "待审批设备", "dash.goDevices": "去我的设备 ›", "dash.myDevices": "设备列表",
+    "dash.devCount": "{n} 台设备", "dash.manage": "管理", "dash.noDevices": "还没有设备",
+    "top.website": "官方网站",
     "doc.title": "集控管理平台 · SevenEndpoint",
-    "brand": "集控管理平台",
+    "brand": "SevenEndpoint",
     "login.title": "集控管理平台",
     "login.sub": "SevenEndpoint Console · 管理员登录",
     "login.user": "用户名", "login.pwd": "密码", "login.btn": "登 录",
-    "login.foot": "首次部署默认账号 <b>admin / admin123</b>，登录后请立即修改密码",
     "login.themeTitle": "切换主题（浅色/深色/自动）",
     "navg.work": "工作台", "navg.policy": "策略与管控", "navg.ops": "运维", "navg.sys": "系统",
-    "nav.dashboard": "概览", "nav.teams": "团队管理", "nav.devices": "设备管理",
+    "nav.dashboard": "概览", "nav.teams": "团队管理", "nav.devices": "我的设备", "nav.shares": "我的分享",
     "nav.requests": "加入审批", "nav.leaves": "退出审批", "nav.features": "功能限制",
     "nav.apps": "软件管控", "nav.policy": "全局策略", "nav.manage": "管理",
     "nav.command": "远程命令", "nav.rdp": "远程桌面", "nav.history": "命令历史",
     "nav.logs": "日志审计", "nav.settings": "系统设置",
     "top.cur": "当前团队", "top.noTeam": "未选择团队", "top.refresh": "↻ 刷新",
     "top.lang": "界面语言", "top.admin": "管", "top.adminName": "管理员", "top.role": "管理员",
-    "top.chpwd": "修改密码", "top.logout": "退出登录",
+    "top.profile": "个人中心", "top.chpwd": "修改密码", "top.logout": "退出登录",
     "conn.connecting": "连接中…", "conn.ok": "云端已连接", "conn.fail": "连接失败",
     "stat.teams": "团队", "stat.devices": "设备", "stat.online": "在线", "stat.pending": "待审",
     "dash.hi": "你好，管理员", "dash.work": "工作台", "dash.workSub": "常用管理功能入口",
@@ -33,8 +77,8 @@ window.I18N = (function () {
     "th.pending": "待审", "th.created": "创建时间", "th.actions": "操作",
     "act.manage": "管理", "act.del": "删除", "act.remove": "移除", "act.approve": "通过",
     "act.reject": "拒绝", "act.dismiss": "驳回",
-    "devices.h1": "设备管理", "devices.desc": "查看已加入团队的设备与在线状态",
-    "devices.list": "成员列表", "devices.emptySel": "请选择团队", "devices.empty": "还没有设备加入",
+    "devices.h1": "我的设备", "devices.desc": "用绑定码把客户端接入你的空间，再决定分享给谁",
+    "devices.list": "设备列表", "devices.emptySel": "请先绑定设备", "devices.empty": "还没有设备加入",
     "th.devname": "设备名称", "th.status": "状态", "th.ip": "IP", "th.joined": "加入时间",
     "th.lasthb": "最后心跳",
     "req.h1": "加入审批", "req.desc": "读取验证码并告知客户端用户，完成加入",
@@ -46,9 +90,9 @@ window.I18N = (function () {
     "th.code": "验证码", "th.time": "申请时间",
     "st.off": "离线", "cmd.none": "暂无命令", "dash.none": "暂无活动",
     "feat.h1": "功能限制", "feat.desc": "禁用客户端指定功能，被禁用的入口将在客户端隐藏或不可访问",
-    "feat.lock": "当前团队未选中，策略配置不可用", "feat.title": "功能开关",
+    "feat.lock": "请先在右上角选择设备", "feat.title": "功能开关",
     "feat.sub": "关闭 = 客户端禁用",
-    "feat.emptySel": "请先在右上角选择团队，再配置功能限制",
+    "feat.emptySel": "请先在右上角选择设备，再配置功能限制",
     "f.dash": "概览仪表盘", "f.notis": "通知中心", "f.events": "事件记录", "f.inter": "拦截记录",
     "f.quar": "隔离区", "f.chains": "攻击链", "f.logs": "日志", "f.fleet": "集控中心",
     "f.scan": "病毒扫描", "f.cloud": "云端扫描", "f.perm": "权限管理", "f.cleanup": "垃圾清理",
@@ -59,7 +103,7 @@ window.I18N = (function () {
     "apps.add": "添加",
     "apps.hint": "填写进程名（不含 .exe）。客户端会定时检测并终止这些进程。支持常见程序：qq、wechat、douyin、steam、lol 等。",
     "apps.list": "禁用软件列表", "apps.none": "暂无禁用软件",
-    "pol.h1": "全局策略", "pol.desc": "团队级总开关与策略说明", "pol.title": "策略开关",
+    "pol.h1": "全局策略", "pol.desc": "每台设备一套策略，选中设备后单独配置", "pol.title": "策略开关",
     "pol.enabled": "启用集控策略", "pol.enabledDesc": "关闭后客户端不再应用任何策略",
     "pol.scan": "允许客户端主动扫描", "pol.scanDesc": "关闭后客户端扫描功能不可用",
     "pol.commands": "允许接收远程命令", "pol.commandsDesc": "关闭后客户端忽略云端下发的命令",
@@ -116,7 +160,7 @@ window.I18N = (function () {
     "opt.full": "完整（总是上传）", "opt.ask": "每次询问", "opt.quarantine": "隔离",
     "opt.delete": "删除", "opt.keep": "保留",
     "opt.fullLang": "完整支持", "opt.fallbackLang": "注册语言（工作台回退英文）",
-    "cmd.h1": "远程命令", "cmd.desc": "向指定设备或全团队下发命令", "cmd.h": "命令下发",
+    "cmd.h1": "远程命令", "cmd.desc": "向指定设备下发命令", "cmd.h": "命令下发",
     "cmd.all": "全部设备", "cmd.textPh": "命令内容（消息文字 / 网址 / 命令）", "cmd.send": "下发",
     "cmd.presets": "快捷：", "p.alert": "安全提醒", "p.scan": "立即扫描", "p.lock": "锁屏",
     "p.rf": "刷新策略", "cmd.recent": "最近命令",
@@ -127,8 +171,8 @@ window.I18N = (function () {
     "rdp.h": "观看会话", "rdp.na": "未开始", "rdp.target": "目标设备",
     "rdp.watch": "开始观看", "rdp.stop": "停止观看", "rdp.allow": "允许控制（鼠标/键盘）",
     "rdp.empty": "选择设备并点击「开始观看」",
-    "rdp.hint": "提示：观看时设备约每秒上传 1 帧屏幕画面；开启控制后，在画面上的点击 / 滚轮 / 键盘操作将直接作用于设备。策略页可随时关闭「允许观看」「允许远程控制」。观看中请勿同时打开多个观看窗口。",
-    "rdp.live": "（观看中）", "rdp.none": "团队内暂无设备",
+    "rdp.hint": "提示：观看时画面通过实时长连接传输，设备推帧越快越流畅；开启控制后，在画面上的点击 / 滚轮 / 键盘操作将直接作用于设备。手机上可用「触控板」模式（单指滑动移动指针、轻点左键、长按拖动、双指轻点右键、双指滑动滚轮）或「直接触屏」模式，双击画面放大查看。策略页可随时关闭「允许观看」「允许远程控制」。",
+    "rdp.live": "（观看中）", "rdp.none": "还没有可用的设备",
     "hist.h1": "命令历史", "hist.desc": "所有下发命令的状态与回执", "hist.h": "命令记录",
     "hist.none": "暂无命令记录",
     "th.time": "时间", "th.type": "类型", "th.content": "内容", "th.target": "目标",
@@ -172,7 +216,7 @@ window.I18N = (function () {
     "msg.loggingIn": "登录中…", "msg.loginFail": "登录失败", "msg.loggedOut": "已退出登录",
     "msg.pwdShort": "新密码至少 6 位", "msg.pwdMismatch": "两次输入的新密码不一致",
     "msg.pwdOk": "密码已修改", "msg.pwdFail": "修改失败",
-    "msg.selTeam": "请先选择团队", "msg.quietPair": "停用时段需要开始与结束成对填写",
+    "msg.selTeam": "请先选择设备", "msg.quietPair": "停用时段需要开始与结束成对填写",
     "msg.manageSaved": "管理设置已保存并下发", "msg.saveFail": "保存失败",
     "msg.switched": "已切换到团队 {c}", "msg.deleted": "已删除", "msg.delFail": "删除失败",
     "msg.removed": "已移除", "msg.rmFail": "移除失败", "msg.rejected": "已拒绝",
@@ -187,22 +231,66 @@ window.I18N = (function () {
   };
 
   var en = {
+    "top.mySpace": "My space", "top.copyCode": "Tap to copy bind code",
+    "top.roleAdmin": "Administrator", "top.roleUser": "User",
+    "nav.myDevices": "My devices", "nav.myShares": "My shares",
+    "stat.myDevices": "Devices", "stat.offline": "Offline", "stat.bound": "Share binds",
+    "st.online": "Online", "st.offline": "Offline",
+    "tbl.device": "Device", "tbl.status": "Status", "tbl.ip": "IP", "tbl.lastSeen": "Last seen",
+    "tbl.share": "Shares", "tbl.shareCount": "shares", "tbl.type": "Type", "tbl.code": "Code",
+    "tbl.time": "Time", "tbl.actions": "Actions", "tbl.joined": "Joined", "tbl.owner": "Owner",
+    "tbl.myPerms": "My permissions", "devices.detail": "Device details", "devices.ownerSelf": "Owner (me)",
+    "devices.ownerShare": "Shared by {n}", "devices.sharedBadge": "Shared", "devices.allPerms": "All permissions", "devices.noPerm": "No permission",
+    "tbl.perms": "Permissions", "tbl.bound": "Bound", "tbl.created": "Created", "tbl.user": "User",
+    "tbl.email": "Email", "tbl.boundAt": "Bound at", "tbl.join": "join", "tbl.leave": "leave",
+    "dev.join": "Joined", "dev.last": "Heartbeat", "btn.share": "Share", "btn.remove": "Remove",
+    "devSel.label": "Device", "devSel.hint": "Saved per device",
+    "devSel.hintHistory": "Commands for this device only", "devSel.none": "No devices yet", "devSel.all": "All devices",
+    "devices.h1": "My devices", "devices.desc": "Bind clients with your code, then decide who to share with",
+    "devices.bindCode": "My bind code", "devices.copyCode": "Copy bind code",
+    "devices.bindPin": "Binding PIN", "devices.copyPin": "Copy PIN",
+    "devices.howTitle": "How to bind a device",
+    "devices.step1": "Open Device Access in the client, server: https://sevenep.newera2625.top",
+    "devices.step2": "Enter the bind code and 6-digit PIN, then enter a device name and tap Bind",
+    "devices.step3": "The device appears immediately — no approval or waiting",
+    "devices.step4": "After reinstalling, bind again with code + PIN; the old credential is revoked",
+    "devices.pending": "Leave requests", "devices.list": "Devices",
+    "devices.rejectTitle": "Reject this request", "devices.rejectTip": "The device will need to apply again.",
+    "devices.removeTitle": "Remove device", "devices.removeTip": "Remove \"{n}\" from your space? Its credential stops working immediately.",
+    "share.title": "Share device", "share.pwdLabel": "Share password (required to open the link)",
+    "share.pwdPh": "At least 4 characters", "share.noteLabel": "Note (optional)",
+    "share.notePh": "e.g. for a colleague to troubleshoot", "share.create": "Generate link",
+    "share.okTip": "Link generated — send it together with the password",
+    "share.copy": "Copy", "share.warn": "Deleting this share unbinds everyone immediately.",
+    "share.manage": "My shares", "share.pwdShort": "Password must be at least 4 characters",
+    "shares.h1": "My shares", "shares.desc": "Manage shared devices, passwords and bound users",
+    "shares.list": "Devices I shared", "shares.sharedToMe": "Devices shared with me",
+    "shares.resetTitle": "Reset share password", "shares.detailTitle": "Share details",
+    "shares.ownerLabel": "Owner", "shares.urlLabel": "Link", "shares.createdLabel": "Created",
+    "shares.delTitle": "Delete share", "shares.delTip": "The link dies instantly and {n} bound users are unbound.",
+    "shares.delOk": "Deleted, {n} unbound", "shares.permOk": "Permissions updated",
+    "shares.unbindTitle": "Unbind this user", "shares.unbindTip": "The user loses access immediately.",
+    "shares.unbindOk": "Unbound", "shares.pwdOk": "Password updated",
+    "perm.view": "View", "perm.control": "Control", "perm.command": "Commands", "perm.policy": "Policy", "perm.ro": "Read-only",
+    "msg.copied": "Copied", "msg.okDone": "Done", "m.close": "Close",
+    "dash.pending": "Pending devices", "dash.goDevices": "My devices ›", "dash.myDevices": "Device list",
+    "dash.devCount": "{n} devices", "dash.manage": "Manage", "dash.noDevices": "No devices yet",
+    "top.website": "Product site",
     "doc.title": "Fleet Management Console · SevenEndpoint",
-    "brand": "Fleet Management Console",
+    "brand": "SevenEndpoint",
     "login.title": "Fleet Management Console",
     "login.sub": "SevenEndpoint Console · Administrator sign-in",
     "login.user": "Username", "login.pwd": "Password", "login.btn": "Sign in",
-    "login.foot": "First deployment defaults to <b>admin / admin123</b> — change the password immediately after signing in",
     "login.themeTitle": "Switch theme (light/dark/auto)",
     "navg.work": "Workbench", "navg.policy": "Policy & Control", "navg.ops": "Operations", "navg.sys": "System",
-    "nav.dashboard": "Overview", "nav.teams": "Teams", "nav.devices": "Devices",
+    "nav.dashboard": "Overview", "nav.teams": "Teams", "nav.devices": "My devices", "nav.shares": "My shares",
     "nav.requests": "Join Approvals", "nav.leaves": "Leave Approvals", "nav.features": "Feature Locks",
     "nav.apps": "App Control", "nav.policy": "Global Policy", "nav.manage": "Manage",
     "nav.command": "Remote Commands", "nav.rdp": "Remote Desktop", "nav.history": "Command History",
     "nav.logs": "Audit Logs", "nav.settings": "Settings",
     "top.cur": "Current team", "top.noTeam": "No team selected", "top.refresh": "↻ Refresh",
     "top.lang": "Language", "top.admin": "A", "top.adminName": "Administrator", "top.role": "Administrator",
-    "top.chpwd": "Change password", "top.logout": "Sign out",
+    "top.profile": "Profile", "top.chpwd": "Change password", "top.logout": "Sign out",
     "conn.connecting": "Connecting…", "conn.ok": "Cloud connected", "conn.fail": "Connection failed",
     "stat.teams": "Teams", "stat.devices": "Devices", "stat.online": "Online", "stat.pending": "Pending",
     "dash.hi": "Hello, administrator", "dash.work": "Workbench", "dash.workSub": "Quick access to common tools",
@@ -215,7 +303,7 @@ window.I18N = (function () {
     "th.pending": "Pending", "th.created": "Created", "th.actions": "Actions",
     "act.manage": "Manage", "act.del": "Delete", "act.remove": "Remove", "act.approve": "Approve",
     "act.reject": "Reject", "act.dismiss": "Dismiss",
-    "devices.h1": "Devices", "devices.desc": "View devices joined to the team and their online status",
+    "devices.h1": "My devices", "devices.desc": "Bind clients with your code, then decide who to share with",
     "devices.list": "Member list", "devices.emptySel": "Select a team first", "devices.empty": "No devices have joined yet",
     "th.devname": "Device", "th.status": "Status", "th.ip": "IP", "th.joined": "Joined",
     "th.lasthb": "Last heartbeat",
@@ -310,7 +398,7 @@ window.I18N = (function () {
     "rdp.h": "Viewing session", "rdp.na": "Not started", "rdp.target": "Target device",
     "rdp.watch": "Start watching", "rdp.stop": "Stop watching", "rdp.allow": "Allow control (mouse/keyboard)",
     "rdp.empty": "Pick a device and click “Start watching”",
-    "rdp.hint": "Note: while watching, the device uploads about 1 frame per second; with control enabled, clicks / wheel / keys on the picture act directly on the device. “Allow viewing” and “Allow remote control” can be turned off anytime on the Policy page. Do not open multiple viewing windows at once.",
+    "rdp.hint": "Note: the picture is delivered over a live connection; the faster the device pushes frames, the smoother it gets; with control enabled, clicks / wheel / keys on the picture act directly on the device. On phones you can use Touchpad mode (one-finger drag moves the pointer, tap = left click, long-press drag = drag, two-finger tap = right click, two-finger swipe = wheel) or Direct touch mode; double-tap the picture to zoom. “Allow viewing” and “Allow remote control” can be turned off anytime on the Policy page.",
     "rdp.live": " (viewing)", "rdp.none": "No devices in this team",
     "hist.h1": "Command History", "hist.desc": "Status and receipts of every issued command", "hist.h": "Command log",
     "hist.none": "No command history",
@@ -371,7 +459,8 @@ window.I18N = (function () {
   };
 
   // 繁體中文：以简体表为基底的完整繁化
-  var tw = {};
+  var tw = {
+    "top.website": "官方網站",};
   (function () {
     var map = {
       "集控管理平台": "集控管理平臺", "管理员登录": "管理員登入", "用户名": "使用者名稱", "密码": "密碼",
@@ -480,7 +569,7 @@ window.I18N = (function () {
       "观看会话": "觀看工作階段", "未开始": "未開始", "目标设备": "目標裝置",
       "开始观看": "開始觀看", "停止观看": "停止觀看", "允许控制（鼠标/键盘）": "允許控制（滑鼠/鍵盤）",
       "选择设备并点击「开始观看」": "選擇裝置並點擊「開始觀看」",
-      "提示：观看时设备约每秒上传 1 帧屏幕画面；开启控制后，在画面上的点击 / 滚轮 / 键盘操作将直接作用于设备。策略页可随时关闭「允许观看」「允许远程控制」。观看中请勿同时打开多个观看窗口。": "提示：觀看時裝置約每秒上傳 1 影格螢幕畫面；開啟控制後，在畫面上的點擊 / 滾輪 / 鍵盤操作將直接作用於裝置。策略頁可隨時關閉「允許觀看」「允許遠端控制」。觀看中請勿同時開啟多個觀看視窗。",
+      "提示：观看时画面通过实时长连接传输，设备推帧越快越流畅；开启控制后，在画面上的点击 / 滚轮 / 键盘操作将直接作用于设备。策略页可随时关闭「允许观看」「允许远程控制」。观看中请勿同时打开多个观看窗口。": "提示：觀看時裝置約每秒上傳 1 影格螢幕畫面；開啟控制後，在畫面上的點擊 / 滾輪 / 鍵盤操作將直接作用於裝置。策略頁可隨時關閉「允許觀看」「允許遠端控制」。觀看中請勿同時開啟多個觀看視窗。",
       "（观看中）": "（觀看中）", "团队内暂无设备": "團隊內暫無裝置",
       "所有下发命令的状态与回执": "所有下發命令的狀態與回執", "命令记录": "命令記錄",
       "暂无命令记录": "暫無命令記錄", "时间": "時間", "类型": "類型", "内容": "內容", "目标": "目標",
@@ -538,7 +627,7 @@ window.I18N = (function () {
     }
   })();
 
-  // 工作台界面语言：完整表 zh-CN / zh-TW / en-US；其余语言注册并回退英文（与客户端一致）
+  // 官网入口可传入界面语言，完整表 zh-CN / zh-TW / en-US；其余语言注册并回退英文（与客户端一致）
   var TABLES = { "zh-CN": zh, "zh-TW": tw, "en-US": en, "en-GB": en };
   var LANGS = [
     { id: "zh-CN", name: "简体中文", full: true },
@@ -561,6 +650,27 @@ window.I18N = (function () {
     { id: "ar-SA", name: "العربية", full: false }
   ];
 
+
+  // 与官网共享语言偏好：Cookie xqn_lang（Domain=.newera2625.top）
+  var SITE2LOC = { "zh": "zh-CN", "zh-tw": "zh-TW", "en": "en-GB", "en-us": "en-US",
+    "ja": "ja-JP", "ru": "ru-RU", "es": "es-ES", "ko": "ko-KR", "fr": "fr-FR", "de": "de-DE",
+    "it": "it-IT", "pt-br": "pt-BR", "vi": "vi-VN", "th": "th-TH", "id": "id-ID",
+    "pl": "pl-PL", "tr": "tr-TR", "ar": "ar-SA" };
+  var LOC2SITE = {};
+  for (var k in SITE2LOC) LOC2SITE[SITE2LOC[k]] = k;
+  function readLangCookie() {
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)xqn_lang=([^;]+)/);
+      return m ? decodeURIComponent(m[1]).toLowerCase() : "";
+    } catch (e) { return ""; }
+  }
+  function writeLangCookie(site) {
+    try {
+      document.cookie = "xqn_lang=" + encodeURIComponent(site) +
+        "; path=/; domain=.newera2625.top; max-age=31536000; samesite=lax";
+    } catch (e) { }
+  }
+
   function norm(id) {
     if (!id) return "zh-CN";
     if (TABLES[id]) return id;
@@ -572,13 +682,19 @@ window.I18N = (function () {
 
   function currentId() {
     try {
-      var s = localStorage.getItem("se_lang");
-      if (s) return norm(s);
-      return norm(navigator.language || "zh-CN");
+      var requested = new URLSearchParams(location.search).get("lang");
+      if (requested && LANGS.some(function (item) { return item.id === requested; })) return norm(requested);
+      var c = readLangCookie();
+      if (c && SITE2LOC[c]) return norm(SITE2LOC[c]);
+      return "zh-CN";   // 默认简体中文
     } catch (e) { return "zh-CN"; }
   }
 
   var _lang = currentId();
+  document.documentElement.lang = _lang;
+  if (new URLSearchParams(location.search).has("lang")) {
+    try { localStorage.setItem("se_lang", _lang); } catch (e) {}
+  }
 
   function t(key, vars) {
     var tab = TABLES[_lang] || zh;
@@ -606,6 +722,7 @@ window.I18N = (function () {
   function setLang(id) {
     _lang = norm(id);
     try { localStorage.setItem("se_lang", _lang); } catch (e) { }
+    writeLangCookie(LOC2SITE[_lang] || "zh");
     document.documentElement.lang = _lang;
     if (_lang === "ar-SA") document.documentElement.dir = "rtl";
     else document.documentElement.dir = "ltr";

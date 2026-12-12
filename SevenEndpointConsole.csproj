@@ -42,7 +42,7 @@
          the artefact jumped from 322 MB to 645 MB (and 353 MB compressed). The
          probe folder, the screenshot dump and the scratch folders all have to
          be excluded for the same reason. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;_pub_new\**;_pub_crash\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**;Services\DevicePopups.cs;Services\DeviceWatcher.cs;Services\NetworkWatch.cs;Services\VolumeWatch.cs;Services\PopupSounds.cs;Services\NotifyIcons.cs;Views\DevicePopupWindow.cs;Views\DevicePopupToolPage.xaml;Views\DevicePopupToolPage.xaml.cs</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;build-tmp\**;CrashDiagnostics\**;_pub_tmp\**;_pub_new\**;_pub_crash\**;shots\**;_preview_tmp\**;recovery-key-backup\**;echo-cave\**;_deploy_merged\**;_deploy_site\**;fleet-server\**;_e2e_*.py;*.bak;*.bak-pre-live;*.bak-pre-*;Services\DevicePopups.cs;Services\DeviceWatcher.cs;Services\NetworkWatch.cs;Services\VolumeWatch.cs;Services\PopupSounds.cs;Services\NotifyIcons.cs;Views\DevicePopupWindow.cs;Views\DevicePopupToolPage.xaml;Views\DevicePopupToolPage.xaml.cs</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -125,12 +125,20 @@
   <!-- Single-file publish does not extract WebView2Loader.dll before the
        managed loader probes for it, so EnsureCoreWebView2Async dies with
        "找不到指定的模块" (0x8007007E). Ship the win-x64 loader as a sidecar
-       file next to the EXE — the P/Invoke probe finds it there. -->
+       file next to the EXE — the P/Invoke probe finds it there.
+       Newer WebView2 packages drop the loader straight into the output dir
+       instead of runtimes\<rid>\native\, so both locations are probed; the
+       old glob alone silently copied nothing and the publish shipped without
+       the sidecar. -->
   <Target Name="WebView2LoaderSidecar" AfterTargets="Publish">
     <ItemGroup>
       <_wvl Include="$(BaseOutputPath)**\runtimes\win-x64\native\WebView2Loader.dll" />
+      <_wvl Include="$(OutputPath)WebView2Loader.dll" Condition="Exists('$(OutputPath)WebView2Loader.dll')" />
+      <_wvl Include="$(OutDir)WebView2Loader.dll" Condition="Exists('$(OutDir)WebView2Loader.dll')" />
     </ItemGroup>
     <Copy SourceFiles="@(_wvl)" DestinationFolder="$(PublishDir)" />
+    <Error Condition="!Exists('$(PublishDir)WebView2Loader.dll')"
+           Text="WebView2Loader.dll sidecar missing from $(PublishDir) — WebView2 would fail to initialise." />
     <Message Importance="high" Text="WebView2Loader sidecar -> $(PublishDir)" />
   </Target>
 

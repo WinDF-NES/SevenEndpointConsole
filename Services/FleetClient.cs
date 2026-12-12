@@ -142,13 +142,71 @@ public static class FleetClient
         return (r.ok, r.view, IsMembershipInvalid(r.error, r.statusCode));
     }
 
-    /// <summary>Upload one JPEG frame of the screen for a live-view session.
-    /// The reply tells the caller whether the viewer is still attached.</summary>
-    public static async Task<(bool ok, bool view)> UploadFrame(byte[] jpeg, int w, int h, int sw, int sh)
+    /// <summary>
+    /// Upload one JPEG frame of the screen for a live-view session.
+    ///
+    /// Primary path is the binary protocol the live service documents:
+    ///   POST /api/teams/&lt;code&gt;/frame/&lt;device&gt;
+    ///   Content-Type: image/jpeg
+    ///   X-Device-Token / X-Screen-W / X-Screen-H / X-Frame-W / X-Frame-H
+    /// Body is the raw JPEG — no base64 inflate, so a 4 fps stream costs a
+    /// third less bandwidth than the legacy JSON call.
+    ///
+    /// The binary reply carries only ok/seq (the server does not repeat the
+    /// viewer flag; the heartbeat owns that), so a successful upload reports
+    /// view=true and the capture loop keeps running until the next heartbeat
+    /// says the viewer left. Servers that predate the binary route answer 404
+    /// — those fall back to the legacy JSON frame call, which does return view.
+    /// </summary>
+    public static async Task<(bool ok, bool view, string error)> UploadFrame(byte[] jpeg, int w, int h, int sw, int sh)
     {
-        var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/frame",
+        var code = Uri.EscapeDataString(AppSettings.FleetTeamCode);
+        // No device id means the binary path cannot address this endpoint; the
+        // legacy call carries identity in the body instead.
+        if (!string.IsNullOrEmpty(AppSettings.FleetDeviceId))
+        {
+            var device = Uri.EscapeDataString(AppSettings.FleetDeviceId);
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post,
+                    FleetCloud.BaseUrl + "/api/teams/" + code + "/frame/" + device);
+                req.Headers.TryAddWithoutValidation("X-Device-Token", AppSettings.FleetToken);
+                req.Headers.TryAddWithoutValidation("X-Screen-W", sw.ToString());
+                req.Headers.TryAddWithoutValidation("X-Screen-H", sh.ToString());
+                req.Headers.TryAddWithoutValidation("X-Frame-W", w.ToString());
+                req.Headers.TryAddWithoutValidation("X-Frame-H", h.ToString());
+                var content = new ByteArrayContent(jpeg);
+                content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+                req.Content = content;
+
+                using var res = await Http.SendAsync(req);
+                var text = await res.Content.ReadAsStringAsync();
+                if ((int)res.StatusCode == 200)
+                {
+                    bool ok = true;
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(text);
+                        if (doc.RootElement.TryGetProperty("ok", out var okEl))
+                            ok = okEl.ValueKind != JsonValueKind.False;
+                    }
+                    catch { }
+                    return (ok, true, ok ? "" : text);
+                }
+                // 404/405 -> this server has no binary route yet; use the legacy call.
+                if ((int)res.StatusCode != 404 && (int)res.StatusCode != 405)
+                    return (false, false, "HTTP " + (int)res.StatusCode + " " + text);
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("fleet.client.frame EX: " + ex.Message);
+                return (false, false, ex.Message);
+            }
+        }
+
+        var legacy = await Send("POST", "/api/teams/" + code + "/frame",
             new { token = AppSettings.FleetToken, img = Convert.ToBase64String(jpeg), w, h, sw, sh });
-        return (r.ok, r.view);
+        return (legacy.ok, legacy.view, legacy.error);
     }
 
     public static async Task<(bool ok, CommandRow[] commands)> PollCommands()

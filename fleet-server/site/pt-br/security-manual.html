@@ -1,0 +1,71 @@
+<!doctype html><html lang="pt-BR"><head><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#2e9e5b"><script src="/lang.js?v=1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manual de proteção de endpoints · SevenEndpoint</title><link rel="stylesheet" href="../expansion.css"><script src="../theme.js?v=20261206a"></script><link rel="stylesheet" href="../design.css"><link rel="stylesheet" href="../integration.css"><link rel="stylesheet" href="../migration.css"><link rel="stylesheet" href="../manual.css"><link rel="stylesheet" href="../original-manual.css"></head><body><a class="skip" href="#main">Skip to content</a><header><div class="wrap nav"><a class="brand" href="index.html"><img src="../logo.png" width="29" height="29" alt="">SevenEndpoint</a><nav><a href="index.html">Início</a><a href="features.html">Produtos</a><a href="download.html">Downloads</a><a href="docs.html">Documentação</a></nav><span class="nav-end"><details class="language"><summary aria-label="Language"><span lang="pt-BR">Português (Brasil)</span></summary><div class="language-list"><a lang="en-GB" hreflang="en-GB" href="../security-manual.html">English (UK)</a><a lang="en-US" hreflang="en-US" href="../en-us/security-manual.html">English (US)</a><a lang="zh-CN" hreflang="zh-CN" href="../zh/security-manual.html">简体中文</a><a lang="zh-TW" hreflang="zh-TW" href="../zh-tw/security-manual.html">繁體中文</a><a lang="ja" hreflang="ja" href="../ja/security-manual.html">日本語</a><a lang="ru" hreflang="ru" href="../ru/security-manual.html">Русский</a><a lang="es" hreflang="es" href="../es/security-manual.html">Español</a><a lang="ko" hreflang="ko" href="../ko/security-manual.html">한국어</a><a lang="fr" hreflang="fr" href="../fr/security-manual.html">Français</a><a lang="de" hreflang="de" href="../de/security-manual.html">Deutsch</a><a lang="it" hreflang="it" href="../it/security-manual.html">Italiano</a><a lang="pt-BR" hreflang="pt-BR" aria-current="true" href="../pt-br/security-manual.html">Português (Brasil)</a><a lang="vi" hreflang="vi" href="../vi/security-manual.html">Tiếng Việt</a><a lang="th" hreflang="th" href="../th/security-manual.html">ไทย</a><a lang="id" hreflang="id" href="../id/security-manual.html">Bahasa Indonesia</a><a lang="pl" hreflang="pl" href="../pl/security-manual.html">Polski</a><a lang="tr" hreflang="tr" href="../tr/security-manual.html">Türkçe</a><a lang="ar" hreflang="ar" href="../ar/security-manual.html">العربية</a></div></details><button class="theme-toggle" type="button" hidden aria-label="Dark mode" aria-pressed="false"><span class="theme-icon moon" aria-hidden="true"></span><span class="theme-icon sun" aria-hidden="true"></span></button><a class="web-console-link" href="../web/">Console web</a></span></div></header><main id="main"><div class="wrap doc"><aside class="docs-navigation"><nav aria-label="文档" lang="zh-CN"><a href="security-manual.html">SevenEndpoint Security</a><a href="console-manual.html">SevenEndpoint Console</a></nav><details class="manual-toc" open><summary>本页目录</summary><nav aria-label="本页目录"><ul><li><a href="#%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9">注意事项</a><ul><li><a href="#%E6%9E%B6%E6%9E%84%E8%AF%B4%E6%98%8E">架构说明</a></li><li><a href="#sevenengine">SevenEngine</a></li><li><a href="#%E9%B8%A3%E8%B0%A2">鸣谢</a></li><li><a href="#%E5%8F%8D%E9%A6%88%E4%B8%8E%E8%81%94%E7%B3%BB">反馈与联系</a></li></ul></li></ul></nav></details></aside><article class="manual original-manual" lang="zh-CN"><h1 id="sevenendpointsecurity">SevenEndpointSecurity</h1>
+<ul>
+<li>SevenEndpointSecurity 是一个运行于 Windows 用户态、结合 EPP 与 EDR 能力的开源终端安全项目。</li>
+<li>所需环境：Windows10/11 x64，管理员权限，Webview运行库</li>
+</ul>
+<h2 id="注意事项">注意事项</h2>
+<ul>
+<li>详细阅读以下内容来获得稳定且安全的使用体验</li>
+<li><strong>在控制台 &gt; 设置&quot;中开启DefenseMode来关闭进程防护，获得最低误报且最稳定的模式（适合日用）</strong></li>
+<li>无UI Endpoint，EDR &amp; EPP架构。</li>
+<li>ETW重新在C语言的SevenAgent启用。</li>
+<li>软件拦截并非删除，防止资料被误删。</li>
+<li>规则打磨了很久，主动防御误报很低。</li>
+<li>引擎误报问题已完全解决，参见<a href="#sevenengine">引擎更新</a>。</li>
+<li>若您的计算机可正常加载驱动（发行版本），那么Kvc驱动可以成功加载，程序主进程可以获得 PPL（稳定）。</li>
+<li>托盘右键可以打开控制台来查看详细信息</li>
+<li>控制台中可打开详细被拦截的威胁的操作链（拓补链）可大致还原程序行为</li>
+<li>若您需要让您的AI工具或您来修改代码，可以参考文档<a href="https://github.com/Pexaccount/SevenEndpointSecurity/tree/main/docs">Docs</a></li>
+<li>新增SevenEndpoint UI插件（可脱离），还请看看基于WinUI3 UI框架的SevenEndpoint控制台，支持云下载自定义插件<a href="https://github.com/WinDF-NES/SevenEndpointConsole/releases/tag/v1.2.0">Github发行页面</a></li>
+<li><a href="https://sevenengine-cloud.onrender.com/">SevenEngine云鉴定</a></li>
+</ul>
+<hr />
+<h2 id="架构说明">架构说明</h2>
+<p>由Python和C语言编写，用户态杀毒软件，未使用不稳定的驱动内核。
+本杀毒软件的拦截构建分为 <strong>EDR</strong> 和 <strong>Endpoint</strong></p>
+<ul>
+<li>动态分析和静态拦截</li>
+<li>加入ABD感染保护</li>
+<li>加入Behavior EDR</li>
+<li>加入了C语言的SevenAgent行为保护和更多规则，ETW事件流和WMI实时回调
+（此开源版本为最新上传的版本，但“最新上传不等于最新”；旧版已被遗弃、删除）</li>
+<li>由于代码维护性太差（屎山），可以用拆分器把模块拆开查看</li>
+</ul>
+<hr />
+<h2 id="sevenengine">SevenEngine</h2>
+<ul>
+<li>更新为1220维的LightGBM机器学习引擎SevenEngine V4，误报极低，扫描PE文件，且效率高</li>
+<li>误报率展示<img src="https://github.com/user-attachments/assets/7c72b580-df54-4ead-acba-669303d737cf" alt="image" />
+数据来源：<a href="http://frp-add.com:53747/arena">BrewTotal开放平台 - 竞技场</a>
+误报率0.09%，在2026/12/5的排行榜误报第二低</li>
+<li>新增了两个自制杀毒软件的反病毒引擎（Xdows &amp; Tanka2）
+致谢<code>XdowsSecurity</code>和<code>DEF（Tanka）</code>要是有黑文件，也可以发送至 <code>pextechnology@qq.com</code></li>
+</ul>
+<hr />
+<h2 id="鸣谢">鸣谢</h2>
+<ul>
+<li>致谢：WinDF-NES 、 Shiyi、QBZ-191、MEMZUAC、零度C-Mint</li>
+<li>零度C-Mint（SouXiao引擎作者，QQ:3327867352）为SevenEngine V2（旧版本）提供了黑样本特征</li>
+<li>MEMZUAC（西瓜杀毒作者，QQ:3118296183）为SevenEndpoint提供了上百条行为规则</li>
+<li>WinDF（NES室长，QQ:3293269439）为SevenEndpoint提供了WinUI3控制台版本的Frok，并提供了正式、实验性和预览三个更新通道</li>
+<li>Shiyi（Xdows作者，QQ:2966643247）为SevenEndpoint提供了Xdows的全系列引擎</li>
+<li>QBZ-191（Tanka引擎作者，QQ:3862067059）为SevenEndpoint提供了Tanka2 CLI Caller</li>
+</ul>
+<hr />
+<h2 id="反馈与联系">反馈与联系</h2>
+<p>若您遇到问题，请向邮箱 <code>pextechnology@qq.com</code> 汇报，也可以发送误报文件，群聊、邮箱均可，发送请注明病毒并压缩，设置压缩密码为&quot;infected&quot;</p>
+<p>其中的扫描引擎和数据若有不足也请汇报；或者有更好的选择，可以告诉我们！</p>
+<ul>
+<li>SevenEndpoint官方QQ群聊：<a href="https://qm.qq.com/q/5PTqeSIfhm">群聊</a> 快速获取最新版本</li>
+<li>开发者：<a href="https://github.com/Pexaccount">Karlmayer</a>、<a href="https://github.com/WinDF-NES">WinDF - NES</a></li>
+<li>个人BiliBili：<code>Karlmayer</code></li>
+<li>工作室Bilibili：<code>新启年工作室-NES</code></li>
+<li>所属工作室：<code>新启年工作室（NewEraStudio - NES）</code></li>
+<li>工作室网页：<a href="https://www.newera2625.top/">NewEra</a></li>
+<li>工作室群聊：<a href="https://qm.qq.com/q/FcNEgTxFtK">群聊</a></li>
+<li>个人邮箱：<code>pextechnology@qq.com</code></li>
+</ul>
+<p>感谢所有帮助过SevenEndpoint<a href="#%E9%B8%A3%E8%B0%A2">开发的人</a>与支持者，需要联系 请到<a href="#%E5%8F%8D%E9%A6%88%E4%B8%8E%E8%81%94%E7%B3%BB">反馈与联系</a>联系作者和<a href="#%E9%B8%A3%E8%B0%A2">鸣谢</a>联系他们哦</p>
+<p>——感谢使用</p>
+</article></div></main><footer><div class="wrap foot">SevenEndpoint · NewEra Studio</div></footer><script src="/userbar.js?v=2"></script>
+</body></html>

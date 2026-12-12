@@ -49,7 +49,7 @@ public static class FleetScreen
         try
         {
             ulong lastSig = 0;
-            int skipped = 0, pollCountdown = 0;
+            int skipped = 0, pollCountdown = 0, uploadFail = 0;
             while (_viewerAttached)
             {
                 var t0 = Environment.TickCount64;
@@ -72,7 +72,19 @@ public static class FleetScreen
                         lastSig = sig;
                         skipped = 0;
                         var r = await FleetClient.UploadFrame(frame.Img, frame.W, frame.H, frame.Sw, frame.Sh);
-                        if (!r.ok || !r.view) break; // viewer left or upload failing
+                        if (r.ok)
+                        {
+                            uploadFail = 0;
+                            // Legacy servers answer with the viewer flag; the
+                            // binary route does not, so only a false from a
+                            // legacy reply ends the session here.
+                            if (!r.view) break;
+                        }
+                        else if (++uploadFail >= 5)
+                        {
+                            App.DevLog("fleet.screen.upload gave up: " + r.error);
+                            break;   // ~1.2s of hard failures; heartbeat retries the session
+                        }
                     }
                 }
                 // 观看期间命令轮询也提速到 ~500ms，远程鼠标/键盘不用等 5s 心跳

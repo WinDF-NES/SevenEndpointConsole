@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
+<head><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#2e9e5b">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="/web/sevenendpoint.png">
 <title>远程桌面 · SevenEndpoint 集控平台</title>
 <script>
 (function(){try{
 var p=new URLSearchParams(location.search).get("theme");
 if(p)window.__themeParam=p;
-var t=window.__themeParam||localStorage.getItem("se_theme")||"auto";
+var t=window.__themeParam||localStorage.getItem("sevenendpoint-theme")||"auto";
 var d=t==="dark"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
-if(d)document.documentElement.classList.add("dark");}catch(e){})();
+if(d)document.documentElement.classList.add("dark");}catch(e){}})();
 </script>
 <script>(function(){try{
 if(new URLSearchParams(location.search).get("preview")==="1")return;
-if(!localStorage.getItem("se_token"))location.replace("/web/login.html?next="+encodeURIComponent(location.pathname+location.search));
+/* SSO：登录态由服务端校验，不再使用本地 token */
 }catch(e){}})();</script>
-<link rel="stylesheet" href="/web/styles.css">
+<link rel="stylesheet" href="/web/styles.css?v=20261212e">
+<link rel="stylesheet" href="/web/official.css">
 </head>
 <body data-page="rdp">
 
@@ -27,36 +27,29 @@ if(!localStorage.getItem("se_token"))location.replace("/web/login.html?next="+en
     <div class="brand">
       <div class="brand-logo"><img src="/web/sevenendpoint.png" alt="SevenEndpoint"></div>
       <div class="brand-text">
-        <div class="brand-title" data-i18n="brand">集控管理平台</div>
+        <div class="brand-title" data-i18n="brand">SevenEndpoint 控制台</div>
         <div class="brand-sub">SevenEndpoint Console</div>
       </div>
     </div>
     <nav class="nav" id="nav">
+      <a class="site-return" href="/" data-i18n="top.website">官方网站</a>
       <div class="nav-group">
         <div class="nav-group-title" data-i18n="navg.work">工作台</div>
-        <a class="nav-item" data-page="dashboard" href="/"><span class="ni ico-dash"></span><span data-i18n="nav.dashboard">概览</span></a>
-        <a class="nav-item" data-page="teams" href="/web/teams.html"><span class="ni ico-team"></span><span data-i18n="nav.teams">团队管理</span></a>
-        <a class="nav-item" data-page="devices" href="/web/devices.html"><span class="ni ico-device"></span><span data-i18n="nav.devices">设备管理</span></a>
-        <a class="nav-item" data-page="requests" href="/web/requests.html"><span class="ni ico-approve"></span><span data-i18n="nav.requests">加入审批</span><span class="badge" id="navReqBadge" hidden>0</span></a>
-        <a class="nav-item" data-page="leaves" href="/web/leaves.html"><span class="ni ico-leave"></span><span data-i18n="nav.leaves">退出审批</span><span class="badge" id="navLeaveBadge" hidden>0</span></a>
+        <a class="nav-item" data-page="dashboard" href="/web/index.html"><span class="ni ico-dash"></span><span data-i18n="nav.dashboard">概览</span></a>
+        <a class="nav-item" data-page="devices" href="/web/devices.html"><span class="ni ico-device"></span><span data-i18n="nav.myDevices">我的设备</span><span class="badge" data-badge="pending" hidden>0</span></a>
+        <a class="nav-item" data-page="shares" href="/web/shares.html"><span class="ni ico-team"></span><span data-i18n="nav.myShares">我的分享</span></a>
       </div>
       <div class="nav-group">
         <div class="nav-group-title" data-i18n="navg.policy">策略与管控</div>
         <a class="nav-item" data-page="features" href="/web/features.html"><span class="ni ico-shield"></span><span data-i18n="nav.features">功能限制</span></a>
         <a class="nav-item" data-page="apps" href="/web/apps.html"><span class="ni ico-ban"></span><span data-i18n="nav.apps">软件管控</span></a>
         <a class="nav-item" data-page="policy" href="/web/policy.html"><span class="ni ico-setting"></span><span data-i18n="nav.policy">全局策略</span></a>
-        <a class="nav-item" data-page="manage" href="/web/manage.html"><span class="ni ico-shield"></span><span data-i18n="nav.manage">管理</span></a>
       </div>
       <div class="nav-group">
         <div class="nav-group-title" data-i18n="navg.ops">运维</div>
         <a class="nav-item" data-page="command" href="/web/command.html"><span class="ni ico-term"></span><span data-i18n="nav.command">远程命令</span></a>
-        <a class="nav-item active" data-page="rdp" href="/web/rdp.html"><span class="ni ico-screen"></span><span data-i18n="nav.rdp">远程桌面</span></a>
+        <a class="nav-item" data-page="rdp" href="/web/rdp.html"><span class="ni ico-screen"></span><span data-i18n="nav.rdp">远程桌面</span></a>
         <a class="nav-item" data-page="history" href="/web/history.html"><span class="ni ico-history"></span><span data-i18n="nav.history">命令历史</span></a>
-        <a class="nav-item" data-page="logs" href="/web/logs.html"><span class="ni ico-log"></span><span data-i18n="nav.logs">日志审计</span></a>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-title" data-i18n="navg.sys">系统</div>
-        <a class="nav-item" data-page="settings" href="/web/settings.html"><span class="ni ico-gear"></span><span data-i18n="nav.settings">系统设置</span></a>
       </div>
     </nav>
     <div class="sidebar-foot">
@@ -66,25 +59,21 @@ if(!localStorage.getItem("se_token"))location.replace("/web/login.html?next="+en
 
   <div class="main">
     <header class="topbar">
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="打开菜单">≡</button>
       <div class="crumb"><span data-i18n="brand">集控平台</span><span class="sep">/</span><span id="crumbPage">远程桌面</span></div>
       <div class="topbar-right">
-        <div class="team-switch">
-          <label data-i18n="top.cur">当前团队</label>
-          <select id="teamSelect"><option value="" data-i18n="top.noTeam">未选择团队</option></select>
-        </div>
         <button class="btn ghost" id="btnRefresh" data-i18n="top.refresh" title="刷新">↻ 刷新</button>
-        <select id="langSel" class="input" style="max-width:130px" data-i18n-title="top.lang" title="界面语言"></select>
-        <button class="theme-btn" id="themeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）">◐</button>
+        <button class="theme-btn" id="themeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）"></button>
         <div class="admin" id="adminMenuBtn">
-          <div class="avatar" id="adminAvatar" data-i18n="top.admin">管</div>
-          <div class="admin-name" id="adminName" data-i18n="top.adminName">管理员</div>
+          <div class="avatar" id="adminAvatar"></div>
+          <div class="admin-name" id="adminName">管理员</div>
           <span class="caret">▾</span>
           <div class="admin-menu" id="adminMenu" hidden>
             <div class="admin-menu-head">
-              <div class="avatar big" id="menuAvatar" data-i18n="top.admin">管</div>
+              <div class="avatar big" id="menuAvatar"></div>
               <div><div class="menu-user" id="menuUser">admin</div><div class="menu-role" data-i18n="top.role">管理员</div></div>
             </div>
-            <div class="admin-menu-item" id="btnChangePwd" data-i18n="top.chpwd">修改密码</div>
+            <div class="admin-menu-item" id="btnProfile" data-i18n="top.profile">个人中心</div>
             <div class="admin-menu-item danger" id="btnLogout" data-i18n="top.logout">退出登录</div>
           </div>
         </div>
@@ -92,25 +81,68 @@ if(!localStorage.getItem("se_token"))location.replace("/web/login.html?next="+en
     </header>
 
     <main class="content" id="content">
-      <section class="page">
-<div class="page-head"><h1 data-i18n="rdp.h1">远程桌面</h1><p data-i18n="rdp.desc">实时观看设备屏幕，开启控制后可直接操作鼠标键盘</p></div>
-        <div class="panel">
-          <div class="panel-head"><h2 data-i18n="rdp.h">观看会话</h2><span class="count" id="rdpStatus">未开始</span></div>
-          <div class="form-row" style="margin-bottom:14px">
-            <span class="flabel" data-i18n="rdp.target">目标设备</span>
-            <select id="rdpDevice" class="input" style="min-width:220px"></select>
+      <section class="page rdp-page">
+        <div class="page-head rdp-head">
+          <div>
+            <h1 data-i18n="rdp.h1">远程桌面</h1>
+            <p data-i18n="rdp.desc">实时观看设备屏幕，开启控制后可直接操作鼠标键盘</p>
+          </div>
+          <div class="rdp-head-bar">
+            <select id="rdpDevice" class="input rdp-select"></select>
             <button class="btn primary" id="btnWatch" data-i18n="rdp.watch">开始观看</button>
-            <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;margin-left:6px">
-              <input type="checkbox" id="rdpControl" class="switch">
-              <span style="font-size:13px" data-i18n="rdp.allow">允许控制（鼠标/键盘）</span>
-            </label>
+            <label class="rdp-switch"><input type="checkbox" id="rdpControl" class="switch"><span data-i18n="rdp.allow">允许控制</span></label>
+            <span class="rdp-status" id="rdpStatus">未开始</span>
           </div>
-          <div class="rdp-stage" id="rdpStage" tabindex="0">
-            <div class="rdp-empty" id="rdpEmpty" data-i18n="rdp.empty">选择设备并点击「开始观看」</div>
-            <img id="rdpImg" alt="" hidden draggable="false">
-          </div>
-          <div class="hint" data-i18n="rdp.hint">提示：观看时设备约每秒上传 1 帧屏幕画面；开启控制后，在画面上的点击 / 滚轮 / 键盘操作将直接作用于设备。策略页可随时关闭「允许观看」「允许远程控制」。观看中请勿同时打开多个观看窗口。</div>
         </div>
+
+        <div class="rdp-shell">
+          <div class="rdp-screen" id="rdpStage" tabindex="0">
+            <div class="rdp-empty" id="rdpEmpty" data-i18n="rdp.empty">选择设备并点击「开始观看」</div>
+            <canvas id="rdpCanvas" hidden></canvas>
+            <div class="rdp-cursor" id="rdpCursor" hidden></div>
+            <div class="rdp-stats" id="rdpStats" hidden>
+              <span><i>帧率</i><b id="statFps">0</b></span>
+              <span><i>分辨率</i><b id="statRes">--</b></span>
+              <span><i>缩放</i><b id="rdpZoomVal">100%</b></span>
+            </div>
+            <div class="rdp-scroll" id="rdpScroll" hidden>
+              <button id="scrollUp" type="button" aria-label="向上滚动">▲</button>
+              <div class="rdp-scroll-track"><div class="rdp-scroll-thumb" id="scrollThumb"></div></div>
+              <button id="scrollDown" type="button" aria-label="向下滚动">▼</button>
+            </div>
+            <div class="rdp-toast" id="rdpHint"></div>
+          </div>
+
+          <div class="rdp-keys" id="rdpKeys" hidden>
+            <button class="key-btn" data-key="tab" type="button">Tab</button>
+            <button class="key-btn" data-key="esc" type="button">Esc</button>
+            <button class="key-btn" data-key="enter" type="button">Enter</button>
+            <button class="key-btn" data-key="backspace" type="button">退格</button>
+            <button class="key-btn" data-key="space" type="button">空格</button>
+            <button class="key-btn" data-key="left" type="button">←</button>
+            <button class="key-btn" data-key="up" type="button">↑</button>
+            <button class="key-btn" data-key="down" type="button">↓</button>
+            <button class="key-btn" data-key="right" type="button">→</button>
+            <button class="key-btn wide" id="btnKeyboard" type="button">键盘</button>
+            <button class="key-btn wide" id="btnPaste" type="button">粘贴</button>
+          </div>
+
+          <div class="rdp-toolbar" id="rdpTools" hidden>
+            <div class="rdp-mode-group">
+              <button class="tool-btn" id="rdpModeTp" type="button">触摸板</button>
+              <button class="tool-btn" id="rdpModeDir" type="button">直接触屏</button>
+            </div>
+            <button class="tool-btn" id="rdpZoomOut" type="button">−</button>
+            <button class="tool-btn" id="rdpZoomIn" type="button">＋</button>
+            <button class="tool-btn" id="rdpZoomReset" type="button">重置</button>
+            <button class="tool-btn" id="rdpNative" type="button">1:1 原始像素</button>
+            <button class="tool-btn" id="rdpFull" type="button">全屏</button>
+            <button class="tool-btn" id="rdpReconnect" type="button">重连</button>
+            <button class="tool-btn danger" id="rdpStop" type="button">断开</button>
+          </div>
+          <textarea id="kbdInput" class="rdp-kbd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-hidden="true"></textarea>
+        </div>
+        <div class="hint" data-i18n="rdp.hint">提示：远程画面走实时长连接，设备推帧越快画面越流畅；开启控制后，在画面上的点击 / 滚轮 / 键盘操作将直接作用于设备。手机上可用「触控板」模式（单指滑动移动指针、轻点左键、长按拖动、双指轻点右键、双指滑动滚轮）或「直接触屏」模式，双击画面放大查看。策略页可随时关闭「允许观看」「允许远程控制」。</div>
       </section>
     </main>
   </div>
@@ -143,8 +175,8 @@ if(!localStorage.getItem("se_token"))location.replace("/web/login.html?next="+en
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="/web/i18n.js"></script>
-<script src="/web/shell.js"></script>
-<script src="/web/page-rdp.js"></script>
+<script src="/web/i18n.js?v=20261212e"></script>
+<script src="/web/shell.js?v=20261212e"></script>
+<script src="/web/page-rdp.js?v=20261212e"></script>
 </body>
 </html>

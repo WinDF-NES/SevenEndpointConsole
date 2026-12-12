@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#2e9e5b">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设备分享 · SevenEndpoint</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+background:#eef2f8;color:#182234;display:flex;flex-direction:column}
+@media (prefers-color-scheme:dark){body{background:#0d1219;color:#e6edf6}}
+.top{display:flex;align-items:center;gap:10px;padding:18px 24px}
+.top img{width:30px;height:30px;border-radius:8px}
+.top b{font-size:14px;letter-spacing:.3px;opacity:.85}
+.top .home{margin-left:auto;font-size:12.5px;color:#4b74c4;text-decoration:none}
+@media (prefers-color-scheme:dark){.top .home{color:#8ab4ff}}
+.wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:100%;max-width:430px;background:#fff;border:1px solid #dfe6ef;border-radius:18px;
+box-shadow:0 18px 50px rgba(21,42,78,.10);padding:30px 28px}
+@media (prefers-color-scheme:dark){.card{background:#151c26;border-color:#26303d;box-shadow:0 18px 50px rgba(0,0,0,.45)}}
+.ico{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#3f7dea,#7aa8ff);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.ico svg{width:24px;height:24px;fill:#fff}
+h1{font-size:19px;margin:0 0 6px}
+.sub{font-size:13px;opacity:.62;margin:0 0 18px;line-height:1.7}
+.dev{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #e6ecf4;border-radius:12px;margin-bottom:18px}
+@media (prefers-color-scheme:dark){.dev{border-color:#26303d;background:#101620}}
+.dev-ico{width:40px;height:40px;border-radius:10px;background:#eaf1ff;display:flex;align-items:center;justify-content:center;font-size:19px}
+@media (prefers-color-scheme:dark){.dev-ico{background:#1b2740}}
+.dev-name{font-weight:600;font-size:14.5px}
+.dev-owner{font-size:12px;opacity:.6;margin-top:2px}
+label{display:block;font-size:12.5px;font-weight:600;margin:0 0 7px;opacity:.8}
+input{width:100%;height:42px;border:1px solid #d8e0eb;border-radius:10px;padding:0 12px;font-size:14px;outline:none;background:#fbfcfe}
+@media (prefers-color-scheme:dark){input{background:#0f1620;border-color:#2a3544;color:#e6edf6}}
+input:focus{border-color:#4f86e8;box-shadow:0 0 0 3px rgba(79,134,232,.16)}
+button{width:100%;height:44px;border:0;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;margin-top:14px;
+background:linear-gradient(135deg,#3f7dea,#5f95f2);color:#fff;transition:.16s}
+button:hover{filter:brightness(1.05)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.err{color:#c62828;font-size:12.5px;margin-top:10px;display:none}
+.tip{font-size:12px;opacity:.56;margin-top:14px;line-height:1.7}
+.ok{text-align:center;padding:8px 0 0}
+.ok .big{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-size:26px}
+.ok h2{font-size:17px;margin:0 0 6px}
+.ok p{font-size:13px;opacity:.64;margin:0 0 14px}
+.ok a{display:block;height:42px;line-height:42px;border-radius:10px;background:#1f7a4d;color:#fff;text-decoration:none;font-size:13.5px;font-weight:600}
+@media (prefers-color-scheme:dark){.ok .big{background:#13301f}}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="/web/sevenendpoint.png" alt="">
+  <b>SevenEndpoint · 设备分享</b>
+  <a class="home" href="/">新启年工作室</a>
+</div>
+<div class="wrap">
+  <div class="card">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h20v14H4zM2 3v18h24V3H2zm8 18h8v2h-8z"/></svg></div>
+    <h1 id="title">正在打开分享…</h1>
+    <p class="sub" id="sub">设备主人把一台设备分享给你，验证密码后即可绑定查看。</p>
+
+    <div class="dev" id="devBox" hidden>
+      <div class="dev-ico">🖥️</div>
+      <div><div class="dev-name" id="devName">—</div><div class="dev-owner" id="devOwner"></div></div>
+    </div>
+
+    <div id="formBox" hidden>
+      <label for="pwd">分享密码</label>
+      <input id="pwd" type="password" autocomplete="off" placeholder="输入设备主人给你的密码">
+      <div class="err" id="err"></div>
+      <button id="btnBind">绑定这台设备</button>
+      <div class="tip" id="loginTip" hidden>绑定需要新启年账号，点击上方按钮会先跳转统一登录。</div>
+    </div>
+
+    <div class="login-box" id="loginBox" hidden>
+      <button id="btnLogin">登录新启年账号</button>
+      <div class="tip">登录后回到本页，输入分享密码即可绑定。</div>
+    </div>
+
+    <div class="ok" id="okBox" hidden>
+      <div class="big">✓</div>
+      <h2>绑定成功</h2>
+      <p id="okText">你已获得这台设备的访问权限。</p>
+      <a href="/web/shares.html">前往我的分享</a>
+    </div>
+
+    <div class="ok" id="boundBox" hidden>
+      <div class="big">✓</div>
+      <h2>你已经绑定这台设备</h2>
+      <p>无需重复绑定，可直接在控制台查看。</p>
+      <a href="/web/shares.html">前往我的分享</a>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var token = (location.pathname.split("/share/")[1] || "").split("/")[0];
+  var d = document.getElementById.bind(document);
+  function show(el, on) { el.hidden = !on; }
+  async function get(url, opts) {
+    var r = await fetch(url, opts); var j = await r.json();
+    return { status: r.status, body: j };
+  }
+  async function init() {
+    if (!token) { d("title").textContent = "链接无效"; return; }
+    var res = await get("/api/share/" + encodeURIComponent(token));
+    if (!res.body.ok) { d("title").textContent = "分享已失效"; d("sub").textContent = res.body.error || "链接不存在或已被删除"; return; }
+    var s = res.body.share;
+    d("title").textContent = "设备分享";
+    d("sub").textContent = "设备主人把一台设备分享给你，验证密码后即可绑定查看。";
+    show(d("devBox"), true);
+    d("devName").textContent = s.deviceName;
+    d("devOwner").textContent = "来自 " + (s.ownerName || "设备主人") + (s.note ? " · " + s.note : "");
+    if (s.bound) { show(d("boundBox"), true); return; }
+    if (!s.loggedIn) { show(d("loginBox"), true); return; }
+    show(d("formBox"), true);
+    d("btnBind").onclick = bind;
+    d("pwd").addEventListener("keydown", function (e) { if (e.key === "Enter") bind(); });
+  }
+  function loginUrl() {
+    return "https://sso.newera2625.top/login?redirect=" + encodeURIComponent(location.href);
+  }
+  d("btnLogin").onclick = function () { location.href = loginUrl(); };
+  async function bind() {
+    var pwd = d("pwd").value.trim();
+    if (!pwd) { d("err").textContent = "请输入分享密码"; d("err").style.display = "block"; return; }
+    d("btnBind").disabled = true;
+    var res = await get("/api/share/" + encodeURIComponent(token) + "/bind",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pwd }) });
+    d("btnBind").disabled = false;
+    if (res.status === 401) { location.href = loginUrl(); return; }
+    if (!res.body.ok) { d("err").textContent = res.body.error || "绑定失败"; d("err").style.display = "block"; return; }
+    show(d("formBox"), false); show(d("okBox"), true);
+    var p = res.body.perms || {};
+    d("okText").textContent = p.view ? "你已获得观看权限" + (p.control ? "，并可远程控制鼠标键盘" : "") + "。" : "绑定完成，具体权限由设备主人在「我的分享」里分配。";
+  }
+  init();
+})();
+</script>
+</body>
+</html>

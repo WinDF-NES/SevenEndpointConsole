@@ -48,27 +48,27 @@ def nav_html(current):
             if page == "requests": badge = '<span class="badge" id="navReqBadge" hidden>0</span>'
             if page == "leaves": badge = '<span class="badge" id="navLeaveBadge" hidden>0</span>'
             out.append('        <a class="nav-item%s" data-page="%s" href="%s"><span class="ni %s"></span><span data-i18n="%s">%s</span>%s</a>'
-                       % (active, page, ("/" if page == "dashboard" else "/web/" + page + ".html"), ico, nkey, PAGES[page], badge))
+                       % (active, page, ("/web/index.html" if page == "dashboard" else "/web/" + page + ".html"), ico, nkey, PAGES[page], badge))
         out.append('      </div>')
     return "\n".join(out)
 
 TPL = u'''<!doctype html>
 <html lang="zh-CN">
-<head>
+<head><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#2e9e5b">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="/web/sevenendpoint.png">
 <title>{title} · SevenEndpoint 集控平台</title>
 <script>
 (function(){{try{{
 var p=new URLSearchParams(location.search).get("theme");
 if(p)window.__themeParam=p;
-var t=window.__themeParam||localStorage.getItem("se_theme")||"auto";
+var t=window.__themeParam||localStorage.getItem("sevenendpoint-theme")||"auto";
 var d=t==="dark"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
 if(d)document.documentElement.classList.add("dark");}}catch(e){{}})();
 </script>
 <script>{login_guard}</script>
 <link rel="stylesheet" href="/web/styles.css">
+<link rel="stylesheet" href="/web/official.css">
 </head>
 <body data-page="{page}">
 
@@ -83,6 +83,7 @@ if(d)document.documentElement.classList.add("dark");}}catch(e){{}})();
       </div>
     </div>
     <nav class="nav" id="nav">
+      <a class="site-return" href="/" data-i18n="top.website">官方网站</a>
 {nav}
     </nav>
     <div class="sidebar-foot">
@@ -100,7 +101,7 @@ if(d)document.documentElement.classList.add("dark");}}catch(e){{}})();
         </div>
         <button class="btn ghost" id="btnRefresh" data-i18n="top.refresh" title="刷新">↻ 刷新</button>
         <select id="langSel" class="input" style="max-width:130px" data-i18n-title="top.lang" title="界面语言"></select>
-        <button class="theme-btn" id="themeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）">◐</button>
+        <button class="theme-btn" id="themeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）"></button>
         <div class="admin" id="adminMenuBtn">
           <div class="avatar" id="adminAvatar" data-i18n="top.admin">管</div>
           <div class="admin-name" id="adminName" data-i18n="top.adminName">管理员</div>
@@ -162,7 +163,7 @@ if(d)document.documentElement.classList.add("dark");}}catch(e){{}})();
 # 无 token 时同步跳转登录页（防业务页面闪一下空白）；preview=1 跳过
 LOGIN_GUARD = u'''(function(){try{
 if(new URLSearchParams(location.search).get("preview")==="1")return;
-if(!localStorage.getItem("se_token"))location.replace("/web/login.html?next="+encodeURIComponent(location.pathname+location.search));
+/* SSO：登录态由服务端校验，不再使用本地 token */
 }catch(e){}})();'''
 
 # 独立登录页
@@ -171,38 +172,38 @@ LOGIN_TPL = u'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="/web/sevenendpoint.png">
 <title>登录 · SevenEndpoint 集控平台</title>
 <script>
-(function(){{try{{
+(function(){try{
 var p=new URLSearchParams(location.search).get("theme");
 if(p)window.__themeParam=p;
-var t=window.__themeParam||localStorage.getItem("se_theme")||"auto";
+var t=window.__themeParam||localStorage.getItem("sevenendpoint-theme")||"auto";
 var d=t==="dark"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
-if(d)document.documentElement.classList.add("dark");}}catch(e){{}})();
+if(d)document.documentElement.classList.add("dark");}catch(e){}})();
 </script>
 <link rel="stylesheet" href="/web/styles.css">
+<link rel="stylesheet" href="/web/official.css">
 </head>
 <body data-page="login">
 
 <div class="login-page" id="loginPage">
+  <a class="site-return login-return" href="/" data-i18n="top.website">官方网站</a>
   <div class="login-card">
     <div class="login-logo"><img src="/web/sevenendpoint.png" alt="SevenEndpoint"></div>
-    <div class="login-title" data-i18n="login.title">集控管理平台</div>
+    <h1 class="login-title" data-i18n="login.title">集控管理平台</h1>
     <div class="login-sub" data-i18n="login.sub">SevenEndpoint Console · 管理员登录</div>
     <div class="login-form">
-      <input id="loginUser" class="login-input" data-i18n-ph="login.user" placeholder="用户名" autocomplete="username">
-      <input id="loginPwd" class="login-input" type="password" data-i18n-ph="login.pwd" placeholder="密码" autocomplete="current-password">
+      <input id="loginUser" class="login-input" data-i18n-ph="login.user" placeholder="用户名" autocomplete="username" aria-label="Username">
+      <input id="loginPwd" class="login-input" type="password" data-i18n-ph="login.pwd" placeholder="密码" autocomplete="current-password" aria-label="Password">
       <div class="login-err" id="loginErr" hidden></div>
       <button class="login-btn" id="btnLogin" data-i18n="login.btn">登 录</button>
     </div>
     <div class="lang-row">
-      <label data-i18n="top.lang">界面语言</label>
+      <label for="langSel" data-i18n="top.lang">界面语言</label>
       <select id="langSel" class="input"></select>
     </div>
-    <div class="login-foot" data-i18n="login.foot">首次部署默认账号 <b>admin / admin123</b>，登录后请立即修改密码</div>
   </div>
-  <button class="theme-btn fixed" id="loginThemeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）">◐</button>
+  <button class="theme-btn fixed" id="loginThemeBtn" data-i18n-title="login.themeTitle" title="切换主题（浅色/深色/自动）"></button>
 </div>
 
 <script src="/web/i18n.js"></script>
@@ -222,3 +223,4 @@ for page, title in PAGES.items():
 
 io.open(os.path.join(HERE, "login.html"), "w", encoding="utf-8").write(LOGIN_TPL)
 print("wrote login.html")
+

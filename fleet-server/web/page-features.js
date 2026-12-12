@@ -1,7 +1,8 @@
-/* 功能限制页 */
+/* 功能限制页（按设备保存） */
 (function () {
   "use strict";
   var $ = SE.$, t = SE.t, esc = SE.esc;
+  var curDid = "";
   var FEATURES = [
     { tag: "dash", name: "概览仪表盘" }, { tag: "notis", name: "通知中心" },
     { tag: "events", name: "事件记录" }, { tag: "inter", name: "拦截记录" },
@@ -15,13 +16,10 @@
   ];
 
   function renderFeatures() {
+    curDid = SE.devicePicker("features", "devSel", function () { renderFeatures(); });
+    if ($("policyLockBar")) $("policyLockBar").hidden = true;
     var grid = $("featureGrid");
-    $("policyLockBar").hidden = !!SE.team;
-    if (!SE.team) {
-      grid.innerHTML = '<div class="empty" style="padding:8px">' + t("feat.emptySel") + "</div>";
-      return;
-    }
-    var pol = SE.detail && SE.detail.policy ? SE.detail.policy : { disabledFeatures: [] };
+    var pol = SE.policyOf(curDid) || {};
     var dis = pol.disabledFeatures || [];
     grid.innerHTML = FEATURES.map(function (f) {
       var off = dis.indexOf(f.tag) >= 0;
@@ -32,12 +30,14 @@
   }
 
   async function saveFeatures() {
-    if (!SE.team) return;
+    if (!curDid) return;
     var dis = [];
     $("featureGrid").querySelectorAll("input[data-feat]").forEach(function (i) { if (!i.checked) dis.push(i.dataset.feat); });
-    var d = await SE.api("/api/teams/" + SE.team + "/policy", { method: "PUT", body: JSON.stringify({ disabledFeatures: dis }) });
-    if (d.ok) { SE.detail.policy = d.policy; SE.toast(t("msg.featSaved", { n: dis.length })); renderFeatures(); }
-    else SE.toast(d.error || t("msg.saveFail"));
+    var d = await SE.api("/api/teams/" + encodeURIComponent(SE.team) + "/policy", { method: "PUT", body: JSON.stringify({ deviceId: curDid, disabledFeatures: dis }) });
+    if (d.ok) {
+      if (SE.mine && SE.mine.policies) SE.mine.policies[curDid] = d.policy;
+      SE.toast(t("msg.featSaved", { n: dis.length })); renderFeatures();
+    } else SE.toast(d.error || t("msg.saveFail"));
   }
 
   function mount() { $("featureGrid").addEventListener("change", saveFeatures); }

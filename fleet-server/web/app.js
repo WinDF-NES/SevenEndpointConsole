@@ -75,14 +75,15 @@
   function post(path, body) { return api(path, { method: "POST", body: JSON.stringify(body || {}) }); }
 
   // ---------- 登录 / 会话 ----------
+  var SSO_BASE = "https://sso.newera2625.top";
+  function ssoLoginUrl(nextPath) {
+    var abs = location.origin + (nextPath || (location.pathname + location.search));
+    return SSO_BASE + "/login?redirect=" + encodeURIComponent(abs);
+  }
+  // 登录统一交给新启年 SSO（Cookie 域 .newera2625.top，跨子域共享）
   function showLogin(msg) {
-    clearInterval(window._seTimer); window._seTimer = null;   // 会话失效后停掉自动刷新，避免反复打断输入
-    $("app").hidden = true;
-    $("loginPage").style.display = "flex";
-    var err = $("loginErr");
-    if (msg) { err.textContent = msg; err.hidden = false; } else err.hidden = true;
-    $("loginPwd").value = "";
-    setTimeout(function () { $("loginUser").focus(); }, 50);
+    clearInterval(window._seTimer); window._seTimer = null;
+    location.replace(ssoLoginUrl());
   }
   function showApp() {
     $("loginPage").style.display = "none";
@@ -112,36 +113,12 @@
       showApp();
       return;
     }
-    if (!TOKEN) { showLogin(); return; }
     var d = await api("/api/auth/me");
     if (d.ok) { USER = d.username; showApp(); }
-    else { TOKEN = ""; USER = ""; localStorage.removeItem("se_token"); showLogin(); }
+    else { TOKEN = ""; USER = ""; showLogin(); }
   }
-  async function doLogin() {
-    var u = $("loginUser").value.trim(), p = $("loginPwd").value;
-    var err = $("loginErr");
-    if (!u || !p) { err.textContent = t("msg.fillLogin"); err.hidden = false; return; }
-    err.hidden = true;
-    var btn = $("btnLogin"); btn.disabled = true; btn.textContent = t("msg.loggingIn");
-    try {
-      var r = await fetch(apiBase() + "/api/auth/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: u, password: p })
-      });
-      var d = await r.json();
-      if (d.ok) {
-        TOKEN = d.token; USER = d.username;
-        localStorage.setItem("se_token", TOKEN); localStorage.setItem("se_user", USER);
-        showApp();
-      } else { err.textContent = d.error || t("msg.loginFail"); err.hidden = false; }
-    } catch (e) {
-      err.textContent = t("msg.connFail", { e: e.message }); err.hidden = false;
-    }
-    btn.disabled = false; btn.textContent = t("login.btn");
-  }
-  $("btnLogin").onclick = doLogin;
-  $("loginPwd").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
-  $("loginUser").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginPwd").focus(); });
+  function doLogin() { location.replace(ssoLoginUrl("/web/index.html")); }
+  var _bl = $("btnLogin"); if (_bl) _bl.onclick = doLogin;
 
   // ---------- 账号菜单 / 改密 ----------
   $("adminMenuBtn").onclick = function (e) {
@@ -153,17 +130,17 @@
   });
   $("btnLogout").onclick = async function () {
     $("adminMenu").hidden = true;
-    await post("/api/auth/logout", {});
-    TOKEN = ""; USER = ""; localStorage.removeItem("se_token"); localStorage.removeItem("se_user");
+    // 退出联动：SSO 统一注销，清除 .newera2625.top 的 auth_token，全站同时失效
+    try { await fetch(SSO_BASE + "/api/logout", { method: "POST", credentials: "include" }); } catch (e) { }
+    USER = ""; TOKEN = "";
+    try { localStorage.removeItem("se_token"); localStorage.removeItem("se_user"); } catch (e) { }
     clearInterval(window._seTimer); window._seTimer = null;
-    showLogin(t("msg.loggedOut"));
+    location.replace("/");
   };
   $("btnChangePwd").onclick = function () {
+    // 密码统一在 SSO 个人中心修改
     $("adminMenu").hidden = true;
-    $("pwdOld").value = ""; $("pwdNew").value = ""; $("pwdNew2").value = "";
-    $("pwdErr").hidden = true;
-    $("pwdModal").hidden = false;
-    setTimeout(function () { $("pwdOld").focus(); }, 50);
+    window.open(SSO_BASE + "/profile", "_blank", "noopener");
   };
   $("btnPwdCancel").onclick = function () { $("pwdModal").hidden = true; };
   $("btnPwdSave").onclick = async function () {

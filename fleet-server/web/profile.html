@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#2e9e5b">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>个人中心 · SevenEndpoint</title>
+<link rel="stylesheet" href="/web/styles.css?v=20261212e">
+<style>
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px}
+  .p-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:var(--panel-glass);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+  .p-top h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.2px}
+  .p-top .sub{font-size:12px;color:var(--muted);margin-left:10px}
+  .p-top .acts{display:flex;gap:8px;align-items:center}
+  .p-wrap{max-width:880px;margin:0 auto;padding:22px 18px 60px}
+  .p-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .p-av{width:76px;height:76px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--brand),var(--brand-hover));display:flex;align-items:center;justify-content:center;color:var(--on-brand);flex:0 0 auto;position:relative}
+  .p-av img{width:100%;height:100%;object-fit:cover;display:block}
+  .p-av svg{width:60%;height:60%;opacity:.95}
+  .p-hero-info{display:flex;flex-direction:column;gap:4px;min-width:180px}
+  .p-nick{font-size:20px;font-weight:700;line-height:1.2}
+  .p-user{font-size:13px;color:var(--muted)}
+  .p-tags{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+  .p-tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--chip-x-t)}
+  .p-tag.ok{background:var(--soft-ok);color:var(--ok)}
+  .p-av-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .p-form{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+  .p-field{display:flex;flex-direction:column;gap:6px}
+  .p-field label{font-size:12px;color:var(--muted)}
+  .p-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .p-inline .input{flex:1;min-width:150px}
+  .p-note{font-size:12px;color:var(--muted);line-height:1.6}
+  .p-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2)}
+  .p-item:last-child{border-bottom:0;padding-bottom:0}
+  .p-item .grow{flex:1;min-width:0}
+  .p-item .t{font-weight:600;font-size:13.5px}
+  .p-item .d{font-size:12px;color:var(--muted);margin-top:3px;word-break:break-all}
+  .p-badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--soft-info);color:var(--brand);white-space:nowrap}
+  .p-badge.warn{background:var(--soft-err);color:var(--danger)}
+  .p-msg{font-size:12.5px;margin-top:8px;min-height:16px}
+  .p-msg.err{color:var(--danger)}
+  .p-msg.ok{color:var(--ok)}
+  .p-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;padding:0 4px;flex-wrap:wrap}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--toast-bg);color:var(--toast-t);padding:10px 18px;border-radius:var(--r-ctl);font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+  .toast.show{opacity:1}
+  .p-empty{font-size:13px;color:var(--muted);padding:6px 0}
+  @media(max-width:640px){.p-av-actions{margin-left:0;width:100%}.p-hero{gap:14px}}
+</style>
+</head>
+<body>
+<header class="p-top">
+  <div>
+    <h1>个人中心<span class="sub">新启年统一账号 · SevenEndpoint</span></h1>
+  </div>
+  <div class="acts">
+    <button class="btn ghost" id="themeBtn" type="button">主题</button>
+    <a class="btn" id="backLink" href="/web/index.html">返回控制台</a>
+    <a class="btn ghost" href="/">官网</a>
+  </div>
+</header>
+
+<main class="p-wrap">
+  <section class="panel p-hero">
+    <div class="p-av" id="heroAvatar"></div>
+    <div class="p-hero-info">
+      <div class="p-nick" id="heroNick">加载中…</div>
+      <div class="p-user" id="heroUser"></div>
+      <div class="p-tags" id="heroTags"></div>
+    </div>
+    <div class="p-av-actions">
+      <input type="file" id="avFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+      <button class="btn" id="avBtn" type="button">更换头像</button>
+      <span class="p-note">PNG / JPG / WebP，≤ 5MB</span>
+    </div>
+    <div class="p-msg" id="avMsg" style="width:100%"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>账户资料</h2><span class="p-note">与 SSO 账号同步，全站生效</span></div>
+    <div class="p-form">
+      <div class="p-field">
+        <label for="fNick">昵称</label>
+        <div class="p-inline">
+          <input class="input" id="fNick" maxlength="24" placeholder="支持中文、英文、数字，最多 24 字">
+          <button class="btn primary" id="nickSave" type="button">保存昵称</button>
+        </div>
+      </div>
+      <div class="p-field">
+        <label for="fUser">用户名</label>
+        <div class="p-inline">
+          <input class="input" id="fUser" maxlength="20" placeholder="3–20 位英文字母或数字">
+          <button class="btn" id="userSave" type="button">保存用户名</button>
+        </div>
+        <span class="p-note">用户名用于登录，修改后下次登录需使用新用户名。</span>
+      </div>
+      <div class="p-msg" id="profMsg"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>账号安全</h2></div>
+    <div class="p-field">
+      <label>绑定邮箱</label>
+      <div class="p-inline">
+        <input class="input" id="fEmail" type="email" placeholder="name@example.com">
+        <button class="btn" id="mailCode" type="button">发送验证码</button>
+      </div>
+      <div class="p-inline" style="margin-top:8px">
+        <input class="input" id="fEmailCode" maxlength="6" placeholder="6 位邮箱验证码">
+        <button class="btn primary" id="mailSave" type="button">改绑邮箱</button>
+      </div>
+      <span class="p-note" id="mailNote"></span>
+    </div>
+    <div class="p-form" style="margin-top:18px">
+      <div class="p-field"><label for="fOld">当前密码</label><input class="input" id="fOld" type="password" placeholder="请输入当前密码" autocomplete="current-password"></div>
+      <div class="p-field"><label for="fNew">新密码</label><input class="input" id="fNew" type="password" placeholder="至少 6 位" autocomplete="new-password"></div>
+      <div class="p-field"><label for="fNew2">确认新密码</label><input class="input" id="fNew2" type="password" placeholder="再次输入新密码" autocomplete="new-password"></div>
+      <div class="p-inline"><button class="btn primary" id="pwdSave" type="button">修改密码</button><span class="p-note">修改后其他设备需重新登录</span></div>
+      <div class="p-msg" id="secMsg"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>第三方账号绑定</h2><span class="p-note" id="bindNote"></span></div>
+    <div id="bindList"><div class="p-empty">加载中…</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>登录设备</h2>
+      <button class="btn ghost" id="logoutAll" type="button">退出所有设备</button>
+    </div>
+    <div id="devList"><div class="p-empty">加载中…</div></div>
+    <div class="p-msg" id="devMsg"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>最近登录记录</h2></div>
+    <div id="logList"><div class="p-empty">加载中…</div></div>
+  </section>
+
+  <div class="p-foot">
+    <span class="p-note">SevenEndpoint · 新启年工作室</span>
+    <button class="btn" id="logoutBtn" type="button" style="border-color:var(--danger-b);color:var(--danger)">退出登录</button>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var SSO = "https://sso.newera2625.top";
+  var THEME_KEY = "sevenendpoint-theme";
+  var MASK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 11.4a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4zm0 2.1c-4.1 0-7.4 2.05-7.4 4.6V20h14.8v-1.9c0-2.55-3.3-4.6-7.4-4.6z"/></svg>';
+  var user = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function abs(u) { if (!u) return ""; if (/^https?:/i.test(u)) return u; return SSO + (u.charAt(0) === "/" ? "" : "/") + u; }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("show"); }, 2200); }
+  function msg(el, text, ok) { el.textContent = text || ""; el.className = "p-msg " + (text ? (ok ? "ok" : "err") : ""); }
+
+  function api(path, opts) {
+    opts = opts || {};
+    opts.credentials = "same-origin";
+    return fetch(path, opts).then(function (r) {
+      return r.json().catch(function () { return { code: r.status, message: "HTTP " + r.status }; })
+        .then(function (d) {
+          if (r.status === 401) { location.replace(SSO + "/login?redirect=" + encodeURIComponent(location.href)); throw new Error("unauth"); }
+          if (!(d.code === 200 || d.ok === true)) throw new Error(d.message || "请求失败");
+          return d;
+        });
+    });
+  }
+  function post(path, body) {
+    return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  }
+
+  // 主题：与控制台共用 sevenendpoint-theme
+  function applyTheme() {
+    var m = localStorage.getItem(THEME_KEY) || "auto";
+    var dark = m === "dark" || (m === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", dark);
+    $("themeBtn").textContent = m === "light" ? "浅色" : (m === "dark" ? "深色" : "自动");
+  }
+  $("themeBtn").onclick = function () {
+    var cur = localStorage.getItem(THEME_KEY) || "auto";
+    var next = cur === "light" ? "dark" : (cur === "dark" ? "auto" : "light");
+    if (next === "auto") localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, next);
+    applyTheme();
+  };
+  applyTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if ((localStorage.getItem(THEME_KEY) || "auto") === "auto") applyTheme(); });
+
+  function paintAvatar() {
+    var el = $("heroAvatar"), u = user && user.avatar;
+    el.textContent = "";
+    if (u) {
+      var img = new Image(); img.src = abs(u); img.alt = "";
+      img.onerror = function () { el.innerHTML = MASK; };
+      el.appendChild(img);
+    } else el.innerHTML = MASK;
+  }
+
+  function renderHero() {
+    paintAvatar();
+    $("heroNick").textContent = user.nickname || user.username || "";
+    $("heroUser").textContent = "@" + (user.username || "");
+    var tags = [];
+    var uid = user.id || user.uid;
+    if (uid) tags.push('<span class="p-tag">UID ' + esc(uid) + "</span>");
+    if (user.is_admin) tags.push('<span class="p-tag ok">管理员</span>');
+    if (user.has_mailbox) tags.push('<span class="p-tag">已开通邮箱</span>');
+    if (user.created_at) tags.push('<span class="p-tag">注册于 ' + esc(String(user.created_at).slice(0, 10)) + "</span>");
+    $("heroTags").innerHTML = tags.join("");
+    $("fNick").value = user.nickname || "";
+    $("fUser").value = user.username || "";
+    $("fEmail").value = user.email || "";
+  }
+
+  function loadProfile() {
+    return api("/api/profile").then(function (d) {
+      var data = d.data || {};
+      user = data.user || {};
+      renderHero();
+      renderDevices(data.devices || [], data.current_device_id || "");
+      renderLogins(data.last_logins || []);
+    }).catch(function (e) { if (e.message !== "unauth") msg($("profMsg"), "资料加载失败：" + e.message); });
+  }
+
+  function renderDevices(list, cur) {
+    var box = $("devList");
+    if (!list.length) { box.innerHTML = '<div class="p-empty">暂无在线设备</div>'; return; }
+    box.innerHTML = list.map(function (d, i) {
+      var isCur = d.device_id === cur;
+      var badge = d.is_banned ? '<span class="p-badge warn">已拉黑</span>' : (isCur ? '<span class="p-badge">当前设备</span>' : "");
+      var btn = d.is_banned
+        ? '<button class="btn ghost" data-unban="' + esc(d.device_id) + '">解除拉黑</button>'
+        : '<button class="btn ghost" data-ban="' + esc(d.device_id) + '">拉黑</button>';
+      return '<div class="p-item"><div class="grow"><div class="t">' + esc(d.device_name || "未命名设备") + " " + badge + '</div>' +
+        '<div class="d">' + esc(d.last_ip || "") + (d.last_location ? " · " + esc(d.last_location) : "") + (d.last_active_at ? " · 活跃于 " + esc(d.last_active_at) : "") + "</div></div>" + btn + "</div>";
+    }).join("");
+    box.querySelectorAll("[data-ban]").forEach(function (b) {
+      b.onclick = function () { if (!confirm("拉黑后该设备将无法再登录，确定？")) return; post("/api/devices/ban", { device_id: b.dataset.ban }).then(function () { toast("已拉黑该设备"); loadProfile(); }).catch(function (e) { msg($("devMsg"), e.message); }); };
+    });
+    box.querySelectorAll("[data-unban]").forEach(function (b) {
+      b.onclick = function () { post("/api/devices/unban", { device_id: b.dataset.unban }).then(function () { toast("已解除拉黑"); loadProfile(); }).catch(function (e) { msg($("devMsg"), e.message); }); };
+    });
+  }
+
+  function renderLogins(list) {
+    var box = $("logList");
+    if (!list.length) { box.innerHTML = '<div class="p-empty">暂无记录</div>'; return; }
+    box.innerHTML = list.map(function (r) {
+      return '<div class="p-item"><div class="grow"><div class="t">' + esc(r.created_at || "") + '</div><div class="d">' + esc(r.ip || "") + (r.location ? " · " + esc(r.location) : "") + (r.device_name ? " · " + esc(r.device_name) : "") + "</div></div></div>";
+    }).join("");
+  }
+
+  // 头像上传
+  $("avBtn").onclick = function () { $("avFile").click(); };
+  $("avFile").onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { msg($("avMsg"), "图片不能超过 5MB"); return; }
+    var fd = new FormData(); fd.append("avatar", f);
+    msg($("avMsg"), "上传中…", true);
+    api("/api/profile/avatar", { method: "POST", body: fd }).then(function (d) {
+      var av = (d.data && d.data.user && d.data.user.avatar) || (d.avatar) || "";
+      if (av) user.avatar = av;
+      paintAvatar(); msg($("avMsg"), "头像已更新", true); toast("头像已更新");
+      loadProfile();
+    }).catch(function (e) { msg($("avMsg"), e.message); });
+    this.value = "";
+  };
+
+  // 资料保存
+  $("nickSave").onclick = function () {
+    var v = $("fNick").value.trim();
+    if (!v) return msg($("profMsg"), "昵称不能为空");
+    post("/api/profile/update", { nickname: v }).then(function () { user.nickname = v; renderHero(); msg($("profMsg"), "昵称已保存", true); toast("昵称已保存"); }).catch(function (e) { msg($("profMsg"), e.message); });
+  };
+  $("userSave").onclick = function () {
+    var v = $("fUser").value.trim();
+    if (!v) return msg($("profMsg"), "用户名不能为空");
+    post("/api/profile/update", { username: v }).then(function () { user.username = v; renderHero(); msg($("profMsg"), "用户名已更新", true); toast("用户名已更新"); }).catch(function (e) { msg($("profMsg"), e.message); });
+  };
+
+  // 邮箱
+  $("mailCode").onclick = function () {
+    var v = $("fEmail").value.trim();
+    if (!v) return msg($("secMsg"), "请先填写新邮箱");
+    this.disabled = true; var b = this, n = 60;
+    api("/api/send-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: v, type: "change_email" }) })
+      .then(function () { msg($("secMsg"), "验证码已发送，请查收邮箱", true); b.textContent = n + "s"; var t = setInterval(function () { if (--n <= 0) { clearInterval(t); b.textContent = "发送验证码"; b.disabled = false; } else b.textContent = n + "s"; }, 1000); })
+      .catch(function (e) { b.disabled = false; msg($("secMsg"), e.message); });
+  };
+  $("mailSave").onclick = function () {
+    var em = $("fEmail").value.trim(), code = $("fEmailCode").value.trim();
+    if (!em) return msg($("secMsg"), "请填写新邮箱");
+    if (!code) return msg($("secMsg"), "请填写邮箱验证码");
+    post("/api/profile/update", { email: em, email_code: code }).then(function () { user.email = em; $("fEmailCode").value = ""; msg($("secMsg"), "邮箱已改绑", true); toast("邮箱已改绑"); loadProfile(); }).catch(function (e) { msg($("secMsg"), e.message); });
+  };
+
+  // 改密
+  $("pwdSave").onclick = function () {
+    var o = $("fOld").value, n = $("fNew").value, n2 = $("fNew2").value;
+    if (!o) return msg($("secMsg"), "请输入当前密码");
+    if (!n || n.length < 6) return msg($("secMsg"), "新密码至少 6 位");
+    if (n !== n2) return msg($("secMsg"), "两次输入的新密码不一致");
+    post("/api/profile/update", { old_password: o, password: n }).then(function () {
+      $("fOld").value = $("fNew").value = $("fNew2").value = "";
+      msg($("secMsg"), "密码已修改", true); toast("密码已修改");
+    }).catch(function (e) { msg($("secMsg"), e.message); });
+  };
+
+  // 第三方绑定
+  function loadBinds() {
+    return api("/api/profile/binds").then(function (d) {
+      var data = d.data || {}, types = data.types || [], binds = data.binds || {};
+      $("bindNote").textContent = data.configured ? "" : "第三方登录尚未配置";
+      if (!types.length) { $("bindList").innerHTML = '<div class="p-empty">暂无可绑定平台</div>'; return; }
+      var redirect = encodeURIComponent(location.origin + "/web/profile.html");
+      $("bindList").innerHTML = types.map(function (t) {
+        var b = binds[t.type];
+        var right = b
+          ? '<span class="p-badge ok">已绑定 ' + esc(b.nickname || "") + '</span><button class="btn ghost" data-unbind="' + esc(t.type) + '">解绑</button>'
+          : (data.configured ? '<a class="btn" href="' + SSO + "/oauth/juhe/login?type=" + encodeURIComponent(t.type) + "&bind=1&redirect=" + redirect + '" >绑定</a>' : '<span class="p-badge">未配置</span>');
+        return '<div class="p-item"><div class="grow"><div class="t">' + esc(t.label || t.type) + '</div><div class="d">' + (b ? "账号 ID " + esc(b.social_uid || "") : "未绑定") + "</div></div>" + right + "</div>";
+      }).join("");
+      $("bindList").querySelectorAll("[data-unbind]").forEach(function (btn) {
+        btn.onclick = function () {
+          if (!confirm("确定解除该平台绑定？")) return;
+          post("/api/profile/unbind", { type: btn.dataset.unbind }).then(function () { toast("已解绑"); loadBinds(); }).catch(function (e) { alert(e.message); });
+        };
+      });
+    }).catch(function (e) { $("bindList").innerHTML = '<div class="p-empty">绑定信息加载失败：' + esc(e.message) + "</div>"; });
+  }
+
+  // 退出所有设备 / 退出登录
+  $("logoutAll").onclick = function () {
+    if (!confirm("将退出所有设备的登录状态（含当前设备），确定？")) return;
+    post("/api/devices/logout-all", {}).then(function () { toast("已退出所有设备"); setTimeout(function () { location.replace("/"); }, 800); }).catch(function (e) { msg($("devMsg"), e.message); });
+  };
+  $("logoutBtn").onclick = function () {
+    fetch(SSO + "/api/logout", { method: "POST", credentials: "include" })
+      .catch(function () { })
+      .then(function () { try { localStorage.removeItem("se_token"); localStorage.removeItem("se_user"); } catch (e) { } location.replace("/"); });
+  };
+
+  // 管理员才显示返回控制台，普通用户回官网
+  api("/api/auth/me").then(function (d) { if (!(d.ok && d.role === "admin")) { $("backLink").href = "/"; $("backLink").textContent = "返回官网"; } }).catch(function () { $("backLink").href = "/"; $("backLink").textContent = "返回官网"; });
+
+  loadProfile();
+  loadBinds();
+})();
+</script>
+</body>
+</html>

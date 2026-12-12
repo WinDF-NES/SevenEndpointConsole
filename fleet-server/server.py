@@ -26,32 +26,162 @@ SevenEndpoint 集控云端服务端 (Fleet Cloud)
 import argparse
 import base64
 import hashlib
+import hmac
+import ipaddress
 import json
 import os
 import secrets
+import select
+import socket
 import string
+import struct
 import sys
 import threading
 import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs, unquote
+from urllib.parse import urlparse, parse_qs, unquote, quote
+import urllib.request
+import urllib.error
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(BASE_DIR, "web")
-DATA_FILE = os.path.join(BASE_DIR, "fleet_data.json")
+SITE_DIR = os.path.join(BASE_DIR, "site")
+DATA_FILE = os.environ.get("SEVEN_DATA_FILE", os.path.join(BASE_DIR, "fleet_data.json"))
 LOCK = threading.RLock()
+
+# ---------------------------------------------------------------------------
+# 新启年 SSO 统一身份认证
+#   Cookie: auth_token（Domain=.newera2625.top / HttpOnly），HS256 JWT
+#   本站不再保存任何账号、密码与会话：登录、注册、改密、退出全部由
+#   sso.newera2625.top 完成，Cookie 跨子域共享，退出联动全站生效。
+# ---------------------------------------------------------------------------
+SSO_BASE = os.environ.get("SEVEN_SSO_BASE", "https://sso.newera2625.top")
+SSO_JWT_SECRET = os.environ.get(
+    "SEVEN_SSO_SECRET",
+    "xqn_547f9f0e0424df5f8c575add1b9b00dd30b7248b673c25893ed05ea078aca277")
+SSO_LOGIN_URL = SSO_BASE + "/login"
+SSO_LOGOUT_URL = SSO_BASE + "/api/logout"
+SSO_PROFILE_URL = SSO_BASE + "/profile"
+
+
+def _urlsafe_b64decode(s):
+    s = s + "=" * (-len(s) % 4)
+    return base64.urlsafe_b64decode(s.encode("ascii"))
+
+
+def sso_token_from(handler):
+    raw = handler.headers.get("Cookie") or ""
+    for part in raw.split(";"):
+        k, _, v = part.strip().partition("=")
+        if k == "auth_token":
+            return v.strip()
+    return ""
+
+
+def sso_identity(handler):
+    """验签并解析 SSO 下发的 auth_token；无效/过期一律视为未登录。"""
+    token = sso_token_from(handler)
+    if not token or token.count(".") != 2:
+        return None
+    head, body, sig = token.split(".")
+    try:
+        mac = hmac.new(SSO_JWT_SECRET.encode("utf-8"),
+                       (head + "." + body).encode("ascii"), hashlib.sha256).digest()
+        want = base64.urlsafe_b64encode(mac).decode("ascii").rstrip("=")
+        if not hmac.compare_digest(want, sig):
+            return None
+        payload = json.loads(_urlsafe_b64decode(body).decode("utf-8"))
+    except Exception:
+        return None
+    if not payload.get("uid"):
+        return None
+    exp = payload.get("exp")
+    if exp and int(exp) < int(time.time()):
+        return None
+    return {
+        "uid": payload.get("uid"),
+        "username": payload.get("username") or "",
+        "nickname": payload.get("nickname") or payload.get("username") or "",
+        "email": payload.get("email") or "",
+        "avatar": payload.get("avatar") or "",
+        "is_admin": bool(payload.get("is_admin")),
+    }
+
+
+def sso_admin(handler):
+    """只有 SSO 管理员可以进入集控台。"""
+    u = sso_identity(handler)
+    return u if (u and u["is_admin"]) else None
+
+
+def public_url(handler, path):
+    proto = (handler.headers.get("X-Forwarded-Proto") or "https").split(",")[0].strip()
+    host = (handler.headers.get("X-Forwarded-Host") or handler.headers.get("Host")
+            or "sevenep.newera2625.top").split(",")[0].strip()
+    return "%s://%s%s" % (proto, host, path)
+
+
+def sso_login_url_for(handler, path):
+    return SSO_LOGIN_URL + "?redirect=" + quote(public_url(handler, path), safe="")
+
+
+# 官网语言目录（Cookie: xqn_lang，Domain=.newera2625.top，全站统一）
+LANG_DIRS = {"zh", "zh-tw", "en-us", "ja", "ru", "es", "ko", "fr", "de", "it",
+             "pt-br", "vi", "th", "id", "pl", "tr", "ar"}
+NOINDEX = {"X-Robots-Tag": "noindex, nofollow, noarchive"}
+
+
+def cookie_value(handler, name):
+    raw = handler.headers.get("Cookie") or ""
+    for part in raw.split(";"):
+        k, _, v = part.strip().partition("=")
+        if k == name:
+            try:
+                return unquote(v.strip())
+            except Exception:
+                return v.strip()
+    return ""
+
+
+
+NO_PERM_PAGE = """<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无访问权限 · SevenEndpoint 集控平台</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f5f7fa;color:#1f2937;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:32px;max-width:420px;width:90%;box-shadow:0 12px 40px rgba(15,23,42,.08);text-align:center}
+h1{font-size:20px;margin:0 0 8px}
+p{font-size:14px;color:#6b7280;line-height:1.8;margin:0 0 18px}
+a{display:inline-block;margin:4px 6px;padding:10px 20px;border-radius:9px;font-size:14px;text-decoration:none}
+a.primary{background:#2563eb;color:#fff}
+a.plain{background:#f1f2f4;color:#374151}
+</style></head><body>
+<div class="card">
+  <div style="font-size:40px;line-height:1">🔒</div>
+  <h1>当前账号无管理员权限</h1>
+  <p>你已通过新启年账号（{{USER}}）登录，但集控管理台仅限管理员使用。<br>如需权限请联系新启年工作室，或切换到管理员账号。</p>
+  <a class="primary" href="{{SSO_PROFILE}}">切换账号</a>
+  <a class="plain" href="/">返回官网</a>
+</div></body></html>""".replace("{{SSO_PROFILE}}", SSO_PROFILE_URL)
+
+
 
 # ---------------------------------------------------------------------------
 # 持久化
 # ---------------------------------------------------------------------------
 DEFAULT_DATA = {
-    "teams": [],       # [{code,name,createdAt,requests:[],members:[]}]
+    # 个人空间：每个 SSO 账号一个，code 即「我的绑定码」
+    # [{code, ownerUid, ownerName, ownerAvatar, ownerEmail, createdAt, requests:[], members:[]}]
+    "spaces": [],
+    # 设备分享：[{id,token,ownerUid,code,deviceId,deviceName,passwordHash,salt,
+    #            createdAt,active,fails,lockUntil,bindings:[{uid,username,nickname,email,
+    #            avatar,boundAt,perms:{view,control,command,policy}}]}]
+    "shares": [],
     "commands": [],    # [{...}]
     "policies": {},    # code -> policy dict
     "logs": [],        # [{...}]
-    "accounts": {},    # {username: {salt, hash, createdAt, role}}
-    "sessions": {},    # {token: {user, createdAt, ip}}
     "settings": {"serverName": "SevenEndpoint 集控云端", "maxLogs": 2000},
 }
 
@@ -71,16 +201,17 @@ def load_data():
     try:
         d = json.load(open(DATA_FILE, "r", encoding="utf-8"))
     except Exception:
-        # 主文件损坏时尝试上次原子写残留的 .tmp，仍失败才回到默认数据
-        try:
-            d = json.load(open(DATA_FILE + ".tmp", "r", encoding="utf-8"))
-            print("  [数据] 主数据文件损坏，已从备份 fleet_data.json.tmp 恢复")
-        except Exception:
-            d = json.loads(json.dumps(DEFAULT_DATA))
-            print("  [警告] 数据文件损坏且无可用备份，已重置为默认数据")
+        d = None
+    # 旧版「团队」结构一律丢弃：个人空间改版不做迁移
+    if not isinstance(d, dict) or "spaces" not in d:
+        print("  [数据] 检测到旧版团队数据，已按个人空间版重置")
+        d = json.loads(json.dumps(DEFAULT_DATA))
     for k, v in DEFAULT_DATA.items():
         d.setdefault(k, v)
     d["settings"] = {**DEFAULT_DATA["settings"], **(d.get("settings") or {})}
+    for s in d["spaces"]:
+        s.setdefault("requests", [])
+        s.setdefault("members", [])
     return d
 
 
@@ -136,15 +267,10 @@ def _cleanup_memory():
         FRAMES.pop(k, None)
     for k in [k for k, t in VIEW_PULLS.items() if now - t > 60]:
         VIEW_PULLS.pop(k, None)
-    for ip in [ip for ip, r in _login_fails.items() if now - r[1] > LOGIN_LOCK_SECONDS]:
-        _login_fails.pop(ip, None)
-    with LOCK:
-        expired = [t for t, s in DATA["sessions"].items()
-                   if now - _ts_of(s.get("createdAt")) > SESSION_TTL]
-        for t in expired:
-            DATA["sessions"].pop(t, None)
-        if expired:
-            _save_state["dirty"] = True
+    for k in [k for k, v in SESSIONS.items() if now - v.get("ts", 0) > 60]:
+        SESSIONS.pop(k, None)
+    for k in [k for k, t in SUSPEND.items() if t < now]:
+        SUSPEND.pop(k, None)
 
 
 def _ts_of(s: str) -> float:
@@ -198,9 +324,120 @@ def default_policy():
     }
 
 
+def pol_key(code, did):
+    """策略存储键：code:deviceId —— 每台设备一份独立策略"""
+    return code + ":" + (did or "")
+
+
+def get_policy(code, did=None):
+    """取某台设备的策略：空间默认值打底，再叠加该设备自己的配置。"""
+    pol = dict(default_policy())
+    base = DATA["policies"].get(code)
+    if isinstance(base, dict):
+        pol.update(base)
+    if did:
+        spec = DATA["policies"].get(pol_key(code, did))
+        if isinstance(spec, dict):
+            pol.update(spec)
+    return pol
+
+
+# ---- 个人空间 / 分享 ----
+PERM_KEYS = ("view", "control", "command", "policy")
+PERM_DEFAULT = {"view": True, "control": False, "command": False, "policy": False}
+
+
+def space_by_code(code):
+    return next((s for s in DATA["spaces"] if s["code"] == code), None)
+
+
+def space_of_user(uid):
+    return next((s for s in DATA["spaces"] if str(s.get("ownerUid")) == str(uid)), None)
+
+
+def ensure_bind_pin(sp):
+    """账号级 6 位绑定验证码；首次需要时生成并落盘，之后固定不变。"""
+    pin = str(sp.get("bindPin", "") or "")
+    if len(pin) != 6 or not pin.isdigit():
+        pin = new_digits(6)
+        sp["bindPin"] = pin
+        try:
+            save(force=True)
+        except Exception:
+            pass
+    return pin
+
+
+def ensure_space(u):
+    """每个 SSO 账号固定一个个人空间；首次进入控制台时自动创建。"""
+    with LOCK:
+        sp = space_of_user(u["uid"])
+        if sp:
+            sp["ownerName"] = u["nickname"]
+            sp["ownerAvatar"] = u["avatar"]
+            sp["ownerEmail"] = u.get("email", "")
+            ensure_bind_pin(sp)
+            return sp
+        code = new_code()
+        while space_by_code(code):
+            code = new_code()
+        sp = {"code": code, "ownerUid": u["uid"], "ownerName": u["nickname"],
+              "ownerAvatar": u["avatar"], "ownerEmail": u.get("email", ""),
+              "createdAt": now(), "bindPin": new_digits(6), "requests": [], "members": []}
+        DATA["spaces"].append(sp)
+        DATA["policies"][code] = default_policy()
+        save(force=True)
+        log("info", "创建个人空间", "%s (%s)" % (u["nickname"], code), team=code)
+        return sp
+
+
+def is_owner(u, sp):
+    return bool(u) and (str(u["uid"]) == str(sp.get("ownerUid")) or u["is_admin"])
+
+
+def share_for_device(code, device_id):
+    return next((s for s in DATA["shares"]
+                 if s.get("active", True) and s["code"] == code and s["deviceId"] == device_id), None)
+
+
+def binding_of(share, uid):
+    return next((b for b in share.get("bindings", []) if str(b.get("uid")) == str(uid)), None)
+
+
+def can_use(u, code, device_id, need):
+    """need: view / control / command / policy。空间主人与管理员全放行；
+    其余人必须通过分享绑定且拥有对应权限。"""
+    if not u:
+        return False
+    sp = space_by_code(code)
+    if sp and is_owner(u, sp):
+        return True
+    if device_id and SUSPEND.get((code, device_id), 0) > time.time():
+        return False
+    if not device_id:
+        return False
+    # 同一设备可能有多条分享：只要有一条把该用户绑上并给了对应权限即放行
+    for sh in DATA["shares"]:
+        if not sh.get("active", True) or sh["code"] != code or sh["deviceId"] != device_id:
+            continue
+        b = binding_of(sh, u["uid"])
+        if b and b.get("perms", {}).get(need):
+            return True
+    return False
+
+
+def share_hash(password, salt):
+    return hashlib.sha256((salt + "|" + password).encode("utf-8")).hexdigest()
+
+
 # 远程桌面帧与观看会话：纯内存，不落盘（帧大且时效短）
 FRAMES = {}       # (teamCode, deviceId) -> {"img": b64str, "ts": epoch, "w","h","sw","sh"}
+SESSIONS = {}     # (code, deviceId) -> {kind:"view"|"control", uid, name, ts}
+SUSPEND = {}      # (code, deviceId) -> until_ts（管理员终止后暂停他人访问）
 VIEW_PULLS = {}   # (teamCode, deviceId) -> epoch of last admin pull
+# 实时画面房间：客户端高频推帧，WebSocket 观看端直接从内存取最新帧
+STREAMS = {}      # (code, deviceId) -> {seq, raw, sw, sh, w, h, ts}
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 VIEW_TTL = 8      # 管理端超过该秒数没有拉帧，视为停止观看
 MAX_FRAME_BYTES = 3 * 1024 * 1024
 
@@ -212,90 +449,76 @@ def view_active(code: str, device_id: str) -> bool:
 # 设备在线判定：最后一次心跳距今不超过该秒数即视为在线
 # （默认心跳 2s，留出网络抖动余量；clientConfig.fleetIntervalSec 最大 60s，
 #  因此窗口取心跳间隔 + 10s 的动态值更准确——见 member_online）
-ONLINE_BASE_WINDOW = 12
+ONLINE_BASE_WINDOW = 30
 
 
-def _team_interval(code: str) -> int:
+def _clean_ip(value):
+    """把反代头里的 IP 规整成 IPv4/IPv6 字符串，非法值返回空。"""
+    raw = str(value or "").strip().split(",")[0].strip()
+    if raw.startswith("[") and "]" in raw:
+        raw = raw[1:raw.index("]")]
+    elif raw.count(":") == 1 and "." in raw:  # 1.2.3.4:5678
+        raw = raw.rsplit(":", 1)[0]
     try:
-        sec = int((DATA["policies"].get(code, {}).get("clientConfig") or {}).get("fleetIntervalSec", 2))
-        return sec if 1 <= sec <= 60 else 2
+        ip = ipaddress.ip_address(raw)
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        return ip.compressed
+    except Exception:
+        return ""
+
+
+def request_ip(handler):
+    """反代来的请求优先取 X-Real-IP / X-Forwarded-For；直连请求只信 peer 地址。"""
+    peer = _clean_ip(getattr(handler, "client_address", ("",))[0])
+    h = getattr(handler, "headers", None)
+    if h is not None and peer:
+        try:
+            trusted = peer == "127.0.0.1" or peer == "::1" or ipaddress.ip_address(peer).is_private
+        except Exception:
+            trusted = False
+        if trusted:
+            for name in ("X-Real-IP", "X-Forwarded-For"):
+                got = _clean_ip(h.get(name))
+                if got:
+                    return got
+    return peer or "127.0.0.1"
+
+
+def _device_interval(code: str, device_id: str = "") -> int:
+    """读取该设备策略里的心跳间隔；旧代码只看空间级配置，会误判离线。"""
+    try:
+        cfg = (get_policy(code, device_id or None).get("clientConfig") or {})
+        sec = int(cfg.get("fleetIntervalSec", 2))
+        return sec if 1 <= sec <= 120 else 2
     except Exception:
         return 2
 
 
+def _legacy_last_seen_ts(m: dict) -> float:
+    text = str(m.get("lastSeen", "") or "")
+    if not text:
+        return 0.0
+    try:
+        today = datetime.now().strftime("%Y-%m-%d")
+        ts = datetime.strptime(today + " " + text, "%Y-%m-%d %H:%M:%S").timestamp()
+        if ts - time.time() > 60:  # 凌晨读取昨天的 lastSeen
+            ts -= 86400
+        return ts
+    except Exception:
+        return 0.0
+
+
 def member_online(code: str, m: dict) -> bool:
-    window = max(ONLINE_BASE_WINDOW, _team_interval(code) * 5)
-    return time.time() - m.get("lastSeenTs", 0) < window
-
-
-# ---------------------------------------------------------------------------
-# 账号与会话
-# ---------------------------------------------------------------------------
-DEFAULT_ADMIN_USER = "admin"
-DEFAULT_ADMIN_PWD = "admin123"
-SESSION_TTL = 7 * 24 * 3600   # 会话 7 天
-LOGIN_MAX_FAIL = 5            # 同 IP 连续失败 5 次锁定
-LOGIN_LOCK_SECONDS = 300      # 锁定 5 分钟
-_login_fails = {}             # {ip: [fail_count, first_fail_ts]}
-
-
-def hash_pwd(salt: str, pwd: str) -> str:
-    return hashlib.sha256((salt + ":" + pwd).encode("utf-8")).hexdigest()
-
-
-def ensure_default_admin():
-    """首次启动（无任何账号）时创建默认管理员，并在控制台提示修改密码。"""
-    if DATA["accounts"]:
-        return
-    salt = secrets.token_hex(8)
-    DATA["accounts"][DEFAULT_ADMIN_USER] = {
-        "salt": salt, "hash": hash_pwd(salt, DEFAULT_ADMIN_PWD),
-        "createdAt": now(), "role": "admin",
-    }
-    save()
-    print("  [账号] 已创建默认管理员: %s / %s （请尽快在网页端修改密码）" % (DEFAULT_ADMIN_USER, DEFAULT_ADMIN_PWD))
-
-
-def new_session(username: str, ip: str) -> str:
-    token = secrets.token_hex(24)
-    with LOCK:
-        # 清理过期会话
-        cutoff = time.time() - SESSION_TTL
-        for t in list(DATA["sessions"]):
-            if _ts_of(DATA["sessions"][t].get("createdAt", "")) < cutoff:
-                del DATA["sessions"][t]
-        DATA["sessions"][token] = {"user": username, "createdAt": now(), "ip": ip}
-        save(force=True)
-    return token
-
-
-def drop_session(token: str):
-    with LOCK:
-        if token in DATA["sessions"]:
-            del DATA["sessions"][token]
-            save()
-
-
-def session_user(token: str):
-    if not token:
-        return None
-    with LOCK:
-        s = DATA["sessions"].get(token)
-        if not s:
-            return None
-        return s["user"]
-
-
-def auth_token_from(handler, query) -> str:
-    h = handler.headers
-    token = h.get("X-Auth-Token") or ""
-    if not token:
-        auth = h.get("Authorization") or ""
-        if auth.lower().startswith("bearer "):
-            token = auth[7:].strip()
-    if not token:
-        token = (query.get("auth", [""])[0] or "").strip()
-    return token
+    ts = float(m.get("lastSeenTs", 0) or 0)
+    if ts <= 0:
+        ts = _legacy_last_seen_ts(m)
+    if ts <= 0:
+        return False
+    interval = _device_interval(code, m.get("deviceId", ""))
+    # 30 秒起步，给网络抖动留余量；最长 150 秒，避免设备真离线后一直显示在线
+    window = max(ONLINE_BASE_WINDOW, min(150, interval * 4 + 10))
+    return (time.time() - ts) < window
 
 
 # 客户端专用接口（成员 token 鉴权，无需账号登录）
@@ -330,6 +553,20 @@ def is_admin_api(method: str, path: str, action: str) -> bool:
 # ---------------------------------------------------------------------------
 # HTTP 处理
 # ---------------------------------------------------------------------------
+def stream_put(code, device_id, raw, sw=0, sh=0, w=0, h=0):
+    """更新某设备最新画面，并通知所有长连接观看端。"""
+    key = (code, device_id)
+    with LOCK:
+        old = STREAMS.get(key) or {}
+        STREAMS[key] = {"seq": int(old.get("seq", 0)) + 1, "raw": raw,
+                        "sw": int(sw or 0), "sh": int(sh or 0),
+                        "w": int(w or 0), "h": int(h or 0), "ts": time.time()}
+        FRAMES[key] = {"img": "", "raw": raw, "ts": time.time(),
+                       "w": int(w or 0), "h": int(h or 0),
+                       "sw": int(sw or 0), "sh": int(sh or 0)}
+    return STREAMS[key]["seq"]
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "SevenEndpointFleet/1.0"
 
@@ -402,6 +639,161 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return {}
 
+    # ---- WebSocket：远程画面长连接 ----
+    def _ws_accept(self):
+        key = (self.headers.get("Sec-WebSocket-Key") or "").strip()
+        if not key:
+            return False
+        accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode("ascii")).digest()).decode("ascii")
+        self.send_response(101, "Switching Protocols")
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", accept)
+        self.end_headers()
+        self.wfile.flush()
+        self.close_connection = True
+        return True
+
+    def _ws_send(self, payload, opcode=2):
+        if not payload:
+            return
+        n = len(payload)
+        head = bytearray([0x80 | opcode])
+        if n < 126:
+            head.append(n)
+        elif n < 65536:
+            head.append(126); head.extend(struct.pack("!H", n))
+        else:
+            head.append(127); head.extend(struct.pack("!Q", n))
+        self.wfile.write(bytes(head) + payload)
+        self.wfile.flush()
+
+    def _ws_read(self):
+        """读一个 WebSocket 帧；超时/断开返回 None。以 rfile 读，帧内不中断。"""
+        try:
+            h = self.rfile.read(2)
+        except socket.timeout:
+            return None
+        except Exception:
+            return "close"
+        if not h or len(h) < 2:
+            return "close"
+        b1, b2 = h[0], h[1]
+        opcode = b1 & 0x0f
+        masked = bool(b2 & 0x80)
+        n = b2 & 0x7f
+        try:
+            if n == 126:
+                n = struct.unpack("!H", self.rfile.read(2))[0]
+            elif n == 127:
+                n = struct.unpack("!Q", self.rfile.read(8))[0]
+            if n > 4 * 1024 * 1024:
+                return "close"
+            mask = self.rfile.read(4) if masked else b""
+            payload = self.rfile.read(n) if n else b""
+            if masked and payload:
+                payload = bytes(payload[i] ^ mask[i % 4] for i in range(len(payload)))
+        except Exception:
+            return "close"
+        return opcode, payload
+
+    def _remote_ws(self, path):
+        # /api/teams/<code>/ws/<deviceId>
+        rest = path[len("/api/teams/"):]
+        if "/ws/" not in rest:
+            return self.err("WebSocket 路径无效", 404)
+        code, did = rest.split("/ws/", 1)
+        code, did = code.upper(), did.strip("/")
+        user = sso_identity(self)
+        if not user:
+            return self.err("请先登录", 401)
+        if not did or not can_use(user, code, did, "view"):
+            return self.err("无权观看该设备", 403)
+        if not self._ws_accept():
+            return
+        key = (code, did)
+        last_seq = 0
+        last_ping = time.time()
+        self.connection.settimeout(0.35)
+        try:
+            while True:
+                with LOCK:
+                    room = STREAMS.get(key)
+                    seq = int((room or {}).get("seq", 0))
+                    raw = (room or {}).get("raw", b"")
+                if seq > last_seq and raw:
+                    try:
+                        self._ws_send(raw, 2)
+                    except Exception:
+                        break
+                    last_seq = seq
+                    with LOCK:
+                        VIEW_PULLS[key] = time.time()
+                        old = SESSIONS.get(key) or {}
+                        SESSIONS[key] = {"kind": old.get("kind", "view") if time.time() - old.get("ts", 0) < 30 else "view",
+                                         "uid": user["uid"], "name": user["nickname"] or user["username"], "ts": time.time()}
+                got = None
+                try:
+                    ready, _, _ = select.select([self.connection], [], [], 0.01)
+                except Exception:
+                    ready = []
+                if ready:
+                    got = self._ws_read()
+                if got == "close":
+                    break
+                if got:
+                    op, payload = got
+                    if op == 8:
+                        break
+                    if op == 9:
+                        try: self._ws_send(payload, 10)
+                        except Exception: break
+                    elif op == 1:
+                        try:
+                            msg = json.loads(payload.decode("utf-8"))
+                        except Exception:
+                            msg = {}
+                        if msg.get("type") == "control" and can_use(user, code, did, "control"):
+                            with LOCK:
+                                SESSIONS[key] = {"kind": "control", "uid": user["uid"],
+                                                 "name": user["nickname"] or user["username"], "ts": time.time()}
+                if time.time() - last_ping > 20:
+                    try: self._ws_send(b"", 9)
+                    except Exception: break
+                    last_ping = time.time()
+        finally:
+            try: self.close_connection = True
+            except Exception: pass
+
+    def _binary_frame(self, path, query):
+        rest = path[len("/api/teams/"):]
+        if "/frame/" not in rest:
+            return self.err("帧路径无效", 404)
+        code, did = rest.split("/frame/", 1)
+        code, did = code.upper(), did.strip("/")
+        token = (self.headers.get("X-Device-Token") or self.headers.get("X-Auth-Token")
+                 or (query.get("token", [""])[0]) or "").strip()
+        with LOCK:
+            team = space_by_code(code)
+            m = next((x for x in (team or {}).get("members", []) if x.get("token") == token and token), None)
+            if not m or m.get("deviceId") != did:
+                return self.err("设备凭证无效", 403)
+            if not get_policy(code, did).get("allowView", True):
+                return self.err("策略禁止观看", 403)
+        try:
+            n = int(self.headers.get("Content-Length", "0") or 0)
+        except Exception:
+            n = 0
+        if n <= 0 or n > MAX_FRAME_BYTES:
+            return self.err("帧大小无效", 413)
+        raw = self.rfile.read(n)
+        if not raw:
+            return self.err("空帧", 400)
+        seq = stream_put(code, did, raw,
+                         self.headers.get("X-Screen-W", 0), self.headers.get("X-Screen-H", 0),
+                         self.headers.get("X-Frame-W", 0), self.headers.get("X-Frame-H", 0))
+        return self.ok({"ok": True, "seq": seq})
+
     def do_OPTIONS(self):
         self._send(204, b"")
 
@@ -425,126 +817,465 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         query = parse_qs(parsed.query)
+        # WebSocket 长连接 / 客户端二进制帧：必须在读取 JSON body 之前分流
+        if method == "GET" and path.startswith("/api/teams/") and "/ws/" in path:
+            return self._remote_ws(path)
+        if (method == "POST" and path.startswith("/api/teams/") and "/frame/" in path
+                and (self.headers.get("Content-Type") or "").lower().startswith("image/")):
+            return self._binary_frame(path, query)
         body = self.read_body() if method in ("POST", "PUT", "DELETE") else {}
         if body is None:
             return self.err("请求体过大", 413)
 
         try:
-            # 静态网页
-            if method == "GET" and (path in ("/", "/index.html")):
-                return self.serve_file(os.path.join(WEB_DIR, "index.html"), "text/html; charset=utf-8")
+            # 官网默认语言：简体中文；用户选过语言则按 xqn_lang 跳转
+            # BACKUP_ROOT_SERVED: 首页固定中文，路径保持 "/" 不变（唯一可收录路径）
+            if method == "GET" and path == "/":
+                lang = cookie_value(self, "xqn_lang").lower()
+                if lang == "en":
+                    return self.serve_static(SITE_DIR, "index.html", None)
+                return self.serve_static(SITE_DIR, "zh/index.html", None)
+            # /zh/ 与 / 重复：折叠到根路径
+            if method == "GET" and path in ("/zh", "/zh/", "/zh/index.html"):
+                self.send_response(301)
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if method == "GET" and path in ("/web", "/web/"):
+                return self._sso_gate("/web/index.html", parsed.query)
             if method == "GET" and path.startswith("/web/"):
                 rel = path[len("/web/"):]
-                safe = os.path.normpath(rel).replace("..", "").replace("\\", "/").lstrip("/")
-                return self.serve_file(os.path.join(WEB_DIR, safe), guess_type(safe))
+                if path == "/web/login.html":
+                    # 登录页已撤销，统一交给新启年 SSO
+                    nxt = (query.get("next", ["/web/index.html"])[0] or "/web/index.html")
+                    self.send_response(302)
+                    self.send_header("Location", sso_login_url_for(self, nxt))
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if rel == "profile.html":
+                    # 个人中心：任意已登录用户可访问（管理台本身仍限管理员）
+                    if not sso_identity(self):
+                        self.send_response(302)
+                        self.send_header("Location", sso_login_url_for(self, "/web/profile.html"))
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                        return
+                    return self.serve_static(WEB_DIR, rel, NOINDEX)
+                if rel.endswith(".html"):
+                    return self._sso_gate(path, parsed.query)
+                return self.serve_static(WEB_DIR, rel, NOINDEX)
+            if method == "GET" and path.startswith("/share/"):
+                return self.serve_static(WEB_DIR, "share.html", NOINDEX)
+            if method == "GET" and path in ("/admin", "/admin/"):
+                u = sso_identity(self)
+                if not u or not u["is_admin"]:
+                    return self._send(404, b"Not Found", "text/plain; charset=utf-8")
+                return self.serve_static(WEB_DIR, "admin.html", NOINDEX)
+            if method == "GET" and not path.startswith("/api/"):
+                if path == "/api":
+                    return self.err("文件不存在", 404)
+                rel = path.lstrip("/")
+                # 官网只有根路径 "/" 可收录；其余页面一律 noindex 头
+                return self.serve_static(SITE_DIR, rel, NOINDEX)
 
             # API
+            # ---- 个人中心：转发到新启年 SSO（透传 Cookie，浏览器无需跨域）----
+            SSO_PROXY = {
+                ("GET", "/api/profile"), ("GET", "/api/profile/binds"),
+                ("POST", "/api/profile/avatar"), ("POST", "/api/profile/update"),
+                ("POST", "/api/profile/unbind"), ("POST", "/api/send-code"),
+                ("POST", "/api/devices/ban"), ("POST", "/api/devices/unban"),
+                ("POST", "/api/devices/logout-all"),
+            }
+            if (method, path) in SSO_PROXY:
+                return self._proxy_sso(path, method)
+
             if path == "/api/health":
                 return self.ok({"ok": True, "mode": "cloud", "server": DATA["settings"].get("serverName"),
-                                "teams": len(DATA["teams"]), "time": now(), "version": "1.0.0"})
+                                "spaces": len(DATA["spaces"]), "time": now(), "version": "1.3.0"})
 
-            # ---- 账号系统 ----
+            if path == "/api/whoami" and method == "GET":
+                # 官网右上角用户区用：未登录也返回 200，前端据此渲染「登录」按钮
+                u = sso_identity(self)
+                if not u:
+                    return self.ok({"ok": True, "logged_in": False, "user": None})
+                return self.ok({"ok": True, "logged_in": True, "user": {
+                    "username": u["username"], "nickname": u["nickname"],
+                    "avatar": u["avatar"], "is_admin": bool(u["is_admin"])}})
+
+            # ---- 账号系统（已并入新启年 SSO：本地账号 / 密码 / 会话全部停用）----
             if path == "/api/auth/login" and method == "POST":
-                username = str(body.get("username", "")).strip()
-                password = str(body.get("password", ""))
-                ip = self.client_address[0]
-                # 登录限速：同 IP 连续失败达到上限后锁定一段时间
-                with LOCK:
-                    rec = _login_fails.get(ip)
-                    if rec and rec[0] >= LOGIN_MAX_FAIL and time.time() - rec[1] < LOGIN_LOCK_SECONDS:
-                        wait = int(LOGIN_LOCK_SECONDS - (time.time() - rec[1]))
-                        return self.ok({"ok": False, "error": "失败次数过多，请 %d 秒后再试" % wait}, 429)
-                with LOCK:
-                    acc = DATA["accounts"].get(username)
-                if not acc or hash_pwd(acc.get("salt", ""), password) != acc.get("hash", ""):
-                    log("warn", "登录失败", username, device=ip)
-                    with LOCK:
-                        rec = _login_fails.get(ip)
-                        if rec and time.time() - rec[1] < LOGIN_LOCK_SECONDS:
-                            rec[0] += 1
-                        else:
-                            _login_fails[ip] = [1, time.time()]
-                    return self.ok({"ok": False, "error": "用户名或密码错误"}, 401)
-                with LOCK:
-                    _login_fails.pop(ip, None)
-                token = new_session(username, ip)
-                log("info", "管理员登录", username, device=ip)
-                return self.ok({"ok": True, "token": token, "username": username,
-                                "role": acc.get("role", "admin")})
+                return self.ok({"ok": False, "error": "本站已启用新启年 SSO，请使用统一账号登录",
+                                "sso": sso_login_url_for(self, "/web/index.html")}, 410)
 
-            if path == "/api/auth/me" and method == "GET":
-                user = session_user(auth_token_from(self, query))
-                if not user:
+            if path in ("/api/auth/me", "/api/sso/me") and method == "GET":
+                u = sso_identity(self)
+                if not u:
                     return self.ok({"ok": False, "error": "auth_required"}, 401)
-                with LOCK:
-                    acc = DATA["accounts"].get(user, {})
-                return self.ok({"ok": True, "username": user, "role": acc.get("role", "admin")})
+                sp = ensure_space(u)
+                return self.ok({"ok": True, "username": u["username"], "nickname": u["nickname"],
+                                "avatar": u["avatar"], "email": u.get("email", ""),
+                                "uid": u["uid"], "role": "admin" if u["is_admin"] else "user",
+                                "is_admin": bool(u["is_admin"]),
+                                "space": {"code": sp["code"], "name": sp["ownerName"]},
+                                "via": "sso"})
 
             if path == "/api/auth/logout" and method == "POST":
-                drop_session(auth_token_from(self, query))
-                return self.ok({"ok": True})
+                # 本站不保存任何会话；退出统一由 SSO 处理，前端随后调 SSO /api/logout
+                return self.ok({"ok": True, "sso_logout": SSO_LOGOUT_URL})
 
             if path == "/api/auth/changepwd" and method == "POST":
-                cur = auth_token_from(self, query)
-                user = session_user(cur)
-                if not user:
-                    return self.ok({"ok": False, "error": "auth_required"}, 401)
-                old = str(body.get("oldPassword", ""))
-                new = str(body.get("newPassword", ""))
-                if len(new) < 6:
-                    return self.err("新密码至少 6 位")
-                with LOCK:
-                    acc = DATA["accounts"].get(user)
-                    if not acc or hash_pwd(acc.get("salt", ""), old) != acc.get("hash", ""):
-                        return self.err("原密码不正确")
-                    acc["salt"] = secrets.token_hex(8)
-                    acc["hash"] = hash_pwd(acc["salt"], new)
-                    # 改密后踢掉该账号的其它会话（保留当前会话）
-                    for t in list(DATA["sessions"]):
-                        if DATA["sessions"][t].get("user") == user and t != cur:
-                            del DATA["sessions"][t]
-                    save()
-                log("info", "修改密码", user)
-                return self.ok({"ok": True})
+                return self.ok({"ok": False, "error": "密码由新启年 SSO 统一管理，请前往个人中心修改",
+                                "sso_profile": SSO_PROFILE_URL}, 410)
 
-            # ---- 管理接口鉴权 ----
+            # ---- 接口鉴权：客户端接口免登录；其余管理/分享接口要求 SSO 登录 ----
             guard_action = ""
             if path.startswith("/api/teams/"):
                 rest = path[len("/api/teams/"):]
                 slash = rest.find("/")
                 guard_action = "" if slash < 0 else rest[slash + 1:]
-            if is_admin_api(method, path, guard_action):
-                if not session_user(auth_token_from(self, query)):
-                    return self.ok({"ok": False, "error": "auth_required"}, 401)
+            u = sso_identity(self)
+            self.user = u
+            guest_ok = (
+                (method, path) in CLIENT_API_FREE
+                or (path.startswith("/api/teams/") and method == "POST" and guard_action in CLIENT_API_PREFIXES)
+                or (path.startswith("/api/teams/") and method == "GET" and guard_action == "policy")
+                or (path == "/api/commands" and method == "GET")
+                or (path.startswith("/api/share/") and method == "GET")
+                or path == "/api/whoami"
+            )
+            if not guest_ok and not u:
+                return self.ok({"ok": False, "error": "auth_required"}, 401)
 
             if path == "/api/teams" and method == "GET":
+                # 管理页用：admin 看全部空间，普通用户只看到自己
                 with LOCK:
+                    u2 = sso_identity(self)
+                    if not u2:
+                        return self.ok({"ok": False, "error": "auth_required"}, 401)
+                    sp = ensure_space(u2)
+                    items = DATA["spaces"] if u2["is_admin"] else [sp]
                     return self.ok([{
-                        "code": t["code"], "name": t["name"], "createdAt": t["createdAt"],
+                        "code": t["code"], "name": t["ownerName"], "createdAt": t["createdAt"],
+                        "ownerUid": t.get("ownerUid"), "ownerEmail": t.get("ownerEmail", ""),
                         "members": len(t["members"]),
                         "pending": len([r for r in t["requests"] if r["status"] == "pending" and r.get("type", "join") != "leave"]),
                         "pendingLeave": len([r for r in t["requests"] if r["status"] == "pending" and r.get("type") == "leave"]),
                         "online": len([m for m in t["members"] if member_online(t["code"], m)]),
-                    } for t in DATA["teams"]])
+                    } for t in items])
 
             if path == "/api/teams" and method == "POST":
-                name = str(body.get("name", "")).strip()
-                if not name:
-                    return self.err("团队名称不能为空")
+                # 团队已改为个人空间：每人一个固定绑定码，不再手动创建
+                return self.ok({"ok": False, "error": "每个账号已自动拥有个人空间，无需创建"}, 410)
+
+            # ---- 我的空间（控制台首屏数据）----
+            if path == "/api/my" and method == "GET":
+                u2 = sso_identity(self)
+                if not u2:
+                    return self.ok({"ok": False, "error": "auth_required"}, 401)
+                sp = ensure_space(u2)
+                code = sp["code"]
+                policy = get_policy(code)
+                policies = {m["deviceId"]: get_policy(code, m["deviceId"]) for m in sp["members"]}
+                cmds = [c for c in DATA["commands"] if c["teamCode"] == code
+                        and not c.get("ephemeral")][:200]
                 with LOCK:
-                    code = new_code()
-                    while any(t["code"] == code for t in DATA["teams"]):
-                        code = new_code()
-                    team = {"code": code, "name": name, "createdAt": now(), "requests": [], "members": []}
-                    DATA["teams"].append(team)
-                    DATA["policies"][code] = default_policy()
-                    save()
-                log("info", "创建团队", "%s (%s)" % (name, code), team=code)
-                return self.ok({"ok": True, "code": code, "name": name})
+                    shares = []
+                    for sh in DATA["shares"]:
+                        if sh["code"] != code:
+                            continue
+                        shares.append({
+                            "id": sh["id"], "deviceId": sh["deviceId"], "deviceName": sh["deviceName"],
+                            "active": sh.get("active", True), "createdAt": sh["createdAt"],
+                            "bindings": len(sh.get("bindings", [])),
+                            "url": public_url(self, "/share/" + sh["token"]),
+                        })
+                    shared = []
+                    for sh in DATA["shares"]:
+                        b = binding_of(sh, u2["uid"])
+                        if not b:
+                            continue
+                        owner_sp = space_by_code(sh["code"])
+                        owner_dev = next((m for m in (owner_sp or {}).get("members", [])
+                                          if m["deviceId"] == sh["deviceId"]), None)
+                        shared.append({
+                            "shareId": sh["id"], "code": sh["code"], "deviceId": sh["deviceId"],
+                            "deviceName": sh["deviceName"], "ownerName": sh.get("ownerName", ""),
+                            "perms": b.get("perms", PERM_DEFAULT), "boundAt": b.get("boundAt", ""),
+                            "online": member_online(sh["code"], owner_dev) if owner_dev else False,
+                            "ip": (owner_dev or {}).get("ip", ""),
+                            "lastSeen": (owner_dev or {}).get("lastSeen", ""),
+                            "joinedAt": (owner_dev or {}).get("joinedAt", ""),
+                            "url": public_url(self, "/share/" + sh["token"]),
+                        })
+                return self.ok({
+                    "ok": True,
+                    "space": {"code": code, "name": sp["ownerName"], "avatar": sp.get("ownerAvatar", ""),
+                              "bindPin": ensure_bind_pin(sp),
+                              "createdAt": sp["createdAt"], "bindUrl": public_url(self, "/web/devices.html")},
+                    "requests": [{"id": r["id"], "type": r.get("type", "join"), "deviceId": r["deviceId"],
+                                  "deviceName": r["deviceName"], "verificationCode": r["verificationCode"],
+                                  "createdAt": r["createdAt"], "status": r["status"],
+                                  "ip": r.get("ip", "")} for r in sp["requests"]],
+                    "members": [{"deviceId": m["deviceId"], "deviceName": m["deviceName"],
+                                 "joinedAt": m["joinedAt"], "lastSeen": m["lastSeen"],
+                                 "status": "在线" if member_online(code, m) else "离线", "ip": m.get("ip", ""),
+                                 "ownerName": sp["ownerName"], "ownerEmail": sp.get("ownerEmail", ""),
+                                 "online": member_online(code, m),
+                                 "viewing": view_active(code, m["deviceId"])} for m in sp["members"]],
+                    "commands": cmds, "policy": policy, "policies": policies,
+                    "shares": shares, "shared": shared,
+                })
+
+            # ---- 设备分享（主人侧）----
+            if path == "/api/shares":
+                u2 = getattr(self, "user", None)
+                sp = ensure_space(u2)
+                code = (query.get("code", [""])[0] or sp["code"]).upper()
+                if code != sp["code"] and not u2["is_admin"]:
+                    return self.err("无权查看", 403)
+                if method == "GET":
+                    with LOCK:
+                        items = []
+                        for sh in DATA["shares"]:
+                            if sh["code"] != code:
+                                continue
+                            items.append({
+                                "id": sh["id"], "deviceId": sh["deviceId"], "deviceName": sh["deviceName"],
+                                "ownerName": sh.get("ownerName", ""), "active": sh.get("active", True),
+                                "createdAt": sh["createdAt"], "url": public_url(self, "/share/" + sh["token"]),
+                                "bindings": len(sh.get("bindings", [])),
+                                "note": sh.get("note", ""),
+                            })
+                        return self.ok({"ok": True, "shares": items})
+                if method == "POST":
+                    dev = str(body.get("deviceId", ""))
+                    pwd = str(body.get("password", ""))
+                    note = str(body.get("note", ""))[:64]
+                    if len(pwd) < 4:
+                        return self.err("分享密码至少 4 位")
+                    m = next((x for x in sp["members"] if x["deviceId"] == dev), None)
+                    if not m:
+                        return self.err("设备不在我的空间内")
+                    if not (m.get("token") and any(x["deviceId"] == dev for x in sp["members"])):
+                        return self.err("设备不在我的空间内")
+                    salt = secrets.token_hex(8)
+                    sh = {"id": new_id(), "token": secrets.token_hex(16), "ownerUid": sp["ownerUid"],
+                          "ownerName": sp["ownerName"], "code": code, "deviceId": dev,
+                          "deviceName": m["deviceName"], "salt": salt,
+                          "passwordHash": share_hash(pwd, salt), "createdAt": now(),
+                          "active": True, "fails": 0, "lockUntil": 0, "note": note, "bindings": []}
+                    with LOCK:
+                        DATA["shares"].insert(0, sh)
+                        save(force=True)
+                    log("info", "创建设备分享", m["deviceName"], team=code, device=dev)
+                    return self.ok({"ok": True, "share": {
+                        "id": sh["id"], "url": public_url(self, "/share/" + sh["token"]),
+                        "deviceName": sh["deviceName"], "createdAt": sh["createdAt"]}})
+                return self.err("未知操作", 404)
+
+            if path.startswith("/api/shares/"):
+                u2 = getattr(self, "user", None)
+                rest = path[len("/api/shares/"):]
+                sid = rest.split("/")[0]
+                sub = rest[len(sid) + 1:] if "/" in rest else ""
+                sh = next((x for x in DATA["shares"] if x["id"] == sid), None)
+                if not sh:
+                    return self.err("分享不存在或已删除", 404)
+                if not (u2["is_admin"] or str(sh["ownerUid"]) == str(u2["uid"])):
+                    return self.err("无权操作该分享", 403)
+                if method == "GET" and sub == "":
+                    return self.ok({"ok": True, "share": {
+                        "id": sh["id"], "deviceId": sh["deviceId"], "deviceName": sh["deviceName"],
+                        "ownerName": sh.get("ownerName", ""), "active": sh.get("active", True),
+                        "createdAt": sh["createdAt"], "note": sh.get("note", ""),
+                        "url": public_url(self, "/share/" + sh["token"]),
+                        "bindings": sh.get("bindings", [])}})
+                if method == "DELETE" and sub == "":
+                    with LOCK:
+                        sh["active"] = False
+                        n = len(sh.get("bindings", []))
+                        sh["bindings"] = []          # 删除分享 -> 所有绑定立即失效
+                        save(force=True)
+                    log("warn", "删除分享", "%s（解绑 %d 人）" % (sh["deviceName"], n), team=sh["code"])
+                    return self.ok({"ok": True, "unbound": n})
+                if method == "POST" and sub == "password":
+                    pwd = str(body.get("password", ""))
+                    if len(pwd) < 4:
+                        return self.err("分享密码至少 4 位")
+                    salt = secrets.token_hex(8)
+                    with LOCK:
+                        sh["salt"] = salt
+                        sh["passwordHash"] = share_hash(pwd, salt)
+                        sh["fails"] = 0
+                        sh["lockUntil"] = 0
+                        sh["active"] = True
+                        save(force=True)
+                    return self.ok({"ok": True})
+                if method == "POST" and sub == "unbind":
+                    uid = str(body.get("uid", ""))
+                    with LOCK:
+                        before = len(sh.get("bindings", []))
+                        sh["bindings"] = [b for b in sh.get("bindings", []) if str(b.get("uid")) != str(uid)]
+                        save(force=True)
+                    log("warn", "解除单人绑定", "设备 %s" % sh["deviceName"], team=sh["code"])
+                    return self.ok({"ok": True, "removed": before - len(sh["bindings"])})
+                if method == "POST" and sub == "perms":
+                    uid = str(body.get("uid", ""))
+                    b = binding_of(sh, uid)
+                    if not b:
+                        return self.err("该用户未绑定此设备", 404)
+                    perms = body.get("perms") or {}
+                    with LOCK:
+                        b["perms"] = {k: bool(perms.get(k, b["perms"].get(k, False))) for k in PERM_KEYS}
+                        save(force=True)
+                    return self.ok({"ok": True, "perms": b["perms"]})
+                return self.err("未知操作", 404)
+
+            # ---- 分享落地（公开读 / 登录后凭密码绑定）----
+            if path.startswith("/api/share/"):
+                rest = path[len("/api/share/"):]
+                token = rest.split("/")[0]
+                sub = rest[len(token) + 1:] if "/" in rest else ""
+                sh = next((x for x in DATA["shares"] if x["token"] == token), None)
+                if not sh or not sh.get("active", True):
+                    return self.err("分享链接已失效", 404)
+                if method == "GET" and sub == "":
+                    u2 = getattr(self, "user", None)
+                    b = binding_of(sh, u2["uid"]) if u2 else None
+                    return self.ok({"ok": True, "share": {
+                        "deviceName": sh["deviceName"], "ownerName": sh.get("ownerName", ""),
+                        "createdAt": sh["createdAt"], "note": sh.get("note", ""),
+                        "bound": bool(b), "loggedIn": bool(u2),
+                        "perms": b.get("perms", PERM_DEFAULT) if b else None}})
+                if method == "POST" and sub == "bind":
+                    u2 = getattr(self, "user", None)
+                    if not u2:
+                        return self.ok({"ok": False, "error": "请先登录新启年账号"}, 401)
+                    if str(sh["ownerUid"]) == str(u2["uid"]):
+                        return self.err("这是你自己的设备，无需绑定")
+                    if binding_of(sh, u2["uid"]):
+                        return self.ok({"ok": True, "alreadyBound": True})
+                    if sh.get("lockUntil", 0) > time.time():
+                        return self.err("密码错误次数过多，请 %d 分钟后再试"
+                                        % int((sh["lockUntil"] - time.time()) / 60 + 1))
+                    pwd = str(body.get("password", ""))
+                    if not hmac.compare_digest(share_hash(pwd, sh["salt"]), sh["passwordHash"]):
+                        with LOCK:
+                            sh["fails"] = int(sh.get("fails", 0)) + 1
+                            if sh["fails"] >= 5:
+                                sh["lockUntil"] = time.time() + 600
+                                sh["fails"] = 0
+                                save(force=True)
+                                return self.err("密码错误次数过多，已锁定 10 分钟")
+                            save()
+                        return self.err("分享密码不正确（第 %d/5 次）" % sh["fails"])
+                    with LOCK:
+                        sh.setdefault("bindings", []).append({
+                            "uid": str(u2["uid"]), "username": u2["username"], "nickname": u2["nickname"],
+                            "email": u2.get("email", ""), "avatar": u2.get("avatar", ""),
+                            "boundAt": now(), "perms": dict(PERM_DEFAULT)})
+                        sh["fails"] = 0
+                        save(force=True)
+                    log("info", "分享绑定", "%s -> %s" % (u2["nickname"], sh["deviceName"]), team=sh["code"])
+                    return self.ok({"ok": True, "perms": dict(PERM_DEFAULT)})
+                return self.err("未知操作", 404)
+
+            # ---- 后台管理（/admin，仅管理员；用户端无入口）----
+            if path.startswith("/api/admin/"):
+                if not (self.user and self.user["is_admin"]):
+                    return self.err("页面不存在", 404)
+                act = path[len("/api/admin/"):]
+                if method == "GET" and act == "overview":
+                    with LOCK:
+                        spaces_out, tot_dev, tot_on, tot_view, tot_ctl = [], 0, 0, 0, 0
+                        for sp in DATA["spaces"]:
+                            code = sp["code"]
+                            devs = []
+                            for m in sp["members"]:
+                                key = (code, m["deviceId"])
+                                tot_dev += 1
+                                on = member_online(code, m)
+                                if on:
+                                    tot_on += 1
+                                ses = SESSIONS.get(key)
+                                kind = ses.get("kind") if ses else ""
+                                if kind == "view":
+                                    tot_view += 1
+                                elif kind == "control":
+                                    tot_ctl += 1
+                                f = FRAMES.get(key) or {}
+                                bh = [dict(b) for sh in DATA["shares"] if sh["code"] == code
+                                      and sh["deviceId"] == m["deviceId"] and sh.get("active", True)
+                                      for b in sh.get("bindings", [])]
+                                devs.append({
+                                    "deviceId": m["deviceId"], "deviceName": m["deviceName"],
+                                    "online": on, "lastSeen": m["lastSeen"], "ip": m.get("ip", ""),
+                                    "res": ("%s×%s" % (f.get("sw"), f.get("sh"))) if f.get("sw") else "",
+                                    "viewing": view_active(code, m["deviceId"]),
+                                    "session": ({"kind": kind, "name": ses.get("name", ""),
+                                                 "uid": ses.get("uid", ""), "age": int(time.time() - ses.get("ts", 0))}
+                                                if ses else None),
+                                    "suspended": SUSPEND.get(key, 0) > time.time(),
+                                    "bindings": len(bh),
+                                })
+                            spaces_out.append({
+                                "code": code, "ownerUid": sp.get("ownerUid"), "ownerName": sp.get("ownerName", ""),
+                                "ownerEmail": sp.get("ownerEmail", ""), "createdAt": sp.get("createdAt", ""),
+                                "devices": devs, "deviceCount": len(devs),
+                                "online": len([d for d in devs if d["online"]]),
+                                "pending": len([r for r in sp["requests"] if r.get("status") == "pending"]),
+                            })
+                        shares = [{
+                            "id": sh["id"], "deviceName": sh["deviceName"], "ownerName": sh.get("ownerName", ""),
+                            "code": sh["code"], "deviceId": sh["deviceId"], "active": sh.get("active", True),
+                            "createdAt": sh["createdAt"], "bindings": len(sh.get("bindings", [])),
+                        } for sh in DATA["shares"]]
+                        return self.ok({"ok": True,
+                                        "stats": {"users": len(spaces_out), "devices": tot_dev, "online": tot_on,
+                                                  "viewing": tot_view, "controlling": tot_ctl,
+                                                  "shares": len([x for x in shares if x["active"]])},
+                                        "spaces": spaces_out, "shares": shares})
+                if method == "POST" and act == "stop":
+                    code = str(body.get("code", "")).upper()
+                    did = str(body.get("deviceId", ""))
+                    key = (code, did)
+                    with LOCK:
+                        VIEW_PULLS.pop(key, None)
+                        SESSIONS.pop(key, None)
+                        SUSPEND[key] = time.time() + 600
+                        save(force=True)
+                    log("warn", "后台终止操作", "设备 %s 暂停 10 分钟" % did, team=code, device=did)
+                    return self.ok({"ok": True})
+                if method == "POST" and act == "resume":
+                    code = str(body.get("code", "")).upper()
+                    did = str(body.get("deviceId", ""))
+                    with LOCK:
+                        SUSPEND.pop((code, did), None)
+                        save(force=True)
+                    log("info", "后台恢复访问", "设备 %s" % did, team=code, device=did)
+                    return self.ok({"ok": True})
+                if method == "POST" and act == "kick":
+                    # 撤销该设备所有分享绑定（保留分享本身）
+                    code = str(body.get("code", "")).upper()
+                    did = str(body.get("deviceId", ""))
+                    n = 0
+                    with LOCK:
+                        for sh in DATA["shares"]:
+                            if sh["code"] == code and sh["deviceId"] == did:
+                                n += len(sh.get("bindings", []))
+                                sh["bindings"] = []
+                        save(force=True)
+                    return self.ok({"ok": True, "unbound": n})
+                return self.err("未知接口", 404)
 
             if path == "/api/settings" and method == "GET":
                 return self.ok({"ok": True, **DATA["settings"]})
             if path == "/api/settings" and method == "PUT":
+                if not (self.user and self.user["is_admin"]):
+                    return self.err("仅管理员可修改", 403)
                 with LOCK:
                     for k in ("serverName", "maxLogs"):
                         if k in body:
@@ -564,9 +1295,16 @@ class Handler(BaseHTTPRequestHandler):
                     offset = max(0, int(query.get("offset", ["0"])[0]))
                 except ValueError:
                     limit, offset = 200, 0
+                u2 = getattr(self, "user", None)
+                if u2 and not u2["is_admin"]:
+                    sp = ensure_space(u2)
+                    mine = [x for x in DATA["logs"] if x.get("team") in ("", sp["code"])]
+                    return self.ok({"ok": True, "logs": mine[offset:offset + limit]})
                 return self.ok({"ok": True, "logs": DATA["logs"][offset:offset + limit]})
 
             if path == "/api/clearlogs" and method == "POST":
+                if not (self.user and self.user["is_admin"]):
+                    return self.err("仅管理员可操作", 403)
                 with LOCK:
                     DATA["logs"] = []
                     save()
@@ -585,7 +1323,7 @@ class Handler(BaseHTTPRequestHandler):
                 code = (query.get("code", [""])[0] or "").upper()
                 token = query.get("token", [""])[0] or ""
                 with LOCK:
-                    team = next((t for t in DATA["teams"] if t["code"] == code), None)
+                    team = next((t for t in DATA["spaces"] if t["code"] == code), None)
                     member = next((m for m in team["members"] if m.get("token") == token and token), None) if team else None
                     if not member:
                         return self.ok({"ok": False, "commands": []})
@@ -614,7 +1352,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = str(body.get("result", ""))[:500]
                 status = str(body.get("status", "done"))
                 with LOCK:
-                    team = next((t for t in DATA["teams"] if t["code"] == code), None)
+                    team = next((t for t in DATA["spaces"] if t["code"] == code), None)
                     member = next((m for m in team["members"] if m.get("token") == token and token), None) if team else None
                     cmd = next((c for c in DATA["commands"] if c["id"] == cid), None)
                     if not team or not member or not cmd:
@@ -642,67 +1380,90 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             return self.err("服务端错误: %s" % e, 500)
 
-    # ---- 团队路由 ----
+    # ---- 空间 / 设备路由（路径沿用 /api/teams/{code}，客户端无需改动）----
     def team_route(self, method, code, action, body, query):
         with LOCK:
-            team = next((t for t in DATA["teams"] if t["code"] == code), None)
+            team = space_by_code(code)
             if not team:
-                return self.err("团队不存在或集控码无效", 404)
+                return self.err("绑定码无效或空间不存在", 404)
+            u = getattr(self, "user", None)
 
-            # 详情
+            # 详情（仅空间主人 / 管理员）
             if method == "GET" and action == "":
-                policy = DATA["policies"].get(code, default_policy())
+                if not is_owner(u, team):
+                    return self.err("无权查看该空间", 403)
+                policy = get_policy(code)
+                policies = {m["deviceId"]: get_policy(code, m["deviceId"]) for m in team["members"]}
                 cmds = [c for c in DATA["commands"] if c["teamCode"] == code
                         and not c.get("ephemeral")][:200]
                 return self.ok({
-                    "ok": True, "code": team["code"], "name": team["name"], "createdAt": team["createdAt"],
+                    "ok": True, "code": team["code"], "name": team.get("ownerName", ""), "createdAt": team["createdAt"],
                     "requests": [{"id": r["id"], "deviceId": r["deviceId"], "deviceName": r["deviceName"],
                                   "verificationCode": r["verificationCode"], "createdAt": r["createdAt"],
                                   "status": r["status"]} for r in team["requests"]],
                     "members": [{"deviceId": m["deviceId"], "deviceName": m["deviceName"],
                                  "joinedAt": m["joinedAt"], "lastSeen": m["lastSeen"],
-                                 "status": m.get("statusText", "在线"), "ip": m.get("ip", ""),
+                                 "status": "在线" if member_online(code, m) else "离线", "ip": m.get("ip", ""),
                                  "online": member_online(code, m),
                                  "viewing": view_active(code, m["deviceId"])}
                                 for m in team["members"]],
                     "commands": cmds,
-                    "policy": policy,
+                    "policy": policy, "policies": policies,
                 })
 
-            # 删除团队
+            # 删除空间（本人空间）
             if method == "DELETE" and action == "":
-                DATA["teams"].remove(team)
+                if not is_owner(u, team):
+                    return self.err("无权删除该空间", 403)
+                DATA["spaces"].remove(team)
                 DATA["policies"].pop(code, None)
+                for k in [k for k in DATA["policies"] if k.startswith(code + ":")]:
+                    DATA["policies"].pop(k, None)
                 DATA["commands"] = [c for c in DATA["commands"] if c["teamCode"] != code]
                 # 同步清理远控帧/观看会话，避免内存滞留
                 for k in [k for k in FRAMES if k[0] == code]:
                     FRAMES.pop(k, None)
+                for k in [k for k in STREAMS if k[0] == code]:
+                    STREAMS.pop(k, None)
                 for k in [k for k in VIEW_PULLS if k[0] == code]:
                     VIEW_PULLS.pop(k, None)
                 save(force=True)
-                log("warn", "删除团队", "%s (%s)" % (team["name"], code), team=code)
+                log("warn", "删除空间", "%s (%s)" % (team.get("ownerName",""), code), team=code)
                 return self.ok({"ok": True})
 
-            # 申请加入
+            # 直接绑定：绑定码 + 账号级 6 位验证码，验证通过立即加入，不再进入审核队列
             if method == "POST" and action == "join":
                 device_id = str(body.get("deviceId", "")).strip()[:64]
                 device_name = str(body.get("deviceName", "")).strip()[:64]
                 if not device_id or not device_name:
                     return self.err("设备信息不完整")
-                if any(m["deviceId"] == device_id for m in team["members"]):
-                    return self.ok({"ok": True, "alreadyJoined": True})
-                pending_join = [r for r in team["requests"] if r["status"] == "pending" and r.get("type", "join") != "leave"]
-                if len(pending_join) >= 10:
-                    return self.err("待审批的加入申请过多，请通知管理员处理后重试")
+                pin = str(body.get("pin") or body.get("verifyCode") or body.get("bindingPin") or "").strip()
+                if not pin:
+                    return self.err("缺少绑定验证码；请填写控制台「我的设备」页显示的 6 位验证码")
+                expected = ensure_bind_pin(team)
+                if not hmac.compare_digest(pin, expected):
+                    save()
+                    return self.err("绑定验证码不正确", 403)
+                token = new_id()
+                old = next((x for x in team["members"] if x["deviceId"] == device_id), None)
+                if old:
+                    # 重装/重新绑定：旧凭证立即失效，换发新 token
+                    old.update({"deviceName": device_name, "token": token, "joinedAt": old.get("joinedAt", now()),
+                                "lastSeen": hm(), "lastSeenTs": time.time(), "statusText": "在线",
+                                "ip": request_ip(self)})
+                else:
+                    team["members"].append({
+                        "deviceId": device_id, "deviceName": device_name,
+                        "token": token, "joinedAt": now(), "lastSeen": hm(), "lastSeenTs": time.time(),
+                        "statusText": "在线", "ip": request_ip(self),
+                    })
+                # 清掉这台设备遗留的加入申请；退出申请保留
                 team["requests"] = [r for r in team["requests"]
-                                    if not (r["deviceId"] == device_id and r["status"] == "pending")]
-                req = {"id": new_id(), "type": "join", "deviceId": device_id, "deviceName": device_name,
-                       "verificationCode": new_digits(6), "createdAt": hm(), "status": "pending",
-                       "ip": self.client_address[0]}
-                team["requests"].append(req)
+                                    if not (r.get("deviceId") == device_id and r.get("type", "join") != "leave")]
                 save(force=True)
-                log("info", "加入申请", "%s" % device_name, team=code, device=device_name)
-                return self.ok({"ok": True, "requestId": req["id"], "team": team["name"]})
+                log("info", "设备直接绑定", "%s" % device_name, team=code, device=device_name)
+                return self.ok({"ok": True, "token": token, "deviceId": device_id,
+                                "team": team.get("ownerName", ""), "direct": True})
 
             # 验证加入
             if method == "POST" and action == "verify":
@@ -731,10 +1492,12 @@ class Handler(BaseHTTPRequestHandler):
                 })
                 save(force=True)
                 log("info", "成员加入", req["deviceName"], team=code, device=req["deviceName"])
-                return self.ok({"ok": True, "token": token, "deviceId": req["deviceId"], "team": team["name"]})
+                return self.ok({"ok": True, "token": token, "deviceId": req["deviceId"], "team": team.get("ownerName", "")})
 
             # 拒绝 / 移除 / 离开
             if method == "POST" and action == "reject":
+                if not is_owner(u, team):
+                    return self.err("无权操作", 403)
                 rid = str(body.get("requestId", ""))
                 req = next((r for r in team["requests"] if r["id"] == rid), None)
                 if req:
@@ -743,6 +1506,8 @@ class Handler(BaseHTTPRequestHandler):
                     log("warn", "拒绝加入", req["deviceName"], team=code)
                 return self.ok({"ok": True})
             if method == "POST" and action == "remove":
+                if not is_owner(u, team):
+                    return self.err("无权操作", 403)
                 did = str(body.get("deviceId", ""))
                 m = next((m for m in team["members"] if m["deviceId"] == did), None)
                 team["members"] = [m for m in team["members"] if m["deviceId"] != did]
@@ -768,7 +1533,7 @@ class Handler(BaseHTTPRequestHandler):
                 req = {"id": new_id(), "type": "leave", "deviceId": m["deviceId"],
                        "deviceName": m["deviceName"], "verificationCode": new_digits(6),
                        "createdAt": hm(), "status": "pending",
-                       "ip": self.client_address[0]}
+                       "ip": request_ip(self)}
                 team["requests"].append(req)
                 save()
                 log("warn", "退出申请", m["deviceName"], team=code, device=m["deviceName"])
@@ -797,6 +1562,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.err("验证码不正确（第 %d/5 次）" % req["attempts"])
                 req["status"] = "approved"
                 team["members"] = [x for x in team["members"] if x is not m]
+                FRAMES.pop((code, m["deviceId"]), None)
+                STREAMS.pop((code, m["deviceId"]), None)
                 save(force=True)
                 log("warn", "成员退出", m["deviceName"], team=code, device=m["deviceName"])
                 return self.ok({"ok": True})
@@ -811,6 +1578,12 @@ class Handler(BaseHTTPRequestHandler):
                 m["lastSeen"] = hm()
                 m["lastSeenTs"] = time.time()
                 m["statusText"] = status
+                got_ip = request_ip(self)
+                # 反代/本机探测偶尔给 127.0.0.1；不要用它覆盖已经记录到的公网 IP
+                old_ip = str(m.get("ip", "") or "")
+                if got_ip and (got_ip != "127.0.0.1" and got_ip != "::1"
+                               or not old_ip or old_ip.startswith("127.") or old_ip == "::1"):
+                    m["ip"] = got_ip
                 # 上报被禁用的功能/软件状态（若有）
                 if "disabledApplied" in body:
                     m["disabledApplied"] = body["disabledApplied"]
@@ -825,23 +1598,30 @@ class Handler(BaseHTTPRequestHandler):
                 m = next((m for m in team["members"] if m.get("token") == token and token), None)
                 if not m:
                     return self.ok({"ok": False, "error": "成员凭证已失效"})
-                pol = DATA["policies"].get(code, default_policy())
+                pol = get_policy(code, m["deviceId"])
                 if not pol.get("allowView", True):
                     return self.ok({"ok": False, "error": "策略禁止观看"})
                 img = str(body.get("img", ""))
                 if len(img) > MAX_FRAME_BYTES:
                     return self.err("帧过大")
-                with LOCK:
-                    FRAMES[(code, m["deviceId"])] = {
-                        "img": img, "ts": time.time(),
-                        "w": int(body.get("w", 0) or 0), "h": int(body.get("h", 0) or 0),
-                        "sw": int(body.get("sw", 0) or 0), "sh": int(body.get("sh", 0) or 0),
-                    }
-                return self.ok({"ok": True, "view": view_active(code, m["deviceId"])})
+                try:
+                    raw = base64.b64decode(img, validate=False)
+                except Exception:
+                    return self.err("帧数据无效", 400)
+                stream_put(code, m["deviceId"], raw,
+                           body.get("sw", 0), body.get("sh", 0), body.get("w", 0), body.get("h", 0))
+                return self.ok({"ok": True, "view": view_active(code, m["deviceId"]), "seq": STREAMS[(code, m["deviceId"])]["seq"]})
 
             # 管理端拉取最新帧（action 形如 "frame/{deviceId}"）
             if method == "GET" and action.startswith("frame/"):
                 did = action[len("frame/"):]
+                if not can_use(u, code, did, "view"):
+                    return self.err("无权观看该设备", 403)
+                if u:
+                    old = SESSIONS.get((code, did)) or {}
+                    SESSIONS[(code, did)] = {
+                        "kind": "control" if old.get("kind") == "control" and time.time() - old.get("ts", 0) < 30 else "view",
+                        "uid": u["uid"], "name": u["nickname"] or u["username"], "ts": time.time()}
                 key = (code, did)
                 try:
                     after = float(query.get("after", ["0"])[0])
@@ -856,7 +1636,7 @@ class Handler(BaseHTTPRequestHandler):
                     # 帧没更新就返回 204，不传字节（高频拉取也几乎零带宽）
                     if after and float(f.get("ts", 0)) <= after:
                         return self._send(204, b"", "image/jpeg")
-                    raw = base64.b64decode(f["img"]) if f["img"] else b""
+                    raw = f.get("raw") or (base64.b64decode(f["img"]) if f["img"] else b"")
                 return self._send(200, raw, "image/jpeg", extra={
                     "X-Frame-W": str(f.get("w", 0)), "X-Frame-H": str(f.get("h", 0)),
                     "X-Screen-W": str(f.get("sw", 0)), "X-Screen-H": str(f.get("sh", 0)),
@@ -867,28 +1647,47 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and action == "policy":
                 # 需要成员 token：仅知道集控码不应能读到任何策略/远程配置
                 token = (query.get("token", [""])[0] or "").strip()
-                if not token or not next((m for m in team["members"] if m.get("token") == token), None):
+                mem = next((m for m in team["members"] if m.get("token") == token), None)
+                if not token or not mem:
                     return self.ok({"ok": False, "error": "成员凭证已失效"}, 401)
-                return self.ok({"ok": True, "policy": DATA["policies"].get(code, default_policy())})
+                return self.ok({"ok": True, "policy": get_policy(code, mem["deviceId"])})
             if method == "PUT" and action == "policy" or (method == "POST" and action == "policy"):
-                pol = default_policy()
-                pol.update(DATA["policies"].get(code, {}))
+                did = str(body.get("deviceId", "") or "")
+                if not did:
+                    return self.err("请指定设备", 400)
+                ok_perm = is_owner(u, team) or any(
+                    sh.get("active", True) and sh["code"] == code and sh["deviceId"] == did and
+                    (binding_of(sh, u["uid"]) or {}).get("perms", {}).get("policy")
+                    for sh in DATA["shares"])
+                if not ok_perm:
+                    return self.err("无权修改该设备策略", 403)
+                if not any(m.get("deviceId") == did for m in team["members"]):
+                    return self.err("设备不存在", 404)
+                pol = get_policy(code, did)
                 for k in ("enabled", "disabledFeatures", "blockedApps", "allowScan",
                           "allowCommands", "allowView", "allowControl", "silentMode",
                           "antiKill", "quietStart", "quietEnd", "clientConfig", "note"):
                     if k in body:
                         pol[k] = body[k]
                 pol["updatedAt"] = now()
-                DATA["policies"][code] = pol
+                DATA["policies"][pol_key(code, did)] = pol
                 save()
-                log("info", "更新策略",
-                    "禁用功能=%d 禁用软件=%d" % (len(pol.get("disabledFeatures", [])), len(pol.get("blockedApps", []))),
-                    team=code)
+                log("info", "更新设备策略",
+                    "设备=%s 禁用功能=%d 禁用软件=%d" % (did, len(pol.get("disabledFeatures", [])), len(pol.get("blockedApps", []))),
+                    team=code, device=did)
                 return self.ok({"ok": True, "policy": pol})
 
             # ---- 下发命令 ----
             if method == "POST" and action == "commands":
                 ctype = str(body.get("type", "message"))
+                target0 = str(body.get("deviceId", "") or "")
+                if not is_owner(u, team):
+                    need = "control" if ctype in ("mouse", "key") else "command"
+                    if not target0 or target0 == "all" or not can_use(u, code, target0, need):
+                        return self.err("无权向该设备下发命令", 403)
+                if u and target0 and target0 != "all" and ctype in ("mouse", "key"):
+                    SESSIONS[(code, target0)] = {"kind": "control",
+                        "uid": u["uid"], "name": u["nickname"] or u["username"], "ts": time.time()}
                 text = str(body.get("text", "")).strip()
                 target = str(body.get("deviceId", "") or "all")
                 payload = body.get("payload", {}) or {}
@@ -924,6 +1723,8 @@ class Handler(BaseHTTPRequestHandler):
 
             # 删除命令记录
             if method == "DELETE" and action.startswith("commands/"):
+                if not is_owner(u, team):
+                    return self.err("无权操作", 403)
                 cid = action[len("commands/"):]
                 DATA["commands"] = [c for c in DATA["commands"] if not (c["teamCode"] == code and c["id"] == cid)]
                 save()
@@ -931,17 +1732,70 @@ class Handler(BaseHTTPRequestHandler):
 
             return self.err("未知操作", 404)
 
-    def serve_file(self, path, ctype):
-        # 静态文件必须落在 web/ 目录内（防目录穿越）
-        root = os.path.abspath(WEB_DIR)
-        full = os.path.abspath(path)
-        if full != root and not full.startswith(root + os.sep):
+    def _sso_gate(self, path, raw_query):
+        """控制台守卫：未登录跳新启年 SSO；每个登录用户都有自己的个人空间。"""
+        u = sso_identity(self)
+        if not u:
+            nxt = path + ("?" + raw_query if raw_query else "")
+            self.send_response(302)
+            self.send_header("Location", sso_login_url_for(self, nxt))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if path == "/web/index.html" or path == "/web/":
+            ensure_space(u)
+        return self.serve_static(WEB_DIR, path[len("/web/"):], NOINDEX)
+
+    def _proxy_sso(self, path, method="GET"):
+        """把个人中心相关请求转发给新启年 SSO（透传浏览器的 auth_token Cookie）。"""
+        n = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(n) if (n and method != "GET") else None
+        headers = {
+            "Cookie": self.headers.get("Cookie", ""),
+            "Accept": "application/json",
+            "X-Forwarded-For": (self.headers.get("X-Forwarded-For") or self.client_address[0]),
+            "User-Agent": self.headers.get("User-Agent") or "sevenep-proxy",
+            "Origin": SSO_BASE,
+            "Referer": SSO_BASE + "/profile",
+        }
+        ctype = self.headers.get("Content-Type")
+        if ctype:
+            headers["Content-Type"] = ctype
+        req = urllib.request.Request(SSO_BASE + path, data=body, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                self._send(r.status, r.read(), r.headers.get("Content-Type", "application/json; charset=utf-8"))
+        except urllib.error.HTTPError as e:
+            self._send(e.code, e.read(), e.headers.get("Content-Type", "application/json; charset=utf-8"))
+        except Exception as e:
+            self.ok({"code": 502, "message": "SSO 转发失败: %s" % e}, 502)
+
+    def serve_static(self, directory, relative, extra=None):
+        relative = unquote(relative)
+        if "\\" in relative or "\x00" in relative:
             return self.err("文件不存在", 404)
-        if not os.path.isfile(full):
-            return self.err("文件不存在: " + os.path.basename(path), 404)
+        root = os.path.realpath(directory)
+        full = os.path.realpath(os.path.join(root, relative))
+        if not full.startswith(root + os.sep) and full != root:
+            return self.err("文件不存在", 404)
+        if os.path.isdir(full):
+            if relative and not self.path.split("?", 1)[0].endswith("/"):
+                parsed = urlparse(self.path)
+                self.send_response(302)
+                self.send_header("Location", "/" + parsed.path.lstrip("/") + "/" + ("?" + parsed.query if parsed.query else ""))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            full = os.path.join(full, "index.html")
+        elif not os.path.splitext(full)[1] and os.path.isfile(full + ".html"):
+            full += ".html"
+        ext = os.path.splitext(full)[1].lower()
+        if ext not in (".html", ".css", ".js", ".svg", ".png", ".ico", ".txt", ".xml", ".webmanifest") or not os.path.isfile(full):
+            return self.err("文件不存在", 404)
+        ctype = guess_type(full)
         try:
             data = open(full, "rb").read()
-            self._send(200, data, ctype)
+            self._send(200, data, ctype, extra)
         except Exception as e:
             self.err(str(e), 500)
 
@@ -951,47 +1805,29 @@ def guess_type(name):
     return {
         ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
         ".js": "application/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
-        ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
+        ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
     }.get(ext, "application/octet-stream")
 
 
 def main():
     ap = argparse.ArgumentParser(description="SevenEndpoint 集控云端服务端")
-    ap.add_argument("--host", default="0.0.0.0", help="监听地址 (默认 0.0.0.0)")
-    ap.add_argument("--port", type=int, default=29531, help="端口 (默认 29531)")
-    ap.add_argument("--reset-admin", nargs=2, metavar=("USER", "NEWPWD"),
-                    help="重置管理员密码后退出（忘记密码时自救用），例: --reset-admin admin newpass123")
+    ap.add_argument("--host", default=os.environ.get("HOST", "0.0.0.0"), help="监听地址")
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "29531")), help="端口")
     args = ap.parse_args()
-
-    if args.reset_admin:
-        user, pwd = args.reset_admin[0].strip(), args.reset_admin[1]
-        if len(pwd) < 6:
-            print("错误: 新密码至少 6 位")
-            return
-        with LOCK:
-            if user not in DATA["accounts"]:
-                print("错误: 账号 %s 不存在（现有: %s）" % (user, ", ".join(DATA["accounts"]) or "无"))
-                return
-            DATA["accounts"][user]["salt"] = secrets.token_hex(8)
-            DATA["accounts"][user]["hash"] = hash_pwd(DATA["accounts"][user]["salt"], pwd)
-            DATA["sessions"] = {}   # 全部会话失效
-            save()
-        print("已重置 %s 的密码，所有会话已失效，请重新登录。" % user)
-        return
 
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     srv.daemon_threads = True
-    ensure_default_admin()
     # 后台落盘线程：把节流期间标脏的数据周期性写盘 + 清理内存表
     flusher = threading.Thread(target=_flush_loop, daemon=True)
     flusher.start()
     import atexit
     atexit.register(lambda: _save_state["dirty"] and save(force=True))
     print("=" * 56)
-    print("  SevenEndpoint 集控云端服务端 v1.1")
+    print("  SevenEndpoint 集控云端服务端 v1.3（个人空间 · 新启年 SSO）")
     print("=" * 56)
-    print("  管理端:   http://127.0.0.1:%d/  (账号登录)" % args.port)
-    print("  默认账号: admin / admin123 (首次登录后请修改)")
+    print("  官网:     http://127.0.0.1:%d/" % args.port)
+    print("  控制台:   http://127.0.0.1:%d/web/  (新启年 SSO 登录，所有用户可用)" % args.port)
+    print("  管理后台: http://127.0.0.1:%d/admin  (仅管理员，路径访问)" % args.port)
     print("  健康检查: http://127.0.0.1:%d/api/health" % args.port)
     print("  数据文件: %s" % DATA_FILE)
     print("  按 Ctrl+C 停止")
@@ -1005,3 +1841,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

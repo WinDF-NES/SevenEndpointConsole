@@ -11,11 +11,13 @@
 
   var qs = new URLSearchParams(location.search);
   function safeNext(raw) {
-    if (!raw) return "/";
-    // 仅允许站内绝对路径，禁止协议相对地址与登录页自身（防开放重定向/循环）
-    if (raw.charAt(0) !== "/" || raw.charAt(1) === "/") return "/";
-    if (/(^|\/)login\.html/.test(raw)) return "/";
-    return raw;
+    var home = "/web/index.html";
+    if (!raw) return home;
+    var target;
+    try { target = new URL(raw, location.origin); } catch (err) { return home; }
+    if (target.origin !== location.origin || !/^\/web\/[a-z]+\.html$/.test(target.pathname)) return home;
+    if (target.pathname === "/web/login.html") return home;
+    return target.pathname + target.search + target.hash;
   }
   var NEXT = safeNext(qs.get("next"));
   var REASON = qs.get("reason") || "";
@@ -27,10 +29,9 @@
   }
 
   // ---------- 主题 ----------
-  var THEME_KEY = "se_theme";
+  var THEME_KEY = "sevenendpoint-theme";
   var THEME_ORDER = ["light", "dark", "auto"];
   var THEME_NAME = { light: t("th.light"), dark: t("th.dark"), auto: t("th.auto") };
-  var THEME_ICON = { light: "☀", dark: "☾", auto: "◐" };
   var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
   function themeMode() { return window.__themeParam || localStorage.getItem(THEME_KEY) || "auto"; }
   function applyTheme() {
@@ -38,12 +39,15 @@
     var dark = mode === "dark" || (mode === "auto" && mq && mq.matches);
     document.documentElement.classList.toggle("dark", dark);
     var b = $("loginThemeBtn");
-    if (b) { b.textContent = THEME_ICON[mode]; b.title = t("th.title", { t: THEME_NAME[mode] }); }
+    if (b) { b.dataset.mode = mode; b.title = t("th.title", { t: THEME_NAME[mode] }); b.setAttribute("aria-label", b.title); }
   }
   function cycleTheme() {
     var cur = themeMode();
     var next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
-    localStorage.setItem(THEME_KEY, next); applyTheme();
+    window.__themeParam = null;
+    if (next === "auto") localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, next);
+    applyTheme();
     showErr(t("msg.switchedTheme", { t: THEME_NAME[next] }));
     setTimeout(function () { showErr(""); }, 1800);
   }
@@ -73,51 +77,30 @@
     sel.onchange = function () { I18N.setLang(sel.value);
       // 保留 next / reason，重新渲染文案
       var p = new URLSearchParams(location.search);
-      location.replace("/web/login.html?" + p.toString());
+      p.delete("lang");
+      location.replace("/web/index.html");
     };
   })();
 
-  // ---------- 会话 / 登录 ----------
+  // ---------- 会话 / 登录（新启年 SSO 统一认证）----------
+  var SSO_BASE = "https://sso.newera2625.top";
+  function ssoLogin(next) {
+    var abs = location.origin + (next || "/web/index.html");
+    return SSO_BASE + "/login?redirect=" + encodeURIComponent(abs);
+  }
   async function tryAuto() {
-    var token = localStorage.getItem("se_token") || "";
-    if (!token) { if (REASON) showErr(t("msg." + REASON) || REASON); return; }
     try {
-      var r = await fetch(apiBase() + "/api/auth/me", { headers: { "X-Auth-Token": token } });
+      var r = await fetch(apiBase() + "/api/auth/me", { credentials: "same-origin" });
       var d = await r.json();
       if (d.ok) { location.replace(NEXT); return; }
-    } catch (e) { /* 忽略，落回登录表单 */ }
-    localStorage.removeItem("se_token"); localStorage.removeItem("se_user");
+      if (d.error === "not_admin") { showErr("当前新启年账号没有管理员权限"); return; }
+    } catch (e) { /* 未登录，等待跳转 SSO */ }
     if (REASON) showErr(t("msg." + REASON) || REASON);
   }
-
-  async function doLogin() {
-    var u = $("loginUser").value.trim(), p = $("loginPwd").value;
-    if (!u || !p) { showErr(t("msg.fillLogin")); return; }
-    showErr("");
-    var btn = $("btnLogin"); btn.disabled = true; btn.textContent = t("msg.loggingIn");
-    try {
-      var r = await fetch(apiBase() + "/api/auth/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: u, password: p })
-      });
-      var d = await r.json();
-      if (d.ok) {
-        localStorage.setItem("se_token", d.token);
-        localStorage.setItem("se_user", d.username);
-        location.replace(NEXT);
-        return;
-      }
-      showErr(d.error || t("msg.loginFail"));
-    } catch (e) {
-      showErr(t("msg.connFail", { e: e.message }));
-    }
-    btn.disabled = false; btn.textContent = t("login.btn");
-  }
-
+  function doLogin() { location.replace(ssoLogin(NEXT)); }
   $("btnLogin").onclick = doLogin;
-  $("loginPwd").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
-  $("loginUser").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginPwd").focus(); });
 
+  // 已登录直接进控制台；未登录交给 SSO 登录页（Cookie 全站共享）
   tryAuto();
-  setTimeout(function () { $("loginUser").focus(); }, 50);
+  setTimeout(function () { tryAuto(); }, 0);
 })();

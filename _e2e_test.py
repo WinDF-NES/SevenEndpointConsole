@@ -18,7 +18,10 @@ ROOT = r"F:\图恒宇の数字生命\550C备份\WorkBuddy\2026-10-23-20-30-27\Se
 TMP = os.path.join(os.environ["TEMP"], "fleet_live_e2e")
 PORT = 29701
 BASE = "http://127.0.0.1:%d" % PORT
-SECRET = "xqn_547f9f0e0424df5f8c575add1b9b00dd30b7248b673c25893ed05ea078aca277"
+# 只打本脚本自己起的本地临时服务端：签名密钥每次运行随机生成，
+# 通过环境变量 SEVEN_SSO_SECRET 交给临时服务端。真实密钥不得写进源码。
+import secrets
+SECRET = secrets.token_hex(32)
 JPEG = base64.b64decode(
     "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0a"
     "HBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPDs0NDT/wAALCAABAAEBAREA/8QAFAABAAAAAAAA"
@@ -120,7 +123,7 @@ for sub in ("web", "site"):
     shutil.copytree(os.path.join(ROOT, sub), os.path.join(TMP, sub))
 
 proc = subprocess.Popen([sys.executable, os.path.join(TMP, "server.py"), "--port", str(PORT)],
-                        cwd=TMP, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        cwd=TMP, env=dict(os.environ, SEVEN_SSO_SECRET=SECRET), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1.4)
 
 try:

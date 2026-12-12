@@ -30,7 +30,10 @@ LOG = os.path.join(os.environ["LOCALAPPDATA"], "SevenEndpoint", "debug-log.txt")
 RECV = os.path.join(PROJ, "shots", "_recv_real.h264")
 PORT = 29703
 BASE = "http://127.0.0.1:%d" % PORT
-SECRET = "xqn_547f9f0e0424df5f8c575add1b9b00dd30b7248b673c25893ed05ea078aca277"
+# 只打本脚本自己起的本地临时服务端：签名密钥每次运行随机生成，
+# 通过环境变量 SEVEN_SSO_SECRET 交给临时服务端。真实密钥不得写进源码。
+import secrets
+SECRET = secrets.token_hex(32)
 
 passed, failed = [], []
 
@@ -161,7 +164,7 @@ try:
     for sub in ("web", "site"):
         shutil.copytree(os.path.join(ROOT, sub), os.path.join(TMP, sub))
     server = subprocess.Popen([sys.executable, os.path.join(TMP, "server.py"), "--port", str(PORT)],
-                              cwd=TMP, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                              cwd=TMP, env=dict(os.environ, SEVEN_SSO_SECRET=SECRET), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.4)
     st, d = req("GET", "/api/health")
     check("local server up", st == 200 and d.get("ok"), d)

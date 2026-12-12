@@ -25,19 +25,25 @@ SevenEndpoint 集控云端服务端 (Fleet Cloud)
 
 import argparse
 import base64
+import gzip
 import hashlib
 import hmac
 import ipaddress
 import json
+import math
 import os
+import re
 import secrets
 import select
+import shutil
+import signal
 import socket
 import string
 import struct
 import sys
 import threading
 import time
+import traceback
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, unquote, quote
@@ -57,9 +63,10 @@ LOCK = threading.RLock()
 #   sso.newera2625.top 完成，Cookie 跨子域共享，退出联动全站生效。
 # ---------------------------------------------------------------------------
 SSO_BASE = os.environ.get("SEVEN_SSO_BASE", "https://sso.newera2625.top")
-SSO_JWT_SECRET = os.environ.get(
-    "SEVEN_SSO_SECRET",
-    "xqn_547f9f0e0424df5f8c575add1b9b00dd30b7248b673c25893ed05ea078aca277")
+# 签名密钥只从环境变量读取，源码里不再内置默认值。服务端随 Release zip
+# 公开分发，任何写死在这里的密钥都等于公开——拿到它的人可以自行签发
+# is_admin 令牌。未配置时 sso_identity() 一律拒绝（宁可登不上，不可放行）。
+SSO_JWT_SECRET = os.environ.get("SEVEN_SSO_SECRET", "").strip()
 SSO_LOGIN_URL = SSO_BASE + "/login"
 SSO_LOGOUT_URL = SSO_BASE + "/api/logout"
 SSO_PROFILE_URL = SSO_BASE + "/profile"
@@ -81,6 +88,8 @@ def sso_token_from(handler):
 
 def sso_identity(handler):
     """验签并解析 SSO 下发的 auth_token；无效/过期一律视为未登录。"""
+    if not SSO_JWT_SECRET:
+        return None      # 未配置密钥：全部拒绝
     token = sso_token_from(handler)
     if not token or token.count(".") != 2:
         return None
@@ -196,11 +205,23 @@ def hm():
 
 def load_data():
     if not os.path.exists(DATA_FILE):
-        json.dump(DEFAULT_DATA, open(DATA_FILE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        with open(DATA_FILE, "w", encoding="utf-8") as f:
+            json.dump(DEFAULT_DATA, f, ensure_ascii=False, indent=2)
         return json.loads(json.dumps(DEFAULT_DATA))
+    d = None
     try:
-        d = json.load(open(DATA_FILE, "r", encoding="utf-8"))
-    except Exception:
+        # 文件已存在但内容损坏（半个 JSON、被别的进程写花）时，先把坏文件
+        # 挪到一边再重置：原来直接丢弃等于一次写入事故就清空全部设备绑定，
+        # 且事后无从追回。
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception as e:
+        bad = "%s.corrupt-%s" % (DATA_FILE, datetime.now().strftime("%Y%m%d-%H%M%S"))
+        try:
+            os.replace(DATA_FILE, bad)
+            print("  [数据] 数据文件损坏（%s），已隔离到 %s 并重新初始化" % (e, bad))
+        except Exception:
+            print("  [数据] 数据文件损坏（%s），且无法隔离：%s" % (e, traceback.format_exc()))
         d = None
     # 旧版「团队」结构一律丢弃：个人空间改版不做迁移
     if not isinstance(d, dict) or "spaces" not in d:
@@ -208,10 +229,24 @@ def load_data():
         d = json.loads(json.dumps(DEFAULT_DATA))
     for k, v in DEFAULT_DATA.items():
         d.setdefault(k, v)
-    d["settings"] = {**DEFAULT_DATA["settings"], **(d.get("settings") or {})}
+    # JSON 合法但字段类型不对（spaces 不是列表、settings 不是对象）同样要兜住，
+    # 否则服务端在启动阶段就直接崩溃，且不会留下任何提示。
+    for k, v in DEFAULT_DATA.items():
+        if type(d.get(k)) is not type(v):
+            print("  [数据] 字段 %s 类型异常（%s），已重置为默认值" % (k, type(d.get(k)).__name__))
+            d[k] = json.loads(json.dumps(v))
+    if not isinstance(d.get("settings"), dict):
+        d["settings"] = dict(DEFAULT_DATA["settings"])
+    d["settings"] = {**DEFAULT_DATA["settings"], **d["settings"]}
+    d["spaces"] = [s for s in d["spaces"] if isinstance(s, dict)]
     for s in d["spaces"]:
         s.setdefault("requests", [])
         s.setdefault("members", [])
+        if not isinstance(s["requests"], list):
+            s["requests"] = []
+        if not isinstance(s["members"], list):
+            s["members"] = []
+        s["members"] = [m for m in s["members"] if isinstance(m, dict)]
     return d
 
 
@@ -248,6 +283,21 @@ def save(force=False):
         print("  [错误] 数据落盘失败: %s" % e)
 
 
+BACKUP_INTERVAL = 86400          # 每天留一份上一份完好的数据
+_save_state["backup"] = 0.0
+
+
+def _rotate_backup():
+    """原子写只防"写一半"，防不了逻辑写花。每天把数据文件复制成 .bak 一份，
+    出事至少能回退到一天内。复制的是完整文件（新旧 whichever 都自洽）。"""
+    try:
+        if not os.path.exists(DATA_FILE):
+            return
+        shutil.copy2(DATA_FILE, DATA_FILE + ".bak")
+    except Exception as e:
+        print("  [错误] 数据备份失败: %s" % e)
+
+
 def _flush_loop():
     while True:
         time.sleep(1.5)
@@ -257,8 +307,40 @@ def _flush_loop():
             # 周期清理内存表（约每 30 秒一次）
             if int(time.time()) % 30 < 2:
                 _cleanup_memory()
+            if time.time() - _save_state["backup"] > BACKUP_INTERVAL:
+                _save_state["backup"] = time.time()
+                _rotate_backup()
         except Exception:
             pass
+
+
+# ---- 绑定验证码防爆破 ----
+# /join 是免登录接口，只有"绑定码 + 6 位数字验证码"两道门。6 位数字总共
+# 一百万种组合，不限次的话脚本几秒就能试完：绑定码一旦外泄，任何人都能
+# 往别人的空间里塞设备，或者用同一个 deviceId 把真设备的凭证顶掉。
+JOIN_FAILS = {}                 # (code, ip) / (code, "") -> {n, first, until}
+JOIN_MAX_FAILS = 5              # 同一来源对同一绑定码：连错 5 次
+JOIN_CODE_MAX_FAILS = 50        # 同一绑定码全局：1 小时内错 50 次（换 IP 也绕不过）
+JOIN_LOCK_SECONDS = 600
+JOIN_WINDOW_SECONDS = 3600
+
+
+def _join_bump(bank, key, limit):
+    """记一次失败；达到上限则锁定并返回剩余尝试次数。"""
+    now = time.time()
+    ent = bank.setdefault(key, {"n": 0, "first": now, "until": 0})
+    if now - ent["first"] > JOIN_WINDOW_SECONDS:
+        ent.update({"n": 0, "first": now})
+    ent["n"] += 1
+    if ent["n"] >= limit:
+        ent.update({"n": 0, "first": now, "until": now + JOIN_LOCK_SECONDS})
+        return 0
+    return limit - ent["n"]
+
+
+def _join_locked_until(code, ip):
+    return max(JOIN_FAILS.get((code, ip), {}).get("until", 0),
+               JOIN_FAILS.get((code, ""), {}).get("until", 0))
 
 
 def _cleanup_memory():
@@ -273,6 +355,10 @@ def _cleanup_memory():
         H264.pop(k, None)
     for k in [k for k, t in SUSPEND.items() if t < now]:
         SUSPEND.pop(k, None)
+    # 锁定早已过期、且一个窗口内没再出错的条目没有保留价值
+    for k in [k for k, v in JOIN_FAILS.items()
+              if v.get("until", 0) < now and now - v.get("first", 0) > JOIN_WINDOW_SECONDS]:
+        JOIN_FAILS.pop(k, None)
 
 
 def _ts_of(s: str) -> float:
@@ -326,6 +412,77 @@ def default_policy():
     }
 
 
+POLICY_BOOLS = ("enabled", "allowScan", "allowCommands", "allowView", "allowControl",
+                "silentMode", "antiKill")
+POLICY_LISTS = {"disabledFeatures": 64, "blockedApps": 200}
+POLICY_TEXTS = {"quietStart": 5, "quietEnd": 5, "note": 500}
+CLIENT_CONFIG_MAX_JSON = 32 * 1024
+
+
+def _plain_scalar(v):
+    if isinstance(v, bool):
+        return True
+    if isinstance(v, int):
+        return abs(v) <= 10 ** 12
+    if isinstance(v, float):
+        return math.isfinite(v) and abs(v) <= 10 ** 12
+    if isinstance(v, str):
+        return len(v) <= 256
+    return False
+
+
+def sanitize_client_config(cc):
+    """clientConfig 是整份下发给客户端的远程配置。只放行有限数量的标量键，
+    外加一层标量子对象（如 stream{fps,...}），别的类型与超长内容一律丢弃。"""
+    if not isinstance(cc, dict):
+        return None
+    clean = {}
+    for k, v in list(cc.items())[:96]:
+        if not isinstance(k, str) or not k or len(k) > 64:
+            continue
+        if _plain_scalar(v):
+            clean[k] = v
+        elif isinstance(v, dict):
+            sub = {kk: vv for kk, vv in list(v.items())[:48]
+                   if isinstance(kk, str) and 0 < len(kk) <= 64 and _plain_scalar(vv)}
+            if sub:
+                clean[k] = sub
+    if not clean or len(json.dumps(clean, ensure_ascii=False)) > CLIENT_CONFIG_MAX_JSON:
+        return None
+    return clean
+
+
+def sanitize_policy_patch(body):
+    """策略更新请求只接受约定字段，并按字段类型整理。原来 body 里有什么就
+    原样存什么：blockedApps 传个数字进来，之后每一处 len(pol[...]) 都会 500，
+    客户端解析到的也是一份坏策略。"""
+    out = {}
+    for k in POLICY_BOOLS:
+        if k in body:
+            out[k] = bool(body[k])
+    for k, cap in POLICY_LISTS.items():
+        if k in body and isinstance(body[k], (list, tuple)):
+            items = []
+            for x in body[k]:
+                if isinstance(x, (str, int, float)) and not isinstance(x, bool):
+                    s = str(x).strip()[:64]
+                    if s and s not in items:
+                        items.append(s)
+                if len(items) >= cap:
+                    break
+            out[k] = items
+    for k, cap in POLICY_TEXTS.items():
+        if k in body and isinstance(body[k], str):
+            v = body[k].strip()[:cap]
+            if k in ("quietStart", "quietEnd") and v and not re.match(r"^\d{1,2}:\d{2}$", v):
+                continue
+            out[k] = v
+    if "clientConfig" in body and isinstance(body["clientConfig"], dict):
+        # 空对象是合法的"清空远程配置"，要照常写入
+        out["clientConfig"] = sanitize_client_config(body["clientConfig"]) or {}
+    return out
+
+
 def pol_key(code, did):
     """策略存储键：code:deviceId —— 每台设备一份独立策略"""
     return code + ":" + (did or "")
@@ -347,6 +504,9 @@ def get_policy(code, did=None):
 # ---- 个人空间 / 分享 ----
 PERM_KEYS = ("view", "control", "command", "policy")
 PERM_DEFAULT = {"view": True, "control": False, "command": False, "policy": False}
+# 客户端认识的远程命令类型（见 FleetPolicy.cs 的分支）；其余类型发出去也不会被执行
+COMMAND_TYPES = frozenset(("message", "scan", "lock", "openurl", "refreshpolicy", "refresh",
+                           "restart", "shutdown", "exec", "mouse", "key"))
 
 
 def space_by_code(code):
@@ -439,6 +599,9 @@ SUSPEND = {}      # (code, deviceId) -> until_ts（管理员终止后暂停他�
 VIEW_PULLS = {}   # (teamCode, deviceId) -> epoch of last admin pull
 # 实时画面房间：客户端高频推帧，WebSocket 观看端直接从内存取最新帧
 STREAMS = {}      # (code, deviceId) -> {seq, raw, sw, sh, w, h, ts}
+# 新帧到达时唤醒观看端。原来是每个观看连接每 10ms 轮询一次并抢一次全局
+# 锁：没人推流时也在空转，人多时全卡在锁上排队。改成"有帧才叫醒"。
+STREAM_COND = threading.Condition(LOCK)
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 VIEW_TTL = 8      # 管理端超过该秒数没有拉帧，视为停止观看
 MAX_FRAME_BYTES = 3 * 1024 * 1024
@@ -541,6 +704,7 @@ def h264_put(code: str, device_id: str, data: bytes, dims: dict = None):
             total -= len(old.get("data") or b"")
         ent["ts"] = time.time()
         H264[key] = ent
+        STREAM_COND.notify_all()
         return ent["seq"]
 
 
@@ -662,6 +826,7 @@ def stream_put(code, device_id, raw, sw=0, sh=0, w=0, h=0):
         FRAMES[key] = {"img": "", "raw": raw, "ts": time.time(),
                        "w": int(w or 0), "h": int(h or 0),
                        "sw": int(sw or 0), "sh": int(sh or 0)}
+        STREAM_COND.notify_all()
     return STREAMS[key]["seq"]
 
 
@@ -674,13 +839,28 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- helpers ----
     def _send(self, status, body: bytes, content_type="application/json; charset=utf-8", extra=None):
+        stage = getattr(self, "_stage", None)
+        if stage is not None:
+            # team_route 正持有全局锁：先把响应攒起来，等锁放开再写 socket。
+            # 否则一个网络很慢的客户端就能让所有心跳、推流、观看一起排队。
+            stage.append((status, body, content_type, extra))
+            return
+        self._send_now(status, body, content_type, extra)
+
+    def _send_now(self, status, body: bytes, content_type, extra):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        if not (extra and "Cache-Control" in extra):
+            self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Auth-Token")
+        # 控制台页面能远程操控设备，不能被别的站点套进 iframe 里替用户点按钮；
+        # nosniff 防止把接口返回的 JSON 当成脚本/样式误读。
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         if extra:
             for k, v in extra.items():
                 self.send_header(k, v)
@@ -754,7 +934,8 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def _ws_send(self, payload, opcode=2):
-        if not payload:
+        # 空 ping/pong/close 帧是合法的；只有空的数据帧才没有发送价值。
+        if not payload and opcode == 2:
             return
         n = len(payload)
         head = bytearray([0x80 | opcode])
@@ -767,8 +948,36 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(bytes(head) + payload)
         self.wfile.flush()
 
+    _ws_timeout = 0.35
+
+    def _ws_readable(self, wait=0.0):
+        """socket 上有新数据，或者读缓冲里还压着上一次多读进来的字节。
+        rfile 带缓冲：一次 read 会把同一段 TCP 里的后续帧一起读进缓冲，
+        而这部分数据 select() 是看不见的。只信 select，紧挨着到达的第二条
+        消息（例如控制标记后面的 close 帧）就会一直漏读，连接变成僵尸。
+        wait > 0 时缓冲和 socket 都空就在 socket 上等这么多秒，避免空转。"""
+        try:
+            self.connection.settimeout(0)
+            buffered = bool(self.rfile.peek(0))
+        except Exception:
+            buffered = False
+        try:
+            self.connection.settimeout(self._ws_timeout)
+        except Exception:
+            pass
+        if buffered:
+            return True
+        try:
+            ready, _, _ = select.select([self.connection], [], [], wait)
+        except Exception:
+            return False
+        return bool(ready)
+
+    WS_MAX_MESSAGE = 4 * 1024 * 1024
+
     def _ws_read(self):
-        """读一个 WebSocket 帧；超时/断开返回 None。以 rfile 读，帧内不中断。"""
+        """读一个 WebSocket 消息；超时返回 None，断开返回 "close"。
+        分片帧（FIN=0 + continuation）会拼成完整消息再返回，上限 4MB。"""
         try:
             h = self.rfile.read(2)
         except socket.timeout:
@@ -778,6 +987,7 @@ class Handler(BaseHTTPRequestHandler):
         if not h or len(h) < 2:
             return "close"
         b1, b2 = h[0], h[1]
+        fin = bool(b1 & 0x80)
         opcode = b1 & 0x0f
         masked = bool(b2 & 0x80)
         n = b2 & 0x7f
@@ -786,14 +996,46 @@ class Handler(BaseHTTPRequestHandler):
                 n = struct.unpack("!H", self.rfile.read(2))[0]
             elif n == 127:
                 n = struct.unpack("!Q", self.rfile.read(8))[0]
-            if n > 4 * 1024 * 1024:
+            if n > self.WS_MAX_MESSAGE:
                 return "close"
             mask = self.rfile.read(4) if masked else b""
             payload = self.rfile.read(n) if n else b""
+            if len(payload) != n:
+                return "close"        # 读到一半断流，帧流已经错位
             if masked and payload:
-                payload = bytes(payload[i] ^ mask[i % 4] for i in range(len(payload)))
+                # 客户端帧必须带掩码。原来逐字节异或：一帧 3MB 就是三百万次
+                # Python 循环，24fps 推流时 CPU 大半耗在这里。改成整数异或，
+                # 整帧在 C 层一次算完。
+                pad = mask * (n // 4 + 1)
+                payload = (int.from_bytes(payload, "big")
+                           ^ int.from_bytes(pad[:n], "big")).to_bytes(n, "big")
         except Exception:
             return "close"
+        if opcode >= 8:
+            return opcode, payload          # 控制帧不分片
+        frag = getattr(self, "_ws_frag", None)
+        if not fin:
+            if opcode == 0:
+                if frag is None:
+                    return "close"          # 没有起始帧的续帧：帧流已错位
+                kind, buf = frag
+            else:
+                kind, buf = opcode, bytearray()
+            if len(buf) + len(payload) > self.WS_MAX_MESSAGE:
+                self._ws_frag = None
+                return "close"
+            buf.extend(payload)
+            self._ws_frag = (kind, buf)
+            return None
+        if opcode == 0:
+            if frag is None:
+                return "close"
+            kind, buf = frag
+            self._ws_frag = None
+            if len(buf) + len(payload) > self.WS_MAX_MESSAGE:
+                return "close"
+            buf.extend(payload)
+            return kind, bytes(buf)
         return opcode, payload
 
     def _remote_ws(self, path):
@@ -825,9 +1067,14 @@ class Handler(BaseHTTPRequestHandler):
         sent_codec = ""
         view_mode = ""
         last_ping = time.time()
-        self.connection.settimeout(0.35)
+        last_auth = time.time()
+        self._ws_timeout = 0.35
+        self.connection.settimeout(self._ws_timeout)
+        closing = False
         try:
             while True:
+                # ---- 1) 取最新画面。锁内只拷贝引用，网络发送在锁外 ----
+                delivered = 0
                 with LOCK:
                     VIEW_PULLS[key] = time.time()
                     h = H264.get(key) or {}
@@ -850,9 +1097,9 @@ class Handler(BaseHTTPRequestHandler):
                         try:
                             self._ws_send(json.dumps(msg, ensure_ascii=False).encode("utf-8"), 1)
                         except Exception:
-                            break
+                            closing = True
                         sent_codec = cfg_key
-                    if hseq > last_h264_seq:
+                    if hseq > last_h264_seq and not closing:
                         items = [x for x in hgop if int(x.get("seq", 0)) > last_h264_seq]
                         # 观看端落后出 GOP：从最新关键帧重开，避免花屏
                         if items and int(items[0].get("seq", 0)) > last_h264_seq + 1:
@@ -866,8 +1113,10 @@ class Handler(BaseHTTPRequestHandler):
                             try:
                                 self._ws_send(it.get("data") or b"", 2)
                             except Exception:
-                                raise
+                                closing = True
+                                break
                             last_h264_seq = int(it.get("seq", 0))
+                            delivered += 1
                 elif jseq > 0 and jraw:
                     if view_mode != "jpeg":
                         view_mode = "jpeg"
@@ -875,32 +1124,35 @@ class Handler(BaseHTTPRequestHandler):
                         try:
                             self._ws_send(json.dumps({"type": "stream", "codec": "jpeg"}).encode("utf-8"), 1)
                         except Exception:
-                            break
+                            closing = True
                     if jseq <= last_jpeg_seq:
                         jraw = b""
-                    if jraw:
+                    if jraw and not closing:
                         try:
                             self._ws_send(jraw, 2)
                         except Exception:
-                            break
+                            closing = True
                         last_jpeg_seq = jseq
-                got = None
-                try:
-                    ready, _, _ = select.select([self.connection], [], [], 0.01)
-                except Exception:
-                    ready = []
-                if ready:
-                    got = self._ws_read()
-                if got == "close":
+                        delivered += 1
+                if closing:
                     break
-                if got:
+                # ---- 2) 读浏览器发来的消息（把缓冲里的排空）----
+                while self._ws_readable():
+                    got = self._ws_read()
+                    if got == "close":
+                        closing = True
+                        break
+                    if not got:
+                        break
                     op, payload = got
                     if op == 8:
+                        closing = True
                         break
                     if op == 9:
                         try:
                             self._ws_send(payload, 10)
                         except Exception:
+                            closing = True
                             break
                     elif op == 1:
                         try:
@@ -911,12 +1163,30 @@ class Handler(BaseHTTPRequestHandler):
                             with LOCK:
                                 SESSIONS[key] = {"kind": "control", "uid": user["uid"],
                                                  "name": name, "ts": time.time()}
-                if time.time() - last_ping > 20:
+                if closing:
+                    break
+                # ---- 3) 权限与登录态定期复核 ----
+                # 握手时验一次并不够：管理员点了"终止操作"、分享被撤销、登录
+                # 过期之后，已经连上的观看端原来还能一直看下去。
+                now = time.time()
+                if now - last_auth >= 2:
+                    last_auth = now
+                    if not can_use(user, code, did, "view"):
+                        try:
+                            self._ws_send(struct.pack("!H", 4003), 8)
+                        except Exception:
+                            pass
+                        break
+                if now - last_ping > 20:
                     try:
                         self._ws_send(b"", 9)
                     except Exception:
                         break
-                    last_ping = time.time()
+                    last_ping = now
+                # ---- 4) 没有新帧就等，有帧到达时推流端会叫醒这里 ----
+                if delivered == 0:
+                    with STREAM_COND:
+                        STREAM_COND.wait(0.2)
         finally:
             with LOCK:
                 n = VIEW_CONNS.get(key, 0) - 1
@@ -957,7 +1227,19 @@ class Handler(BaseHTTPRequestHandler):
 
         dims = {"sw": qi("sw"), "sh": qi("sh"), "w": qi("w"), "h": qi("h")}
         last_ping = time.time()
-        self.connection.settimeout(0.5)
+        last_auth = time.time()
+
+        def member_alive():
+            """成员凭证是否仍然有效（设备被移除 / 策略关掉画面后推流必须断）。"""
+            with LOCK:
+                team = space_by_code(code)
+                m = next((x for x in (team or {}).get("members", [])
+                          if x.get("token") == token and token), None)
+                return bool(m) and m.get("deviceId") == did \
+                    and bool(get_policy(code, did).get("allowView", True))
+
+        self._ws_timeout = 0.5
+        self.connection.settimeout(self._ws_timeout)
         try:
             self._ws_send(json.dumps({
                 "type": "ready", "transport": "ws-h264",
@@ -969,11 +1251,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             while True:
                 got = None
-                try:
-                    ready, _, _ = select.select([self.connection], [], [], 0.01)
-                except Exception:
-                    ready = []
-                if ready:
+                # 没数据就在 socket 上等 0.25s；零超时探测会让这条线程空转吃满一个核
+                if self._ws_readable(0.25):
                     got = self._ws_read()
                 if got == "close":
                     break
@@ -998,12 +1277,17 @@ class Handler(BaseHTTPRequestHandler):
                                 self._ws_send(json.dumps({"type": "error", "error": "仅支持 H.264 (avc1)"},
                                                          ensure_ascii=False).encode("utf-8"), 1)
                                 continue
-                            cfg = {
-                                "codec": codec,
-                                "width": max(0, min(8192, int(msg.get("width", 0) or 0))),
-                                "height": max(0, min(8192, int(msg.get("height", 0) or 0))),
-                                "fps": max(0, min(120, int(msg.get("fps", 0) or 0))),
-                            }
+                            try:
+                                cfg = {
+                                    "codec": codec,
+                                    "width": max(0, min(8192, int(msg.get("width", 0) or 0))),
+                                    "height": max(0, min(8192, int(msg.get("height", 0) or 0))),
+                                    "fps": max(0, min(120, int(msg.get("fps", 0) or 0))),
+                                }
+                            except (TypeError, ValueError):
+                                self._ws_send(json.dumps({"type": "error", "error": "codec 参数无效"},
+                                                         ensure_ascii=False).encode("utf-8"), 1)
+                                continue
                             h264_set_config(code, did, cfg)
                             self._ws_send(json.dumps({"type": "codec-ok"}, ensure_ascii=False).encode("utf-8"), 1)
                         elif typ in ("meta", "size"):
@@ -1023,12 +1307,17 @@ class Handler(BaseHTTPRequestHandler):
                                                      ensure_ascii=False).encode("utf-8"), 1)
                             break
                         h264_put(code, did, payload, dims)
-                if time.time() - last_ping > 20:
+                now = time.time()
+                if now - last_auth >= 5:
+                    last_auth = now
+                    if not member_alive():
+                        break
+                if now - last_ping > 20:
                     try:
                         self._ws_send(b"", 9)
                     except Exception:
                         break
-                    last_ping = time.time()
+                    last_ping = now
         finally:
             try:
                 self.close_connection = True
@@ -1083,10 +1372,41 @@ class Handler(BaseHTTPRequestHandler):
         self._dispatch("GET")
 
     # ---- dispatch ----
+    TRUSTED_SITE_SUFFIX = os.environ.get("SEVEN_TRUSTED_DOMAINS", "newera2625.top")
+
+    def _cross_site(self):
+        """请求是否由别的网站发起。登录态是 Cookie，浏览器在跨站 POST 和跨站
+        WebSocket 握手里也会带上它——只认 Cookie 就等于把"发命令 / 看画面 /
+        改策略"交给任意第三方页面代点。客户端（C# / 脚本）不带 Origin 与
+        Sec-Fetch-Site，不受影响。"""
+        if (self.headers.get("Sec-Fetch-Site") or "").lower() == "cross-site":
+            return True
+        origin = self.headers.get("Origin")
+        if not origin:
+            return False
+        try:
+            ohost = (urlparse(origin).hostname or "").lower()
+        except Exception:
+            return True
+        host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "") \
+            .split(",")[0].strip().lower()
+        if host.startswith("["):
+            host = host[1:host.index("]")] if "]" in host else host
+        else:
+            host = host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+        if ohost == host:
+            return False
+        suffixes = tuple(s.strip().lower() for s in self.TRUSTED_SITE_SUFFIX.split(",") if s.strip())
+        return not any(ohost.endswith("." + s) for s in suffixes)
+
     def _dispatch(self, method):
         parsed = urlparse(self.path)
         path = parsed.path
         query = parse_qs(parsed.query)
+        # 改数据的请求与 WebSocket 握手一律拒绝跨站来源
+        if self._cross_site() and (method not in ("GET", "HEAD", "OPTIONS")
+                                   or "/ws/" in path or "/push/" in path):
+            return self.err("跨站请求被拒绝", 403)
         # WebSocket 长连接 / 客户端二进制帧：必须在读取 JSON body 之前分流
         if method == "GET" and path.startswith("/api/teams/") and "/push/" in path:
             return self._push_ws(path, query)
@@ -1557,6 +1877,10 @@ class Handler(BaseHTTPRequestHandler):
                                     v = max(100, min(int(v), 20000))
                                 except (TypeError, ValueError):
                                     continue
+                            else:
+                                if not isinstance(v, str):
+                                    continue
+                                v = v.strip()[:64] or DATA["settings"][k]
                             DATA["settings"][k] = v
                     save()
                 return self.ok({"ok": True})
@@ -1600,6 +1924,16 @@ class Handler(BaseHTTPRequestHandler):
                     if not member:
                         return self.ok({"ok": False, "commands": []})
                     dev = member["deviceId"]
+                    # 鼠标/键盘事件只在那一下有意义：设备离线时积压的旧事件
+                    # 在它重新上线后迟到，只会在屏幕上多动一下鼠标。按文档
+                    # 约定的 10 分钟过期，过期的一律不再投递。
+                    stale = time.time() - 600
+                    expired = [c for c in DATA["commands"]
+                                if c.get("ephemeral")
+                                and _legacy_last_seen_ts({"lastSeen": c.get("createdAt", "")}) < stale]
+                    if expired:
+                        gone = {id(c) for c in expired}
+                        DATA["commands"] = [c for c in DATA["commands"] if id(c) not in gone]
                     # 注意：一条"全部设备"命令要送达团队里每一台设备。
                     # 状态 delivered 表示开始投递，所有目标设备拉取完毕才由回执置 done。
                     pending = [c for c in DATA["commands"]
@@ -1627,7 +1961,9 @@ class Handler(BaseHTTPRequestHandler):
                     team = next((t for t in DATA["spaces"] if t["code"] == code), None)
                     member = next((m for m in team["members"] if m.get("token") == token and token), None) if team else None
                     cmd = next((c for c in DATA["commands"] if c["id"] == cid), None)
-                    if not team or not member or not cmd:
+                    # 回执只能落在自己空间里、且确实投递给了这台设备的命令上
+                    if not team or not member or not cmd or cmd.get("teamCode") != code \
+                            or member["deviceId"] not in cmd.get("deliveredTo", []):
                         return self.ok({"ok": False})
                     cmd["result"] = result
                     if status == "done":
@@ -1649,11 +1985,35 @@ class Handler(BaseHTTPRequestHandler):
                 return self.ok({"ok": True})
 
             return self.err("未知接口: " + path, 404)
-        except Exception as e:
-            return self.err("服务端错误: %s" % e, 500)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True       # 客户端中途断开：不是服务端故障
+        except Exception:
+            # 异常详情只进服务端日志；回给客户端的是固定文案，免得把
+            # 路径、字段名、内部状态顺着报错信息泄出去。
+            traceback.print_exc()
+            try:
+                return self.err("服务端内部错误", 500)
+            except Exception:
+                self.close_connection = True
 
     # ---- 空间 / 设备路由（路径沿用 /api/teams/{code}，客户端无需改动）----
     def team_route(self, method, code, action, body, query):
+        # 路由内部全程持有全局锁以保证读写一致，但响应不能在锁内发出去：
+        # 攒在这里，锁放开后再写 socket。
+        staged = []
+        self._stage = staged
+        try:
+            with LOCK:
+                return self._team_route(method, code, action, body, query)
+        except Exception:
+            staged.clear()
+            raise
+        finally:
+            self._stage = None
+            for item in staged:
+                self._send_now(*item)
+
+    def _team_route(self, method, code, action, body, query):
         with LOCK:
             team = space_by_code(code)
             if not team:
@@ -1716,10 +2076,23 @@ class Handler(BaseHTTPRequestHandler):
                 pin = str(body.get("pin") or body.get("verifyCode") or body.get("bindingPin") or "").strip()
                 if not pin:
                     return self.err("缺少绑定验证码；请填写控制台「我的设备」页显示的 6 位验证码")
+                # 防爆破：同一来源连错 5 次锁 10 分钟；换 IP 也绕不过每空间的
+                # 全局上限。绑定码外泄时，攻击者不能再把 6 位数字试个遍。
+                ip = request_ip(self)
+                locked_until = _join_locked_until(code, ip)
+                if locked_until > time.time():
+                    return self.err("绑定尝试次数过多，请 %d 分钟后再试"
+                                    % int((locked_until - time.time()) / 60 + 1), 403)
                 expected = ensure_bind_pin(team)
-                if not hmac.compare_digest(pin, expected):
+                ok_pin = len(pin) == 6 and pin.isdigit()
+                if not ok_pin or not hmac.compare_digest(pin.encode("utf-8"), expected.encode("utf-8")):
+                    left = min(_join_bump(JOIN_FAILS, (code, ip), JOIN_MAX_FAILS),
+                               _join_bump(JOIN_FAILS, (code, ""), JOIN_CODE_MAX_FAILS))
                     save()
-                    return self.err("绑定验证码不正确", 403)
+                    if left <= 0:
+                        return self.err("绑定尝试次数过多，请 10 分钟后再试", 403)
+                    return self.err("绑定验证码不正确（还可尝试 %d 次）" % left, 403)
+                JOIN_FAILS.pop((code, ip), None)
                 token = new_id()
                 old = next((x for x in team["members"] if x["deviceId"] == device_id), None)
                 if old:
@@ -1947,11 +2320,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not any(m.get("deviceId") == did for m in team["members"]):
                     return self.err("设备不存在", 404)
                 pol = get_policy(code, did)
-                for k in ("enabled", "disabledFeatures", "blockedApps", "allowScan",
-                          "allowCommands", "allowView", "allowControl", "silentMode",
-                          "antiKill", "quietStart", "quietEnd", "clientConfig", "note"):
-                    if k in body:
-                        pol[k] = body[k]
+                patch = sanitize_policy_patch(body)
+                if not patch:
+                    return self.err("没有可更新的策略字段", 400)
+                pol.update(patch)
                 pol["updatedAt"] = now()
                 DATA["policies"][pol_key(code, did)] = pol
                 save()
@@ -1971,9 +2343,18 @@ class Handler(BaseHTTPRequestHandler):
                 if u and target0 and target0 != "all" and ctype in ("mouse", "key"):
                     SESSIONS[(code, target0)] = {"kind": "control",
                         "uid": u["uid"], "name": u["nickname"] or u["username"], "ts": time.time()}
-                text = str(body.get("text", "")).strip()
-                target = str(body.get("deviceId", "") or "all")
+                text = str(body.get("text", "")).strip()[:4000]
+                target = str(body.get("deviceId", "") or "all")[:64]
                 payload = body.get("payload", {}) or {}
+                if not isinstance(payload, dict):
+                    payload = {}
+                try:
+                    if len(json.dumps(payload, ensure_ascii=False)) > 64 * 1024:
+                        return self.err("命令附带数据过大", 413)
+                except (TypeError, ValueError):
+                    return self.err("命令附带数据无效", 400)
+                if ctype not in COMMAND_TYPES:
+                    return self.err("不支持的命令类型", 400)
                 if not text and ctype in ("message", "exec", "openurl"):
                     return self.err("命令内容不能为空")
                 # 远程桌面鼠标/键盘事件高频且无展示价值：标记 ephemeral，
@@ -2077,10 +2458,70 @@ class Handler(BaseHTTPRequestHandler):
             return self.err("文件不存在", 404)
         ctype = guess_type(full)
         try:
-            data = open(full, "rb").read()
-            self._send(200, data, ctype, extra)
+            entry = static_entry(full, ctype)
         except Exception as e:
-            self.err(str(e), 500)
+            traceback.print_exc()
+            return self.err("文件读取失败", 500)
+        # 控制台（带 extra 的页面）是登录后才可见的内容：HTML 一律不缓存；
+        # 它引用的 js/图片是带版本号引用的静态资源，可以短缓存。
+        # 官网是公开内容：HTML 每次带 ETag 协商（没变就回 304，一个字节正文
+        # 都不传），其余资源缓存 5 分钟。原来所有响应都是 no-store，官网每翻
+        # 一页都要把整套样式脚本重新下载一遍。
+        private = bool(extra)
+        is_html = ctype.startswith("text/html")
+        if is_html:
+            cache = "no-store" if private else "public, max-age=0, must-revalidate"
+        else:
+            cache = ("private" if private else "public") + ", max-age=300"
+        etag = entry["etag"]
+        wanted = [t.strip() for t in (self.headers.get("If-None-Match") or "").split(",")]
+        headers = {"Cache-Control": cache, "ETag": etag,
+                   "Last-Modified": self.date_time_string(entry["mtime"] // 10 ** 9)}
+        body = entry["raw"]
+        if entry["gz"] is not None and "gzip" in (self.headers.get("Accept-Encoding") or "").lower():
+            body = entry["gz"]
+            headers["Content-Encoding"] = "gzip"
+            headers["Vary"] = "Accept-Encoding"
+        if private:
+            headers.update(extra)
+        if wanted and (etag in wanted or "*" in wanted):
+            self.send_response(304)
+            for k, v in headers.items():
+                if k != "Content-Encoding":
+                    self.send_header(k, v)
+            self.end_headers()
+            return
+        return self._send(200, body, ctype, extra=headers)
+
+
+STATIC_TYPES = ("text/", "application/json", "application/javascript", "image/svg+xml",
+                "application/manifest+json")
+STATIC_CACHE = {}                         # full path -> {mtime, size, raw, gz, etag}
+STATIC_CACHE_MAX_ENTRIES = 384
+STATIC_CACHE_MAX_BYTES = 4 * 1024 * 1024
+_STATIC_CACHE_LOCK = threading.Lock()
+
+
+def static_entry(full, ctype):
+    """读取一个静态文件并缓存（原文 + gzip）。键是路径，命中前核对 mtime 与
+    大小，文件一改缓存自动失效。"""
+    st = os.stat(full)
+    with _STATIC_CACHE_LOCK:
+        ent = STATIC_CACHE.get(full)
+        if ent and ent["mtime"] == st.st_mtime_ns and ent["size"] == st.st_size:
+            return ent
+    with open(full, "rb") as f:
+        data = f.read()
+    ent = {"mtime": st.st_mtime_ns, "size": st.st_size, "raw": data, "gz": None,
+           "etag": '"%x-%x"' % (st.st_mtime_ns, st.st_size)}
+    if (any(ctype.startswith(t) for t in STATIC_TYPES) and 1024 <= len(data) <= STATIC_CACHE_MAX_BYTES):
+        ent["gz"] = gzip.compress(data, compresslevel=6)
+    with _STATIC_CACHE_LOCK:
+        if len(STATIC_CACHE) >= STATIC_CACHE_MAX_ENTRIES:
+            for k in list(STATIC_CACHE)[:32]:      # 字典按插入序，先清最早进来的
+                STATIC_CACHE.pop(k, None)
+        STATIC_CACHE[full] = ent
+    return ent
 
 
 def guess_type(name):
@@ -2106,8 +2547,13 @@ def main():
     import atexit
     atexit.register(lambda: _save_state["dirty"] and save(force=True))
     print("=" * 56)
-    print("  SevenEndpoint 集控云端服务端 v1.3（个人空间 · 新启年 SSO）")
+    print("  SevenEndpoint 集控云端服务端 v1.5.0（个人空间 · 新启年 SSO）")
     print("=" * 56)
+    if not SSO_JWT_SECRET:
+        print("!" * 56)
+        print("  [警告] 未设置环境变量 SEVEN_SSO_SECRET，无法校验登录凭证，")
+        print("         所有账号请求都会被当作未登录。请设置成与 SSO 站点相同的签名密钥后重启。")
+        print("!" * 56)
     print("  官网:     http://127.0.0.1:%d/" % args.port)
     print("  控制台:   http://127.0.0.1:%d/web/  (新启年 SSO 登录，所有用户可用)" % args.port)
     print("  管理后台: http://127.0.0.1:%d/admin  (仅管理员，路径访问)" % args.port)
@@ -2115,6 +2561,20 @@ def main():
     print("  数据文件: %s" % DATA_FILE)
     print("  按 Ctrl+C 停止")
     print("=" * 56)
+
+    def _stop(signum, frame):
+        # systemd / supervisor 停服务发的是 SIGTERM：默认处理是直接杀进程，
+        # atexit 不会执行，节流窗口里（最长约 4.5 秒）没落盘的数据就丢了。
+        try:
+            save(force=True)
+        except Exception:
+            pass
+        raise KeyboardInterrupt
+
+    try:
+        signal.signal(signal.SIGTERM, _stop)
+    except (ValueError, AttributeError, OSError):
+        pass   # 非主线程启动 / 平台不支持：保持默认行为
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

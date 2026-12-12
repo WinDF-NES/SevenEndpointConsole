@@ -17,8 +17,23 @@ public static class FleetCloud
 {
     public const int Port = 29531;
     /// <summary>The cloud endpoint the client talks to. Hard-locked to the
-    /// deployment const — the address cannot be changed anywhere in the app.</summary>
-    public static string BaseUrl => AppSettings.DefaultFleetServerUrl;
+    /// deployment const — the address cannot be changed from the UI, settings
+    /// file or a policy. The single exception is the integration harness, which
+    /// points the real client at a throwaway server with
+    /// <c>SEVENENDPOINT_FLEET_URL</c>; the variable is unset in normal use.</summary>
+    public static string BaseUrl => _baseOverride ?? AppSettings.DefaultFleetServerUrl;
+
+    private static readonly string? _baseOverride = ReadBaseOverride();
+
+    private static string? ReadBaseOverride()
+    {
+        try
+        {
+            var v = Environment.GetEnvironmentVariable("SEVENENDPOINT_FLEET_URL");
+            return string.IsNullOrWhiteSpace(v) ? null : v.Trim().TrimEnd('/');
+        }
+        catch (Exception) { return null; }
+    }
     /// <summary>The endpoint is a public domain, never loopback, so the embedded
     /// fallback server is never started.</summary>
     public static bool IsLocal => false;

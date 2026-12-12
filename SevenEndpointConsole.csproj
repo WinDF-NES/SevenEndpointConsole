@@ -21,6 +21,10 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Services/H264Encoder.cs converts the captured frame to NV12 with
+         pointer writes; the managed-copy alternative costs ~2x the frame budget
+         at 1080p24. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <DefaultLanguage>en-US</DefaultLanguage>
     <SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
@@ -29,7 +33,7 @@
          no measurable startup cost on any NVMe machine. -->
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- shown on the About page -->
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Company>NewEra Studio</Company>
     <Product>SevenEndpoint Security Console</Product>
     <Copyright>Copyright (c) 2026 NewEra Studio</Copyright>

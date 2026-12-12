@@ -25,98 +25,41 @@ public static class FleetScreen
     private const int MaxSkippedFrames = 10;  // 画面没变时最多连续跳过 10 轮（~2.5s 强制刷新一帧）
 
     // ---- streaming session -------------------------------------------------
-    private static volatile bool _viewerAttached;
-    private static volatile bool _sessionRunning;
-    private static volatile bool _allowView;
-    private static int _failStreak;
+    private static volatile bool _allowView = true;
 
-    /// <summary>Called from the policy tick with the heartbeat's view flag.
-    /// Starts/stops the capture-upload loop accordingly.</summary>
-    public static void SetView(bool viewerAttached, bool allowView)
+    /// <summary>Called from the policy tick with the heartbeat's view flag and
+    /// stream parameters. H.264 over WebSocket is the primary path; all the
+    /// capture/encode/socket machinery lives in <see cref="FleetStream"/>.</summary>
+    public static void SetView(bool viewerAttached, bool allowView, FleetClient.StreamConfig? stream = null)
     {
         _allowView = allowView;
-        _viewerAttached = viewerAttached && allowView;
-        if (_viewerAttached && !_sessionRunning)
-        {
-            _sessionRunning = true;
-            _failStreak = 0;
-            _ = Task.Run(SessionLoop);
-            App.DevLog("fleet.screen: view session started");
-        }
-    }
-
-    private static async Task SessionLoop()
-    {
-        try
-        {
-            ulong lastSig = 0;
-            int skipped = 0, pollCountdown = 0, uploadFail = 0;
-            while (_viewerAttached)
-            {
-                var t0 = Environment.TickCount64;
-                var frame = Capture();
-                if (frame is null || frame.Img.Length == 0)
-                {
-                    if (++_failStreak >= 4) break;   // screen gone / capture broken
-                }
-                else
-                {
-                    _failStreak = 0;
-                    var sig = Sig(frame.Img);
-                    // 画面没变就不传字节（服务端拉取端会拿到 204），定期强制刷新兜底
-                    if (sig == lastSig && skipped < MaxSkippedFrames)
-                    {
-                        skipped++;
-                    }
-                    else
-                    {
-                        lastSig = sig;
-                        skipped = 0;
-                        var r = await FleetClient.UploadFrame(frame.Img, frame.W, frame.H, frame.Sw, frame.Sh);
-                        if (r.ok)
-                        {
-                            uploadFail = 0;
-                            // Legacy servers answer with the viewer flag; the
-                            // binary route does not, so only a false from a
-                            // legacy reply ends the session here.
-                            if (!r.view) break;
-                        }
-                        else if (++uploadFail >= 5)
-                        {
-                            App.DevLog("fleet.screen.upload gave up: " + r.error);
-                            break;   // ~1.2s of hard failures; heartbeat retries the session
-                        }
-                    }
-                }
-                // 观看期间命令轮询也提速到 ~500ms，远程鼠标/键盘不用等 5s 心跳
-                if (++pollCountdown >= 2) { pollCountdown = 0; _ = FleetPolicy.PollOnce(); }
-                var elapsed = Environment.TickCount64 - t0;
-                await Task.Delay(Math.Max(40, FrameMs - (int)elapsed));
-            }
-        }
-        catch (Exception ex) { App.DevLog("fleet.screen.EX: " + ex.Message); }
-        finally
-        {
-            _sessionRunning = false;
-            _viewerAttached = false;
-            App.DevLog("fleet.screen: view session ended");
-        }
-    }
-
-    /// <summary>FNV-1a 64-bit over the JPEG bytes — cheap "did the screen change" test.</summary>
-    private static ulong Sig(byte[] data)
-    {
-        ulong h = 14695981039346656037UL;
-        foreach (var b in data)
-        {
-            h ^= b;
-            h *= 1099511628211UL;
-        }
-        return h;
+        FleetStream.SetView(viewerAttached, allowView, stream);
     }
 
     // ---- capture -----------------------------------------------------------
     public sealed record Frame(byte[] Img, int W, int H, int Sw, int Sh);
+
+    /// <summary>Virtual-screen rectangle in physical pixels.</summary>
+    public static Rectangle ScreenBounds() => GetPrimaryBounds();
+
+    /// <summary>Raw screen grab for the H.264 encoder. The caller owns the bitmap.</summary>
+    public static Bitmap? CaptureBitmap()
+    {
+        try
+        {
+            var bounds = GetPrimaryBounds();
+            if (bounds.Width <= 0 || bounds.Height <= 0) return null;
+            var bmp = new Bitmap(bounds.Width, bounds.Height);
+            using var g = Graphics.FromImage(bmp);
+            g.CopyFromScreen(bounds.X, bounds.Y, 0, 0, bounds.Size);
+            return bmp;
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("fleet.screen.grab EX: " + ex.Message);
+            return null;
+        }
+    }
 
     public static Frame? Capture()
     {
@@ -124,11 +67,8 @@ public static class FleetScreen
         {
             var bounds = GetPrimaryBounds();
             if (bounds.Width <= 0 || bounds.Height <= 0) return null;
-            using var full = new Bitmap(bounds.Width, bounds.Height);
-            using (var g = Graphics.FromImage(full))
-            {
-                g.CopyFromScreen(bounds.X, bounds.Y, 0, 0, bounds.Size);
-            }
+            using var full = CaptureBitmap();
+            if (full is null) return null;
 
             int w = bounds.Width, h = bounds.Height;
             if (w > MaxFrameWidth)

@@ -269,6 +269,8 @@ def _cleanup_memory():
         VIEW_PULLS.pop(k, None)
     for k in [k for k, v in SESSIONS.items() if now - v.get("ts", 0) > 60]:
         SESSIONS.pop(k, None)
+    for k in [k for k, v in H264.items() if now - v.get("ts", 0) > 60]:
+        H264.pop(k, None)
     for k in [k for k, t in SUSPEND.items() if t < now]:
         SUSPEND.pop(k, None)
 
@@ -441,9 +443,105 @@ WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 VIEW_TTL = 8      # 管理端超过该秒数没有拉帧，视为停止观看
 MAX_FRAME_BYTES = 3 * 1024 * 1024
 
+# H.264 低带宽实时流：客户端通过 WebSocket 推 Annex-B 访问单元，浏览器用 WebCodecs 解码
+H264 = {}          # (code, deviceId) -> {seq, config, gop:[{seq,data,key,ts}], ts}
+H264_MAX_FRAMES = 240
+H264_MAX_BYTES = 16 * 1024 * 1024
+VIEW_CONNS = {}    # (code, deviceId) -> 当前观看端 WebSocket 数量
+DEFAULT_STREAM = {
+    "transport": "ws",
+    "videoCodec": "h264",
+    "maxW": 1920,
+    "maxH": 1080,
+    "fps": 24,
+    "bitrateKbps": 2200,
+    "keyframeSec": 2,
+}
+
 
 def view_active(code: str, device_id: str) -> bool:
-    return time.time() - VIEW_PULLS.get((code, device_id), 0) < VIEW_TTL
+    key = (code, device_id)
+    if VIEW_CONNS.get(key, 0) > 0:
+        return True
+    return time.time() - VIEW_PULLS.get(key, 0) < VIEW_TTL
+
+
+def _clamp_int(value, lo, hi, default):
+    try:
+        n = int(value)
+    except Exception:
+        return default
+    return max(lo, min(hi, n))
+
+
+def stream_policy(code: str, device_id: str) -> dict:
+    """客户端应采用的采集/编码参数；可在策略 clientConfig.stream 覆盖。"""
+    out = dict(DEFAULT_STREAM)
+    try:
+        cfg = (get_policy(code, device_id).get("clientConfig") or {})
+        st = cfg.get("stream") or {}
+        if isinstance(st, dict):
+            out["maxW"] = _clamp_int(st.get("maxW"), 640, 3840, out["maxW"])
+            out["maxH"] = _clamp_int(st.get("maxH"), 360, 2160, out["maxH"])
+            out["fps"] = _clamp_int(st.get("fps"), 5, 60, out["fps"])
+            out["bitrateKbps"] = _clamp_int(st.get("bitrateKbps"), 300, 12000, out["bitrateKbps"])
+            out["keyframeSec"] = _clamp_int(st.get("keyframeSec"), 1, 10, out["keyframeSec"])
+    except Exception:
+        pass
+    return out
+
+
+def h264_scan(data: bytes):
+    """扫描 Annex-B NAL 类型，返回 (是否 IDR, 是否带 SPS)。"""
+    key = False
+    sps = False
+    pos = 0
+    n = len(data)
+    while pos < n - 3:
+        j = data.find(b"\x00\x00\x01", pos)
+        if j < 0 or j + 3 >= n:
+            break
+        t = data[j + 3] & 0x1F
+        if t == 5:
+            key = True
+        elif t == 7:
+            sps = True
+        pos = j + 3
+    return key, sps
+
+
+def h264_set_config(code: str, device_id: str, cfg: dict):
+    key = (code, device_id)
+    with LOCK:
+        ent = H264.get(key) or {"seq": 0, "config": {}, "gop": [], "ts": 0}
+        if ent.get("config") != cfg:
+            ent["config"] = dict(cfg)
+            ent["gop"] = []      # 编码参数变化，旧 GOP 不能再解码
+        ent["ts"] = time.time()
+        H264[key] = ent
+        return ent["seq"]
+
+
+def h264_put(code: str, device_id: str, data: bytes, dims: dict = None):
+    key = (code, device_id)
+    keyframe, _ = h264_scan(data)
+    dims = dims or {}
+    with LOCK:
+        ent = H264.get(key) or {"seq": 0, "config": {}, "gop": [], "ts": 0}
+        ent["seq"] = int(ent.get("seq", 0)) + 1
+        item = {"seq": ent["seq"], "data": data, "key": keyframe, "ts": time.time()}
+        if keyframe:
+            ent["gop"] = [item]
+        else:
+            ent["gop"].append(item)
+        # 只缓存最近一个 GOP；超限时从最老的帧开始丢，新观看端等下一个关键帧
+        total = sum(len(x.get("data") or b"") for x in ent["gop"])
+        while len(ent["gop"]) > 1 and (len(ent["gop"]) > H264_MAX_FRAMES or total > H264_MAX_BYTES):
+            old = ent["gop"].pop(0)
+            total -= len(old.get("data") or b"")
+        ent["ts"] = time.time()
+        H264[key] = ent
+        return ent["seq"]
 
 
 # 设备在线判定：最后一次心跳距今不超过该秒数即视为在线
@@ -645,6 +743,7 @@ class Handler(BaseHTTPRequestHandler):
         if not key:
             return False
         accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode("ascii")).digest()).decode("ascii")
+        self.protocol_version = "HTTP/1.1"
         self.send_response(101, "Switching Protocols")
         self.send_header("Upgrade", "websocket")
         self.send_header("Connection", "Upgrade")
@@ -698,7 +797,7 @@ class Handler(BaseHTTPRequestHandler):
         return opcode, payload
 
     def _remote_ws(self, path):
-        # /api/teams/<code>/ws/<deviceId>
+        # /api/teams/<code>/ws/<deviceId>：浏览器观看端。H.264 优先，JPEG 兼容。
         rest = path[len("/api/teams/"):]
         if "/ws/" not in rest:
             return self.err("WebSocket 路径无效", 404)
@@ -712,26 +811,79 @@ class Handler(BaseHTTPRequestHandler):
         if not self._ws_accept():
             return
         key = (code, did)
-        last_seq = 0
+        name = user["nickname"] or user["username"]
+        with LOCK:
+            VIEW_CONNS[key] = VIEW_CONNS.get(key, 0) + 1
+            VIEW_PULLS[key] = time.time()
+            old = SESSIONS.get(key) or {}
+            SESSIONS[key] = {
+                "kind": old.get("kind", "view") if time.time() - old.get("ts", 0) < 30 else "view",
+                "uid": user["uid"], "name": name, "ts": time.time(),
+            }
+        last_jpeg_seq = 0
+        last_h264_seq = 0
+        sent_codec = ""
+        view_mode = ""
         last_ping = time.time()
         self.connection.settimeout(0.35)
         try:
             while True:
                 with LOCK:
+                    VIEW_PULLS[key] = time.time()
+                    h = H264.get(key) or {}
+                    hseq = int(h.get("seq", 0))
+                    hcfg = dict(h.get("config") or {})
+                    hts = float(h.get("ts", 0) or 0)
+                    hgop = list(h.get("gop") or []) if hseq > last_h264_seq else []
                     room = STREAMS.get(key)
-                    seq = int((room or {}).get("seq", 0))
-                    raw = (room or {}).get("raw", b"")
-                if seq > last_seq and raw:
-                    try:
-                        self._ws_send(raw, 2)
-                    except Exception:
-                        break
-                    last_seq = seq
-                    with LOCK:
-                        VIEW_PULLS[key] = time.time()
-                        old = SESSIONS.get(key) or {}
-                        SESSIONS[key] = {"kind": old.get("kind", "view") if time.time() - old.get("ts", 0) < 30 else "view",
-                                         "uid": user["uid"], "name": user["nickname"] or user["username"], "ts": time.time()}
+                    jseq = int((room or {}).get("seq", 0))
+                    jraw = (room or {}).get("raw", b"")
+                h264_active = bool(hcfg.get("codec")) and hseq > 0 and time.time() - hts < 10
+                if h264_active:
+                    if view_mode != "h264":
+                        view_mode = "h264"
+                        last_h264_seq = 0
+                    cfg_key = json.dumps(hcfg, sort_keys=True, ensure_ascii=False)
+                    if cfg_key != sent_codec:
+                        msg = {"type": "codec"}
+                        msg.update(hcfg)
+                        try:
+                            self._ws_send(json.dumps(msg, ensure_ascii=False).encode("utf-8"), 1)
+                        except Exception:
+                            break
+                        sent_codec = cfg_key
+                    if hseq > last_h264_seq:
+                        items = [x for x in hgop if int(x.get("seq", 0)) > last_h264_seq]
+                        # 观看端落后出 GOP：从最新关键帧重开，避免花屏
+                        if items and int(items[0].get("seq", 0)) > last_h264_seq + 1:
+                            keys = [x for x in items if x.get("key")]
+                            if keys:
+                                start_seq = int(keys[-1].get("seq", 0))
+                                items = [x for x in items if int(x.get("seq", 0)) >= start_seq]
+                            else:
+                                items = []
+                        for it in items:
+                            try:
+                                self._ws_send(it.get("data") or b"", 2)
+                            except Exception:
+                                raise
+                            last_h264_seq = int(it.get("seq", 0))
+                elif jseq > 0 and jraw:
+                    if view_mode != "jpeg":
+                        view_mode = "jpeg"
+                        last_jpeg_seq = 0
+                        try:
+                            self._ws_send(json.dumps({"type": "stream", "codec": "jpeg"}).encode("utf-8"), 1)
+                        except Exception:
+                            break
+                    if jseq <= last_jpeg_seq:
+                        jraw = b""
+                    if jraw:
+                        try:
+                            self._ws_send(jraw, 2)
+                        except Exception:
+                            break
+                        last_jpeg_seq = jseq
                 got = None
                 try:
                     ready, _, _ = select.select([self.connection], [], [], 0.01)
@@ -746,8 +898,10 @@ class Handler(BaseHTTPRequestHandler):
                     if op == 8:
                         break
                     if op == 9:
-                        try: self._ws_send(payload, 10)
-                        except Exception: break
+                        try:
+                            self._ws_send(payload, 10)
+                        except Exception:
+                            break
                     elif op == 1:
                         try:
                             msg = json.loads(payload.decode("utf-8"))
@@ -756,14 +910,130 @@ class Handler(BaseHTTPRequestHandler):
                         if msg.get("type") == "control" and can_use(user, code, did, "control"):
                             with LOCK:
                                 SESSIONS[key] = {"kind": "control", "uid": user["uid"],
-                                                 "name": user["nickname"] or user["username"], "ts": time.time()}
+                                                 "name": name, "ts": time.time()}
                 if time.time() - last_ping > 20:
-                    try: self._ws_send(b"", 9)
-                    except Exception: break
+                    try:
+                        self._ws_send(b"", 9)
+                    except Exception:
+                        break
                     last_ping = time.time()
         finally:
-            try: self.close_connection = True
-            except Exception: pass
+            with LOCK:
+                n = VIEW_CONNS.get(key, 0) - 1
+                if n > 0:
+                    VIEW_CONNS[key] = n
+                else:
+                    VIEW_CONNS.pop(key, None)
+                    VIEW_PULLS.pop(key, None)
+            try:
+                self.close_connection = True
+            except Exception:
+                pass
+
+    def _push_ws(self, path, query):
+        # /api/teams/<code>/push/<deviceId>?token=...：客户端 H.264 Annex-B 推流
+        rest = path[len("/api/teams/"):]
+        if "/push/" not in rest:
+            return self.err("推流路径无效", 404)
+        code, did = rest.split("/push/", 1)
+        code, did = code.upper(), did.strip("/")
+        token = (self.headers.get("X-Device-Token") or self.headers.get("X-Auth-Token")
+                 or (query.get("token", [""])[0]) or "").strip()
+        with LOCK:
+            team = space_by_code(code)
+            m = next((x for x in (team or {}).get("members", []) if x.get("token") == token and token), None)
+            if not m or m.get("deviceId") != did:
+                return self.err("设备凭证无效", 403)
+            if not get_policy(code, did).get("allowView", True):
+                return self.err("策略禁止观看", 403)
+        if not self._ws_accept():
+            return
+
+        def qi(name):
+            try:
+                return max(0, min(8192, int(query.get(name, ["0"])[0] or 0)))
+            except Exception:
+                return 0
+
+        dims = {"sw": qi("sw"), "sh": qi("sh"), "w": qi("w"), "h": qi("h")}
+        last_ping = time.time()
+        self.connection.settimeout(0.5)
+        try:
+            self._ws_send(json.dumps({
+                "type": "ready", "transport": "ws-h264",
+                "maxFrameBytes": MAX_FRAME_BYTES,
+                "stream": stream_policy(code, did),
+            }, ensure_ascii=False).encode("utf-8"), 1)
+        except Exception:
+            return
+        try:
+            while True:
+                got = None
+                try:
+                    ready, _, _ = select.select([self.connection], [], [], 0.01)
+                except Exception:
+                    ready = []
+                if ready:
+                    got = self._ws_read()
+                if got == "close":
+                    break
+                if got:
+                    op, payload = got
+                    if op == 8:
+                        break
+                    if op == 9:
+                        try:
+                            self._ws_send(payload, 10)
+                        except Exception:
+                            break
+                    elif op == 1:
+                        try:
+                            msg = json.loads(payload.decode("utf-8"))
+                        except Exception:
+                            msg = {}
+                        typ = msg.get("type")
+                        if typ == "codec":
+                            codec = str(msg.get("codec", "") or "")[:64]
+                            if not codec.lower().startswith("avc1."):
+                                self._ws_send(json.dumps({"type": "error", "error": "仅支持 H.264 (avc1)"},
+                                                         ensure_ascii=False).encode("utf-8"), 1)
+                                continue
+                            cfg = {
+                                "codec": codec,
+                                "width": max(0, min(8192, int(msg.get("width", 0) or 0))),
+                                "height": max(0, min(8192, int(msg.get("height", 0) or 0))),
+                                "fps": max(0, min(120, int(msg.get("fps", 0) or 0))),
+                            }
+                            h264_set_config(code, did, cfg)
+                            self._ws_send(json.dumps({"type": "codec-ok"}, ensure_ascii=False).encode("utf-8"), 1)
+                        elif typ in ("meta", "size"):
+                            for k in ("sw", "sh", "w", "h"):
+                                if msg.get(k) is not None:
+                                    try:
+                                        dims[k] = max(0, min(8192, int(msg[k])))
+                                    except Exception:
+                                        pass
+                        elif typ == "ping":
+                            self._ws_send(json.dumps({"type": "pong", "ts": time.time()}).encode("utf-8"), 1)
+                    elif op == 2:
+                        if not payload:
+                            continue
+                        if len(payload) > MAX_FRAME_BYTES:
+                            self._ws_send(json.dumps({"type": "error", "error": "单帧超过 3MB"},
+                                                     ensure_ascii=False).encode("utf-8"), 1)
+                            break
+                        h264_put(code, did, payload, dims)
+                if time.time() - last_ping > 20:
+                    try:
+                        self._ws_send(b"", 9)
+                    except Exception:
+                        break
+                    last_ping = time.time()
+        finally:
+            try:
+                self.close_connection = True
+            except Exception:
+                pass
 
     def _binary_frame(self, path, query):
         rest = path[len("/api/teams/"):]
@@ -818,6 +1088,8 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         query = parse_qs(parsed.query)
         # WebSocket 长连接 / 客户端二进制帧：必须在读取 JSON body 之前分流
+        if method == "GET" and path.startswith("/api/teams/") and "/push/" in path:
+            return self._push_ws(path, query)
         if method == "GET" and path.startswith("/api/teams/") and "/ws/" in path:
             return self._remote_ws(path)
         if (method == "POST" and path.startswith("/api/teams/") and "/frame/" in path
@@ -1425,6 +1697,10 @@ class Handler(BaseHTTPRequestHandler):
                     FRAMES.pop(k, None)
                 for k in [k for k in STREAMS if k[0] == code]:
                     STREAMS.pop(k, None)
+                for k in [k for k in H264 if k[0] == code]:
+                    H264.pop(k, None)
+                for k in [k for k in VIEW_CONNS if k[0] == code]:
+                    VIEW_CONNS.pop(k, None)
                 for k in [k for k in VIEW_PULLS if k[0] == code]:
                     VIEW_PULLS.pop(k, None)
                 save(force=True)
@@ -1564,6 +1840,8 @@ class Handler(BaseHTTPRequestHandler):
                 team["members"] = [x for x in team["members"] if x is not m]
                 FRAMES.pop((code, m["deviceId"]), None)
                 STREAMS.pop((code, m["deviceId"]), None)
+                H264.pop((code, m["deviceId"]), None)
+                VIEW_CONNS.pop((code, m["deviceId"]), None)
                 save(force=True)
                 log("warn", "成员退出", m["deviceName"], team=code, device=m["deviceName"])
                 return self.ok({"ok": True})
@@ -1588,8 +1866,9 @@ class Handler(BaseHTTPRequestHandler):
                 if "disabledApplied" in body:
                     m["disabledApplied"] = body["disabledApplied"]
                 save()
-                # view=True 表示管理端正在观看此设备的屏幕（客户端应上传截屏流）
-                return self.ok({"ok": True, "view": view_active(code, m["deviceId"])})
+                # view=True 表示管理端正在观看此设备的屏幕（客户端应上传实时流）
+                return self.ok({"ok": True, "view": view_active(code, m["deviceId"]),
+                                "stream": stream_policy(code, m["deviceId"])})
 
             # ---- 远程桌面 ----
             # 客户端上传截屏帧（成员 token）
@@ -1650,7 +1929,11 @@ class Handler(BaseHTTPRequestHandler):
                 mem = next((m for m in team["members"] if m.get("token") == token), None)
                 if not token or not mem:
                     return self.ok({"ok": False, "error": "成员凭证已失效"}, 401)
-                return self.ok({"ok": True, "policy": get_policy(code, mem["deviceId"])})
+                pol = get_policy(code, mem["deviceId"])
+                cfg = dict(pol.get("clientConfig") or {})
+                cfg["stream"] = stream_policy(code, mem["deviceId"])
+                pol["clientConfig"] = cfg
+                return self.ok({"ok": True, "policy": pol, "stream": stream_policy(code, mem["deviceId"])})
             if method == "PUT" and action == "policy" or (method == "POST" and action == "policy"):
                 did = str(body.get("deviceId", "") or "")
                 if not did:

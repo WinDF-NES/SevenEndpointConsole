@@ -27,10 +27,37 @@
 
   function render() { renderTargets(); renderCmdRecent(); }
 
+  var NEED_TEXT = { message: 1, exec: 1, openurl: 1 };
+
+  function normalizeUrl(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return v;
+    return "https://" + v;
+  }
+
+  function validHttpUrl(v) {
+    var a = document.createElement("a");
+    a.href = v;
+    return (a.protocol === "http:" || a.protocol === "https:") &&
+      !!a.hostname && a.hostname.indexOf(".") > 0;
+  }
+
+  function showErr(msg) {
+    var box = $("cmdResult"); box.hidden = false; box.textContent = msg;
+    SE.toast(msg, "err");
+  }
+
   function mount() {
     $("btnSendCmd").onclick = async function () {
       if (!SE.team) { SE.toast(t("msg.selTeam"), "err"); return; }
       var type = $("cmdType").value, target = $("cmdTarget").value, text = $("cmdText").value.trim();
+      if (NEED_TEXT[type] && !text) { showErr(t("cmd.needText")); $("cmdText").focus(); return; }
+      if (type === "openurl") {
+        text = normalizeUrl(text);
+        if (!validHttpUrl(text)) { showErr(t("cmd.badUrl")); $("cmdText").focus(); return; }
+        $("cmdText").value = text;
+      }
       var d = await SE.post("/api/teams/" + SE.team + "/commands", { type: type, deviceId: target, text: text, payload: {} });
       var box = $("cmdResult"); box.hidden = false;
       if (d.ok) { box.textContent = t("cmd.sentV", { t: t("ct." + type) });

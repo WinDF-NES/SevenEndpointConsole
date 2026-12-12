@@ -162,6 +162,7 @@ window.I18N = (function () {
     "opt.fullLang": "完整支持", "opt.fallbackLang": "注册语言（工作台回退英文）",
     "cmd.h1": "远程命令", "cmd.desc": "向指定设备下发命令", "cmd.h": "命令下发",
     "cmd.all": "全部设备", "cmd.textPh": "命令内容（消息文字 / 网址 / 命令）", "cmd.send": "下发",
+    "cmd.needText": "请填写命令内容", "cmd.badUrl": "网址格式不正确，请填写域名或 http(s) 链接",
     "cmd.presets": "快捷：", "p.alert": "安全提醒", "p.scan": "立即扫描", "p.lock": "锁屏",
     "p.rf": "刷新策略", "cmd.recent": "最近命令",
     "ct.message": "消息通知", "ct.scan": "立即扫描", "ct.lock": "锁定屏幕",
@@ -389,6 +390,7 @@ window.I18N = (function () {
     "opt.fullLang": "Fully supported", "opt.fallbackLang": "Registered (console falls back to English)",
     "cmd.h1": "Remote Commands", "cmd.desc": "Send commands to one device or the whole team", "cmd.h": "Send command",
     "cmd.all": "All devices", "cmd.textPh": "Command content (message text / URL / command)", "cmd.send": "Send",
+    "cmd.needText": "Please enter the command content", "cmd.badUrl": "Invalid URL. Enter a domain or an http(s) link",
     "cmd.presets": "Quick:", "p.alert": "Security notice", "p.scan": "Scan now", "p.lock": "Lock screen",
     "p.rf": "Refresh policy", "cmd.recent": "Recent commands",
     "ct.message": "Message", "ct.scan": "Scan now", "ct.lock": "Lock screen",
@@ -460,7 +462,8 @@ window.I18N = (function () {
 
   // 繁體中文：以简体表为基底的完整繁化
   var tw = {
-    "top.website": "官方網站",};
+    "top.website": "官方網站",
+    "cmd.needText": "請填寫命令內容", "cmd.badUrl": "網址格式不正確，請填寫網域或 http(s) 連結",};
   (function () {
     var map = {
       "集控管理平台": "集控管理平臺", "管理员登录": "管理員登入", "用户名": "使用者名稱", "密码": "密碼",

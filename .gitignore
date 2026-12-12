@@ -26,3 +26,6 @@ __pycache__/
 # local deployment artifacts (contain runtime fleet_data.json with device tokens)
 _deploy_*/
 *.zip
+
+# 服务端改动前的手工备份
+fleet-server/*.bak-*

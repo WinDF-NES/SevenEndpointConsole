@@ -185,7 +185,15 @@ try:
     # ---- WebSocket live view (what the browser Canvas consumes) ----
     sock, head = ws_open(OWNER, "/api/teams/%s/ws/%s" % (CODE, DEV))
     check("ws handshake", b"101" in head.split(b"\r\n")[0], head[:80])
-    got = ws_read_frame(sock) if b"101" in head else None
+    # v1.3 announces the mode with a text frame ({"type":"stream","codec":"jpeg"})
+    # before the binary payload, so skip control frames while looking for one.
+    got = None
+    if b"101" in head:
+        deadline = time.time() + 8
+        while time.time() < deadline:
+            got = ws_read_frame(sock)
+            if not got or got[0] == 2:
+                break
     check("ws receives jpeg frame", bool(got) and got[0] == 2 and got[1][:2] == b"\xff\xd8",
           (got[0], got[1][:8]) if got else got)
     try:

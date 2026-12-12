@@ -149,8 +149,9 @@ public static class FleetPolicy
         // heartbeat + policy are independent; one failing must not skip the other
         try
         {
-            var (hbOk, viewerAttached, hbInvalid) = await FleetClient.Heartbeat(AppSettings.FleetDeviceName);
-            if (_diagCount <= 2) App.DevLog("fleet.policy.hb: ok=" + hbOk + " view=" + viewerAttached);
+            var (hbOk, viewerAttached, hbInvalid, streamCfg) = await FleetClient.Heartbeat(AppSettings.FleetDeviceName);
+            if (_diagCount <= 2)
+                App.DevLog("fleet.policy.hb: ok=" + hbOk + " view=" + viewerAttached + " stream=" + (streamCfg?.ToString() ?? "none"));
             if (hbInvalid)
             {
                 if (NoteInvalidHit("heartbeat")) return;
@@ -159,7 +160,7 @@ public static class FleetPolicy
             {
                 // Remote-view session: stream frames only while the console watches
                 // AND the current policy permits it.
-                FleetScreen.SetView(viewerAttached, Allow("allowView"));
+                FleetScreen.SetView(viewerAttached, Allow("allowView"), streamCfg);
             }
         }
         catch (Exception ex) { App.DevLog("fleet.policy.hb EX: " + ex.Message); }

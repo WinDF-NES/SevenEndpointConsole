@@ -67,8 +67,8 @@ jobs:
         run: |
           $stage = "stage/SevenEndpoint-FleetServer"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item fleet-server/server.py,fleet-server/README.md $stage
-          Copy-Item fleet-server/web,fleet-server/site $stage -Recurse
+          Copy-Item fleet-server/server.py,fleet-server/README.md,fleet-server/REMOTE-STREAM-H264.md $stage
+          Copy-Item fleet-server/web,fleet-server/site,fleet-server/tools $stage -Recurse
           Compress-Archive -Path $stage -DestinationPath SevenEndpoint-FleetServer.zip -Force
           Get-Item SevenEndpoint-FleetServer.zip | Select-Object Name,Length
 

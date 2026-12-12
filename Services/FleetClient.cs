@@ -29,9 +29,28 @@ public static class FleetClient
         public string mode { get; set; } = "";
         public bool alreadyJoined { get; set; }
         public bool view { get; set; }               // heartbeat: admin is watching this screen
+        public StreamConfig? stream { get; set; }     // heartbeat: capture/encode parameters
         public CommandRow[]? commands { get; set; }
         public PolicyRow? policy { get; set; }
     }
+    /// <summary>Capture/encode parameters the server pushes with every heartbeat
+    /// (and inside policy.clientConfig.stream). Defaults match the live service.</summary>
+    public sealed class StreamConfig
+    {
+        public string transport { get; set; } = "ws";
+        public string videoCodec { get; set; } = "h264";
+        public int maxW { get; set; } = 1920;
+        public int maxH { get; set; } = 1080;
+        public int fps { get; set; } = 24;
+        public int bitrateKbps { get; set; } = 2200;
+        public int keyframeSec { get; set; } = 2;
+
+        public static StreamConfig Default => new();
+
+        public override string ToString() =>
+            $"{maxW}x{maxH}@{fps} {bitrateKbps}kbps gop={keyframeSec}s";
+    }
+
     public sealed class PolicyRow
     {
         public bool enabled { get; set; }
@@ -136,11 +155,30 @@ public static class FleetClient
            || error.Contains("团队不存在")        // 兼容旧版服务端
            || error.Contains("集控码无效");       // 兼容旧版服务端
 
-    public static async Task<(bool ok, bool view, bool invalidated)> Heartbeat(string status)
+    public static async Task<(bool ok, bool view, bool invalidated, StreamConfig? stream)> Heartbeat(string status)
     {
         var r = await Send("POST", "/api/teams/" + Uri.EscapeDataString(AppSettings.FleetTeamCode) + "/heartbeat",
             new { token = AppSettings.FleetToken, status });
-        return (r.ok, r.view, IsMembershipInvalid(r.error, r.statusCode));
+        return (r.ok, r.view, IsMembershipInvalid(r.error, r.statusCode), r.stream);
+    }
+
+    /// <summary>H.264 push endpoint: /api/teams/&lt;code&gt;/push/&lt;device&gt;?token=…
+    /// Same host as the REST base, with http(s) swapped for ws(s).</summary>
+    public static Uri? PushUri()
+    {
+        if (string.IsNullOrEmpty(AppSettings.FleetTeamCode) || string.IsNullOrEmpty(AppSettings.FleetDeviceId)
+            || string.IsNullOrEmpty(AppSettings.FleetToken))
+            return null;
+
+        var baseUrl = FleetCloud.BaseUrl;
+        if (baseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            baseUrl = "wss://" + baseUrl[8..];
+        else if (baseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            baseUrl = "ws://" + baseUrl[7..];
+
+        return new Uri($"{baseUrl.TrimEnd('/')}/api/teams/{Uri.EscapeDataString(AppSettings.FleetTeamCode)}" +
+                       $"/push/{Uri.EscapeDataString(AppSettings.FleetDeviceId)}" +
+                       $"?token={Uri.EscapeDataString(AppSettings.FleetToken)}");
     }
 
     /// <summary>

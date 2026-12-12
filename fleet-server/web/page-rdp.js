@@ -7,6 +7,9 @@
   var RDP = {
     watching: false, device: "", ws: null, timer: null, fps: 0, frames: 0, fpsAt: 0,
     inFlight: false, latestBlob: null, reconnectN: 0, native: false,
+    waitTimer: null, gotFrame: false,
+    vcodec: "", vwidth: 0, vheight: 0, decoder: null, decReady: false,
+    decNeedKey: true, decTs: 0, decCodec: "", decW: 0, decH: 0, decFps: 24,
     mode: "touchpad", view: { zoom: 1, panX: 0, panY: 0 }, ptr: { x: .5, y: .5 },
     moveAt: 0, moveTimer: null, pending: null, isTouch: false, res: "",
     reqCode: Q.get("code") || "", reqDev: Q.get("device") || "", extMembers: null, extTried: false,
@@ -48,7 +51,9 @@
     var dev = $("rdpDevice").value;
     if (!dev) { SE.toast(t("rdp.none"), "err"); return; }
     RDP.watching = true; RDP.device = dev; RDP.frames = 0; RDP.fpsAt = Date.now(); RDP.reconnectN = 0;
+    RDP.gotFrame = false; clearTimeout(RDP.waitTimer);
     RDP.latestBlob = null; RDP.inFlight = false;
+    RDP.vcodec = ""; closeDecoder();
     var cv = $("rdpCanvas"); if (cv) { cv.hidden = true; }
     $("rdpEmpty").hidden = true; $("rdpStage").classList.add("live");
     resetView(); RDP.ptr = { x: .5, y: .5 };
@@ -57,8 +62,10 @@
 
   function stopWatch() {
     RDP.watching = false; clearTimeout(RDP.timer); RDP.timer = null;
+    clearTimeout(RDP.waitTimer); RDP.waitTimer = null;
     if (RDP.ws) { try { RDP.ws.close(); } catch (e) { } RDP.ws = null; }
     RDP.latestBlob = null; RDP.inFlight = false;
+    closeDecoder();
     var cv = $("rdpCanvas"); if (cv) { cv.hidden = true; var ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height); }
     $("rdpEmpty").hidden = false; $("rdpStage").classList.remove("live");
     resetView(); updateRdpUi();
@@ -75,22 +82,26 @@
     if (!RDP.watching) return;
     if (RDP.ws) { try { RDP.ws.close(); } catch (e) { } RDP.ws = null; }
     var ws;
-    try { ws = new WebSocket(streamUrl()); ws.binaryType = "blob"; }
+    try { ws = new WebSocket(streamUrl()); ws.binaryType = "arraybuffer"; }
     catch (e) { scheduleReconnect(); return; }
     RDP.ws = ws;
     ws.onopen = function () {
       RDP.reconnectN = 0;
-      if ($("rdpStatus")) $("rdpStatus").textContent = "实时连接已建立";
+      if ($("rdpStatus")) $("rdpStatus").textContent = "实时连接已建立，等待设备推流…";
+      clearTimeout(RDP.waitTimer);
+      RDP.waitTimer = setTimeout(function () {
+        if (RDP.watching && !RDP.gotFrame && $("rdpStatus"))
+          $("rdpStatus").textContent = "已连接，但设备未推流：请确认客户端在线并允许远程画面";
+      }, 6000);
     };
     ws.onmessage = function (ev) {
-      if (typeof ev.data === "string") {
-        try { var m = JSON.parse(ev.data); if (m && m.error) SE.toast(m.error, "err"); } catch (e) { }
-        return;
-      }
-      if (ev.data && ev.data.size) queueFrame(ev.data);
+      if (typeof ev.data === "string") { handleStreamMsg(ev.data); return; }
+      if (RDP.vcodec === "h264") { handleH264(ev.data); return; }
+      if (ev.data && (ev.data.byteLength || ev.data.size)) queueFrame(ev.data);
     };
     ws.onerror = function () { };
     ws.onclose = function () {
+      clearTimeout(RDP.waitTimer);
       if (!RDP.watching) return;
       scheduleReconnect();
     };
@@ -105,8 +116,137 @@
     RDP.timer = setTimeout(connectStream, 1000);
   }
 
-  function queueFrame(blob) {
+  function handleStreamMsg(raw) {
+    var m;
+    try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m) return;
+    if (m.error) { SE.toast(m.error, "err"); return; }
+    if (m.type === "codec" || m.type === "stream") {
+      var codec = String(m.codec || "");
+      if (/^avc1\./i.test(codec) || /^h264/i.test(codec)) {
+        RDP.vcodec = "h264";
+        RDP.vwidth = +m.width || 0;
+        RDP.vheight = +m.height || 0;
+        RDP.decFps = +m.fps || RDP.decFps || 24;
+        initDecoder(codec, RDP.vwidth, RDP.vheight);
+      } else if (codec === "jpeg") {
+        RDP.vcodec = "jpeg";
+        closeDecoder();
+      }
+    }
+  }
+
+  function closeDecoder() {
+    if (RDP.decoder) { try { RDP.decoder.close(); } catch (e) { } }
+    RDP.decoder = null; RDP.decReady = false; RDP.decNeedKey = true; RDP.decTs = 0;
+  }
+
+  function initDecoder(codec, w, h) {
+    if (typeof VideoDecoder !== "function") {
+      if ($("rdpStatus")) $("rdpStatus").textContent = "当前浏览器不支持 H.264 解码，请使用 Chrome / Edge";
+      return;
+    }
+    if (RDP.decoder && RDP.decCodec === codec && RDP.decW === w && RDP.decH === h) return;
+    closeDecoder();
+    try {
+      var dec = new VideoDecoder({
+        output: function (frame) { drawVideoFrame(frame); },
+        error: function (e) {
+          RDP.decReady = false;
+          if ($("rdpStatus")) $("rdpStatus").textContent = "H.264 解码失败：" + ((e && e.message) || "未知错误");
+        }
+      });
+      var cfg = { codec: codec, optimizeForLatency: true };
+      if (w > 0) cfg.codedWidth = w;
+      if (h > 0) cfg.codedHeight = h;
+      dec.configure(cfg);
+      RDP.decoder = dec; RDP.decReady = true; RDP.decCodec = codec;
+      RDP.decW = w; RDP.decH = h; RDP.decNeedKey = true; RDP.decTs = 0;
+      if ($("rdpStatus")) $("rdpStatus").textContent = "H.264 实时画面已连接，等待关键帧…";
+    } catch (e) {
+      RDP.decReady = false;
+      if ($("rdpStatus")) $("rdpStatus").textContent = "H.264 初始化失败：" + ((e && e.message) || e);
+    }
+  }
+
+  function hasIdr(u8) {
+    for (var i = 0; i < u8.length - 4; i++) {
+      if (u8[i] === 0 && u8[i + 1] === 0 && u8[i + 2] === 1) {
+        var t = u8[i + 3] & 31;
+        if (t === 5) return true;
+        i += 2;
+      }
+    }
+    return false;
+  }
+
+  function handleH264(buf) {
+    if (!RDP.watching || !RDP.decoder || !RDP.decReady) return;
+    var u8 = (buf instanceof Uint8Array) ? buf : new Uint8Array(buf);
+    if (!u8.length) return;
+    var key = hasIdr(u8);
+    if (RDP.decNeedKey && !key) return;
+    if (key) {
+      RDP.decNeedKey = false;
+      if (RDP.decoder.decodeQueueSize > 8) {
+        // 解码积压时从关键帧重开，优先低延迟
+        initDecoder(RDP.decCodec, RDP.decW, RDP.decH);
+        RDP.decNeedKey = false;
+      }
+    } else if (RDP.decoder.decodeQueueSize > 12) {
+      RDP.decNeedKey = true;
+      return;
+    }
+    RDP.decTs += Math.max(1, Math.round(1000 / (RDP.decFps || 24)));
+    try {
+      RDP.decoder.decode(new EncodedVideoChunk({
+        type: key ? "key" : "delta",
+        timestamp: RDP.decTs,
+        data: u8
+      }));
+    } catch (e) { }
+  }
+
+  function drawVideoFrame(frame) {
+    if (!RDP.watching) { frame.close(); return; }
+    var cv = $("rdpCanvas");
+    if (!cv) { frame.close(); return; }
+    var w = frame.displayWidth || frame.codedWidth || 0;
+    var h = frame.displayHeight || frame.codedHeight || 0;
+    if (w < 1 || h < 1) { frame.close(); return; }
+    if (cv.width !== w || cv.height !== h) {
+      cv.width = w; cv.height = h;
+      RDP.res = w + " × " + h;
+      if ($("statRes")) $("statRes").textContent = RDP.res;
+    }
+    var ctx = cv.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(frame, 0, 0, w, h);
+    frame.close();
+    cv.hidden = false;
+    markFrame();
+  }
+
+  function markFrame() {
+    if (!RDP.gotFrame) {
+      RDP.gotFrame = true;
+      clearTimeout(RDP.waitTimer);
+      if ($("rdpStatus")) $("rdpStatus").textContent = RDP.vcodec === "h264" ? "H.264 画面已接入" : "实时画面已连接";
+    }
+    RDP.frames++;
+    var now = Date.now();
+    if (now - RDP.fpsAt >= 1000) {
+      RDP.fps = Math.round(RDP.frames * 1000 / (now - RDP.fpsAt));
+      RDP.frames = 0; RDP.fpsAt = now;
+      if ($("statFps")) $("statFps").textContent = RDP.fps;
+    }
+    paintCursor();
+  }
+
+  function queueFrame(buf) {
     if (!RDP.watching) return;
+    var blob = (typeof Blob !== "undefined" && buf instanceof Blob) ? buf : new Blob([buf], { type: "image/jpeg" });
     RDP.latestBlob = blob;     // 只保留最新帧，解码慢时自动丢旧帧，避免越看越延迟
     pumpFrame();
   }
@@ -127,17 +267,11 @@
       }
       var ctx = cv.getContext("2d");
       ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(bmp, 0, 0);
       bmp.close();
       cv.hidden = false;
-      RDP.frames++;
-      var now = Date.now();
-      if (now - RDP.fpsAt >= 1000) {
-        RDP.fps = Math.round(RDP.frames * 1000 / (now - RDP.fpsAt));
-        RDP.frames = 0; RDP.fpsAt = now;
-        if ($("statFps")) $("statFps").textContent = RDP.fps;
-      }
-      paintCursor();
+      markFrame();
     }).catch(function () { }).finally(function () {
       RDP.inFlight = false;
       if (RDP.latestBlob) pumpFrame();

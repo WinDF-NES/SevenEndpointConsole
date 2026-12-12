@@ -33,10 +33,15 @@ python server.py --host 127.0.0.1 --port 12502
 
 ## 远程画面协议
 
-- 客户端二进制推帧：`POST /api/teams/<code>/frame/<device>`，`Content-Type: image/jpeg`，请求头 `X-Device-Token`、`X-Screen-W/H`、`X-Frame-W/H`，body 为原始 JPEG。
-- Web 实时观看：`WSS /api/teams/<code>/ws/<device>`，服务端推送二进制 JPEG 帧，浏览器 Canvas 绘制；只保留最新帧，不排队。
-- 兼容旧接口：`POST /api/teams/<code>/frame`（JSON base64）与 `GET /api/teams/<code>/frame/<device>?after=<ts>` 仍可用。
+主链路是 H.264 over WebSocket：客户端把屏幕编码成 Annex-B 访问单元推上来，浏览器用 WebCodecs 解码画到 Canvas。1080p 大约 1.5–3 Mbps，比逐帧 JPEG 省一个数量级。完整字段与时序见同目录 `REMOTE-STREAM-H264.md`。
+
+- 采集参数：`POST /api/teams/<code>/heartbeat` 返回 `view` 与 `stream{transport,videoCodec,maxW,maxH,fps,bitrateKbps,keyframeSec}`，默认 `ws/h264/1920×1080/24/2200/GOP 2s`，可用策略 `clientConfig.stream` 覆盖。
+- 客户端推流：`WSS /api/teams/<code>/push/<device>?token=<成员token>`；服务端先发 `{"type":"ready",...}`，客户端回 `{"type":"codec",...}`，之后每条二进制消息 = 一个访问单元。
+- Web 实时观看：`WSS /api/teams/<code>/ws/<device>`，服务端先下发 `{"type":"codec",...}` 再发二进制访问单元；只缓存最近一个 GOP，落后时从最新关键帧重开。
+- 无人观看不推流：心跳 `view=false` 时客户端立即停止采集。
+- 兼容旧接口：`POST /api/teams/<code>/frame/<device>`（二进制 JPEG）、`POST /api/teams/<code>/frame`（JSON base64）与 `GET /api/teams/<code>/frame/<device>?after=<ts>` 全部保留，老客户端照常可用。
 - 控制命令仍走 `POST /api/teams/<code>/commands`，`mouse` / `key` 类型；权限由 `allowView`、`allowControl` 控制。
+- `tools/h264_publish.py` 是用 ffmpeg 推流的参考实现。
 
 ## 目录
 

@@ -1,0 +1,8 @@
+{
+  "overrides": {
+    "theme": "Dark",
+    "backdrop": "Mica",
+    "accent": "#0EA5E9",
+    "titleSuffix": " \u00b7 \u6d77"
+  }
+}

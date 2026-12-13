@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.metric-score",
+  "name": "\u9632\u62a4\u8bc4\u5206",
+  "type": "feature",
+  "category": "report",
+  "description": "\u9632\u62a4\u8bc4\u5206\u5927\u6570\u5b57\u5e38\u9a7b\u3002",
+  "tags": [
+    "\u8bc4\u5206",
+    "\u9632\u62a4",
+    "\u5c0f\u7ec4\u4ef6"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\uea18"
+}

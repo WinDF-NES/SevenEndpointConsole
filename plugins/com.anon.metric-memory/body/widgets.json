@@ -1,0 +1,12 @@
+[
+  {
+    "id": "metric-memory-progress",
+    "title": "\u5185\u5b58\u9762\u677f",
+    "type": "progress",
+    "span": 2,
+    "order": 890,
+    "icon": "\ue964",
+    "bind": "ram-percent",
+    "max": 100
+  }
+]

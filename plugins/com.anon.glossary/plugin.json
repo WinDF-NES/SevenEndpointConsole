@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.glossary",
+  "name": "\u672f\u8bed\u5c0f\u8bcd\u5178",
+  "type": "feature",
+  "category": "other",
+  "description": "\u5b89\u5168\u672f\u8bed\uff0c\u968f\u67e5\u968f\u61c2\u3002",
+  "tags": [
+    "\u672f\u8bed",
+    "\u8bcd\u5178",
+    "\u5e2e\u52a9"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue82d"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.breach-check",
+  "name": "\u5165\u4fb5\u6392\u67e5",
+  "type": "feature",
+  "category": "security",
+  "description": "\u653b\u51fb\u94fe\u914d\u65e5\u5fd7\uff0c\u6392\u67e5\u6709\u636e\u3002",
+  "tags": [
+    "\u6392\u67e5",
+    "\u5165\u4fb5",
+    "\u65e5\u5fd7"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue721"
+}

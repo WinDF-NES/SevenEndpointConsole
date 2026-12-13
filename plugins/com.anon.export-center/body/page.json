@@ -1,0 +1,37 @@
+{
+  "title": "\u6570\u636e\u5bfc\u51fa\u4e2d\u5fc3",
+  "subtitle": "\u6309\u9700\u5bfc\u51fa\u5f53\u524d\u62e6\u622a\u3001\u653e\u884c\u3001\u4e8b\u4ef6\u53ca\u9694\u79bb\u8ba1\u6570\u4e3a CSV\u3002",
+  "sections": [
+    {
+      "title": "\u5b9e\u65f6\u6570\u636e",
+      "rows": [
+        {
+          "label": "\u5df2\u62e6\u622a",
+          "bind": "blocked",
+          "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+        },
+        {
+          "label": "\u5df2\u653e\u884c",
+          "bind": "released",
+          "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+        },
+        {
+          "label": "\u5b89\u5168\u4e8b\u4ef6",
+          "bind": "events",
+          "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+        },
+        {
+          "label": "\u9694\u79bb\u6761\u76ee",
+          "bind": "quarantine",
+          "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u5bfc\u51fa\u5f53\u524d\u9875 CSV",
+      "kind": "export-csv"
+    }
+  ]
+}

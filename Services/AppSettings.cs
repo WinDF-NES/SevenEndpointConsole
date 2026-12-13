@@ -1144,6 +1144,126 @@ public static class AppSettings
         Save();
     }
 
+    /// <summary>
+    /// Factory reset. Restores every locally-stored setting to the value its
+    /// field declares at startup, backs up the previous settings file, then
+    /// clears the OOBE flag so the welcome wizard runs on the next launch.
+    /// Protection state that lives on the endpoint service is not touched —
+    /// this only resets what this process owns in settings.json.
+    /// </summary>
+    public static void FactoryReset()
+    {
+        // Keep a recoverable copy before anything is overwritten.
+        try
+        {
+            var path = FilePath;
+            if (File.Exists(path))
+            {
+                var dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir!);
+                var backup = path + ".bak-oobe-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                File.Copy(path, backup, overwrite: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("settings: factory-reset backup failed — " + ex.Message);
+        }
+
+        // ---- shell preferences ----
+        LanguageId = Localization.DefaultId;
+        _theme = ThemeMode.Follow;
+        _accent = DefaultAccent;
+        _accentPinned = false;
+        AccentFollowSystem = false;
+        AccentRainbow = false;
+        RainbowDev = false;
+        RainbowSpeed = 4;
+        Channel = UpdateChannel.Ga;
+        _backdrop = BackdropKind.Mica;
+        CaveVisible = false;
+        Region = "";
+        RiskAccepted = false;
+        DebugMode = false;
+        ShowDevOptions = false;
+        SingleInstance = true;
+        Diagnostics = true;
+        WindowRect = null;
+        WindowMaximized = false;
+        NavCollapsed = false;
+        ShowAiPlugins = false;
+        _poll = PollRate.Normal;
+        _storeSort = 0;
+        _stars.Clear();
+        _installs.Clear();
+        PluginOverrides.Clear();
+
+        // ---- fleet / central control ----
+        FleetDeviceId = "";
+        FleetDeviceName = "";
+        FleetTeamCode = "";
+        FleetTeamName = "";
+        FleetToken = "";
+        FleetRequestId = "";
+        FleetStatus = "";
+        FleetPolicyJson = "";
+        FleetLeaveRequestId = "";
+        FleetEnabled = false;
+        AntiKill = false;
+
+        // ---- permissions (opt-in by default) ----
+        PermCam = true;
+        PermMic = true;
+        PermAutoRun = true;
+        PermNetwork = true;
+        PermSystem = true;
+        PermAssoc = true;
+        PermBrowser = true;
+        PermTasks = true;
+        AutoRun = Autorun.IsEnabled;
+        _autoRunChosen = false;
+        UsbFloat = true;
+        UsbAutoScan = false;
+
+        // ---- access control ----
+        PasswordHash = null;
+        PasswordSalt = null;
+        PasswordIterations = 210_000;
+        UsbTag = null;
+        UsbLabel = null;
+        UserMethods = Array.Empty<int>();
+        AdminMethods = Array.Empty<int>();
+        Policy = new Dictionary<string, int>();
+        FailLimit = 5;
+        LockMinutes = 5;
+        LockUntilUtc = null;
+        QuietEnabled = false;
+        QuietStart = "22:00";
+        QuietEnd = "07:00";
+        QuietSnoozeUtc = null;
+        LockAutoRun = false;
+        RecoveryMade = false;
+
+        // ---- scanning / cloud ----
+        CloudGuard = true;
+        CloudEngine = true;
+        ScanMode = CloudScanMode.Adaptive;
+        Decision = MalwarePolicy.Quarantine;
+        ContextScan = true;
+        DemoData = false;
+        _flags = new Dictionary<string, bool>();
+
+        // The wizard must run on the NEXT launch, not this one. Leaving the
+        // flag false is enough: Load() only ever turns it back on when a file
+        // explicitly says true, and SetOobeDone() is called when the wizard is
+        // actually finished.
+        OobeDone = false;
+
+        // Persist the clean slate now so a close-time Save() cannot resurrect
+        // any of the values we just cleared.
+        Save();
+    }
+
     public static void SetPoll(PollRate rate)
     {
         _poll = rate;

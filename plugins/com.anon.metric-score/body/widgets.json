@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-score-stat",
+    "title": "\u9632\u62a4\u8bc4\u5206",
+    "type": "stat",
+    "span": 2,
+    "order": 1040,
+    "icon": "\uea18",
+    "bind": "protection"
+  }
+]

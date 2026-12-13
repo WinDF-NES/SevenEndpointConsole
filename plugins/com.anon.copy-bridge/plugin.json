@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.copy-bridge",
+  "name": "Bridge \u5730\u5740\u590d\u5236\u5668",
+  "type": "feature",
+  "category": "tool",
+  "description": "Bridge \u5730\u5740\u7aef\u53e3\u4e00\u952e\u590d\u5236\u3002",
+  "tags": [
+    "\u526a\u8d34\u677f",
+    "Bridge",
+    "\u8054\u52a8"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue77f"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.metric-summary",
+  "name": "\u7cfb\u7edf\u603b\u89c8",
+  "type": "feature",
+  "category": "report",
+  "description": "CPU \u5185\u5b58\u78c1\u76d8\u4e00\u9875\u603b\u89c8\u3002",
+  "tags": [
+    "\u603b\u89c8",
+    "\u7cfb\u7edf",
+    "\u6570\u636e"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue950"
+}

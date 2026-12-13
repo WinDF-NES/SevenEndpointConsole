@@ -149,15 +149,15 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{Binding Strings.Oobe_WelcomeTitle}"
+                                    <TextBlock Text="{Binding Strings.Oobe_ResetTitle}"
                                                Style="{ThemeResource BodyStrongTextBlockStyle}"
                                                Foreground="{ThemeResource Text}"/>
-                                    <TextBlock Text="{Binding Strings.Oobe_WelcomeDesc}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                    <TextBlock Text="{Binding Strings.Oobe_ResetDesc}" Style="{ThemeResource CaptionTextBlockStyle}"
                                                Foreground="{ThemeResource Muted}"
                                                TextWrapping="Wrap" MaxLines="2"
                                                Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <Button Grid.Column="1" Content="{Binding Strings.Oobe_Rerun}"
+                                <Button Grid.Column="1" Content="{Binding Strings.Oobe_ResetBtn}"
                                         Click="OnRerunOobe" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-11",
+  "updated": "2026-12-13",
   "repository": "https://github.com/WinDF-NES/SevenEndpointConsole",
   "raw": "https://raw.githubusercontent.com/WinDF-NES/SevenEndpointConsole/main/plugins/",
   "plugins": [
@@ -1414,6 +1414,3506 @@
       ],
       "size": 0,
       "ai": true
+    },
+    {
+      "id": "com.anon.about-anon",
+      "name": "关于匿名",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "本批插件的署名说明。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "关于",
+        "署名",
+        "说明"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.about-anon/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.accent-lab",
+      "name": "强调色实验室",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "常用强调色随手换。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "强调色",
+        "配色",
+        "外观"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.accent-lab/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.action-sampler",
+      "name": "动作样板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "常用动作逐个演示。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "动作",
+        "示例",
+        "开发"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.action-sampler/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.alert-inbox",
+      "name": "告警收件箱",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "告警集中收件，逐条处理。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "告警",
+        "收件箱",
+        "通知"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.alert-inbox/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.backdrop-lab",
+      "name": "材质实验室",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "四种材质一键切换。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "材质",
+        "切换",
+        "外观"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.backdrop-lab/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.bind-sampler",
+      "name": "绑定样板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "实时绑定键一页看全。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "绑定",
+        "示例",
+        "开发"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.bind-sampler/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.breach-check",
+      "name": "入侵排查",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "攻击链配日志，排查有据。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "排查",
+        "入侵",
+        "日志"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.breach-check/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.bridge-api",
+      "name": "Bridge API 速查",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "查看本机 Bridge 实际监听端口和状态地址，复制地址或打开开发指南。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "Bridge",
+        "API",
+        "联动"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.bridge-api/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.chain-atlas",
+      "name": "攻击链图谱",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "查看攻击链计数，并跳转到宿主攻击链页面追查事件。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "攻击链",
+        "分析",
+        "溯源"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.chain-atlas/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.copy-accent",
+      "name": "强调色复制器",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "当前强调色值一键取。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "剪贴板",
+        "配色",
+        "便捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.copy-accent/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.copy-bridge",
+      "name": "Bridge 地址复制器",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "Bridge 地址端口一键复制。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "剪贴板",
+        "Bridge",
+        "联动"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.copy-bridge/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.copy-version",
+      "name": "版本复制器",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "控制台版本一键复制。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "剪贴板",
+        "版本",
+        "便捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.copy-version/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.dev-entry",
+      "name": "开发者入口",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "开发者页一键抵达。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "开发",
+        "深链",
+        "入口"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.dev-entry/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.doc-links",
+      "name": "文档直达",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "官方文档一键打开。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "文档",
+        "外链",
+        "帮助"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.doc-links/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.event-river",
+      "name": "安全事件流",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "查看安全事件与未读通知计数，打开相应的记录页面。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "事件",
+        "通知",
+        "时间线"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.event-river/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.export-center",
+      "name": "数据导出中心",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "按需导出当前拦截、放行、事件及隔离计数为 CSV。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "导出",
+        "数据",
+        "便捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.export-center/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.glossary",
+      "name": "术语小词典",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "安全术语，随查随懂。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "术语",
+        "词典",
+        "帮助"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.glossary/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.guard-status",
+      "name": "守护状态板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "文件防护与引擎，常驻首页。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "守护",
+        "小组件",
+        "状态"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.guard-status/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.guide",
+      "name": "新手引导",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "三步上手控制台。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "引导",
+        "新手",
+        "帮助"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.guide/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.hello",
+      "name": "匿名示例页",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "最小插件，照抄起点。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "示例",
+        "入门",
+        "开发"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.hello/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.intercept-log",
+      "name": "拦截流水",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "查看拦截及放行计数，打开拦截记录或导出当前页的数据。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "拦截",
+        "流水",
+        "导出"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.intercept-log/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.isolation-room",
+      "name": "隔离观察室",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "隔离区观察窗，复核无忧。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "隔离",
+        "复核",
+        "观察"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.isolation-room/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-boost",
+      "name": "提速速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "内存提速一键触发。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "提速",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-boost/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-chain",
+      "name": "攻击链速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "攻击链一键溯源。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "攻击链",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-chain/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-clean",
+      "name": "清理速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "垃圾清理一键到位。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "清理",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-clean/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-cloud",
+      "name": "云查速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "云端查杀一键打开。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "云查",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-cloud/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-event",
+      "name": "事件速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "安全事件一键抵达。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "事件",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-event/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-fleet",
+      "name": "设备速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "设备舰队一键管理。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "设备",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-fleet/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-log",
+      "name": "日志速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "系统日志一键查看。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "日志",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-log/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-notice",
+      "name": "通知速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "通知中心一键打开。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "通知",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-notice/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-perm",
+      "name": "权限速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "权限管理一键进入。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "权限",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-perm/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-quar",
+      "name": "隔离速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "隔离区一键复核。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "隔离",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-quar/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.jump-scan",
+      "name": "扫描速启",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "一键直达病毒扫描。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "深链",
+        "扫描",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.jump-scan/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.lang-switch",
+      "name": "语言快切",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "中英语言一键切换。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "语言",
+        "切换",
+        "偏好"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.lang-switch/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-block",
+      "name": "拦截计数",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "拦截与放行成对呈现。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "拦截",
+        "计数",
+        "列表"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-block/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-chains",
+      "name": "攻击链计数",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "攻击链条目常驻首页。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "攻击链",
+        "计数",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-chains/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-clean",
+      "name": "清理状态",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "清理状态一键触发。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "清理",
+        "状态",
+        "按钮"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-clean/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-cpu",
+      "name": "CPU 面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "CPU 占用实时进度条。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "性能",
+        "CPU",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-cpu/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-disk",
+      "name": "磁盘面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "系统盘剩余空间直读。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "磁盘",
+        "空间",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-disk/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-engine",
+      "name": "引擎面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "引擎在线状态常驻。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "引擎",
+        "状态",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-engine/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-events",
+      "name": "事件计数",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "安全事件数实时统计。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "事件",
+        "计数",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-events/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-export",
+      "name": "报告导出",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "关键指标一键导出 CSV。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "导出",
+        "报告",
+        "数据"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-export/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-locale",
+      "name": "环境面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "语言、主题、材质和强调色同页查看",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "环境",
+        "配置",
+        "信息"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-locale/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-memory",
+      "name": "内存面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "内存占用与余量一屏。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "性能",
+        "内存",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-memory/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-notices",
+      "name": "通知计数",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "未读通知数随手查看。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "通知",
+        "计数",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-notices/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-plugins",
+      "name": "插件计数",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "已装插件数一眼可见。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "插件",
+        "计数",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-plugins/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-poll",
+      "name": "轮询面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "当前轮询间隔直读。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "轮询",
+        "状态",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-poll/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-quar",
+      "name": "隔离计数",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "隔离文件数一手掌握。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "隔离",
+        "计数",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-quar/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-recycle",
+      "name": "回收站面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "回收站体积实时看。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "清理",
+        "回收站",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-recycle/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-rules",
+      "name": "规则计数",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "规则贡献条数常驻。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则",
+        "计数",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-rules/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-score",
+      "name": "防护评分",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "防护评分大数字常驻。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "评分",
+        "防护",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-score/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-summary",
+      "name": "系统总览",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "CPU 内存磁盘一页总览。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "总览",
+        "系统",
+        "数据"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-summary/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-uptime",
+      "name": "运行时长",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "控制台本次运行多久。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "运行",
+        "时长",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-uptime/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.metric-version",
+      "name": "版本面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "report",
+      "author": "匿名",
+      "description": "版本与通道一页看清。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "版本",
+        "通道",
+        "信息"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.metric-version/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-amber",
+      "name": "琥珀主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、强调色，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "琥珀",
+        "可逆"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-amber/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-cloud",
+      "name": "浅云主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、材质、强调色，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "浅色",
+        "材质"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-cloud/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-contrast",
+      "name": "高对比主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、界面画刷，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "高对比",
+        "无障碍"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-contrast/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-coral",
+      "name": "珊瑚橙",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、强调色、标题后缀，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "珊瑚",
+        "可逆"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-coral/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-focusbar",
+      "name": "专注条",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整标题后缀、侧栏入口、界面文案，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "专注",
+        "文案"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-focusbar/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-forest",
+      "name": "森林主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、强调色、标题后缀，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "绿色",
+        "可逆"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-forest/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-indigo",
+      "name": "靛蓝主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、材质、强调色，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "靛蓝",
+        "材质"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-indigo/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-lavender",
+      "name": "薰衣草",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、强调色、材质，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "紫色",
+        "材质"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-lavender/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-minimal",
+      "name": "极简模式",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整侧栏入口、标题后缀，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "极简",
+        "隐藏页"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-minimal/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-ocean",
+      "name": "海洋主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、材质、强调色、标题后缀，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "蓝色",
+        "可逆覆盖"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-ocean/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-readable",
+      "name": "护眼阅读",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、材质、界面文案，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "护眼",
+        "文案"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-readable/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-rose",
+      "name": "玫瑰主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、强调色、标题后缀，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "粉色",
+        "可逆"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-rose/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-slate",
+      "name": "石板主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、强调色、界面画刷，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "灰色",
+        "可逆"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-slate/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-softpanel",
+      "name": "柔化面板",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整材质、界面画刷，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "面板",
+        "材质"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-softpanel/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-sunset",
+      "name": "落日主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、强调色、标题后缀，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "橙色",
+        "可逆"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-sunset/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.mood-teal",
+      "name": "青碧主题",
+      "version": "1.0.0",
+      "type": "modification",
+      "category": "appearance",
+      "author": "匿名",
+      "description": "启用后调整主题、强调色，停用时撤销插件覆盖。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "主题",
+        "青绿",
+        "可逆"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.mood-teal/",
+      "files": [
+        "plugin.json",
+        "body/modification.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.multi-jump",
+      "name": "深链全家桶",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "常用页面一站直达。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "导航",
+        "聚合",
+        "深链"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.multi-jump/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.nav-sampler",
+      "name": "导航样板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "从一页跳转到首页、扫描、设置、商店、插件管理和开发者页。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "导航",
+        "示例",
+        "开发"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.nav-sampler/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.notify-pad",
+      "name": "通知发射台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "发送维护提醒或安全复核提醒到本地通知中心。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "通知",
+        "工具",
+        "演示"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.notify-pad/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.plugin-bridge",
+      "name": "插件互跳台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "插件之间一键互跳。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "插件",
+        "互跳",
+        "导航"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.plugin-bridge/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.poll-eco",
+      "name": "轮询节能",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "轮询降频，续航更久。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "轮询",
+        "节能",
+        "偏好"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.poll-eco/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.poll-fast",
+      "name": "轮询极速",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "轮询拉满，数据更灵。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "轮询",
+        "极速",
+        "偏好"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.poll-fast/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.protection-audit",
+      "name": "防护体检",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "四项防护状态，体检式呈现。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "体检",
+        "防护",
+        "状态"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.protection-audit/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.quarantine-ledger",
+      "name": "隔离台账",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "查看隔离计数，可前往隔离区或将当前页的数据导出为 CSV。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "隔离",
+        "台账",
+        "导出"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.quarantine-ledger/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.refresh-hub",
+      "name": "刷新中心",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "数据卡住？一键刷新。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "刷新",
+        "工具",
+        "便捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.refresh-hub/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-ad-cdn",
+      "name": "广告 CDN 补充包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将广告 CDN 补充包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "广告拦截",
+        "CDN"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-ad-cdn/",
+      "files": [
+        "plugin.json",
+        "body/rules/ads-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-ad-video",
+      "name": "视频贴片广告包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将视频贴片广告包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "广告拦截",
+        "视频"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-ad-video/",
+      "files": [
+        "plugin.json",
+        "body/rules/ads-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-adult-pop",
+      "name": "成人弹窗补充包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将成人弹窗补充包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "家长守护",
+        "弹窗"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-adult-pop/",
+      "files": [
+        "plugin.json",
+        "body/rules/adult-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-adult-proxy",
+      "name": "成人代理镜像包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将成人代理镜像包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "家长守护",
+        "镜像"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-adult-proxy/",
+      "files": [
+        "plugin.json",
+        "body/rules/adult-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-crypto-scam",
+      "name": "虚拟币诈骗包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将虚拟币诈骗包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反诈骗",
+        "虚拟币"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-crypto-scam/",
+      "files": [
+        "plugin.json",
+        "body/rules/scam-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-fake-shop",
+      "name": "仿冒电商钓鱼包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将仿冒电商钓鱼包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反钓鱼",
+        "电商"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-fake-shop/",
+      "files": [
+        "plugin.json",
+        "body/rules/scam-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-gamble-app",
+      "name": "博彩 App 推广包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将博彩 App 推广包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反赌博",
+        "并集合并"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-gamble-app/",
+      "files": [
+        "plugin.json",
+        "body/rules/gambling-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-gamble-live",
+      "name": "直播赌博引流包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将直播赌博引流包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反赌博",
+        "直播"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-gamble-live/",
+      "files": [
+        "plugin.json",
+        "body/rules/gambling-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-invest-scam",
+      "name": "投资理财诈骗包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将投资理财诈骗包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反诈骗",
+        "投资"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-invest-scam/",
+      "files": [
+        "plugin.json",
+        "body/rules/scam-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-ledger",
+      "name": "规则账本",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "插件贡献规则数，账目清楚。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则",
+        "账本",
+        "统计"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-ledger/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-phish-zh",
+      "name": "中文钓鱼站补充包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将中文钓鱼站补充包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反钓鱼",
+        "并集合并"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-phish-zh/",
+      "files": [
+        "plugin.json",
+        "body/rules/scam-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-romance",
+      "name": "杀猪盘话术包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将杀猪盘话术包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反诈骗",
+        "情感"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-romance/",
+      "files": [
+        "plugin.json",
+        "body/rules/scam-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-scam-call",
+      "name": "冒充客服诈骗包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将冒充客服诈骗包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反诈骗",
+        "客服"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-scam-call/",
+      "files": [
+        "plugin.json",
+        "body/rules/scam-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-silverfox-ioc",
+      "name": "银狐 IOC 补充包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将银狐 IOC 补充包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "IOC",
+        "木马"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-silverfox-ioc/",
+      "files": [
+        "plugin.json",
+        "body/rules/silverfox-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-tech-support",
+      "name": "技术支持诈骗包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将技术支持诈骗包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "反诈骗",
+        "弹窗"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-tech-support/",
+      "files": [
+        "plugin.json",
+        "body/rules/scam-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.rule-tracker-social",
+      "name": "社交埋点追踪包",
+      "version": "1.0.0",
+      "type": "resource",
+      "category": "security",
+      "author": "匿名",
+      "description": "将社交埋点追踪包中的域名合并到宿主网页防护规则。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "规则包",
+        "埋点",
+        "隐私"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.rule-tracker-social/",
+      "files": [
+        "plugin.json",
+        "body/rules/ads-extra.txt",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.scan-brief",
+      "name": "扫描速报",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "扫描状态速报，随手可查。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "扫描",
+        "速报",
+        "便捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.scan-brief/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.scan-console",
+      "name": "扫描调度台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "本地云查两手抓，一键调度。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "扫描",
+        "云查",
+        "调度"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.scan-console/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.shortcut-map",
+      "name": "快捷键地图",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "常用快捷键一页速查。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "快捷键",
+        "速查",
+        "帮助"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.shortcut-map/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.store-entry",
+      "name": "商店速达",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "商店与插件管理速达。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "商店",
+        "导航",
+        "直达"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.store-entry/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.switch-autoclean",
+      "name": "自动清理",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "查看定时清理状态，启用或停用自动清理，也可手动触发。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "开关",
+        "清理",
+        "自动化"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.switch-autoclean/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.switch-bridge",
+      "name": "Bridge 快开",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "Bridge 开关一键掌控。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "开关",
+        "Bridge",
+        "联动"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.switch-bridge/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.switch-privacy",
+      "name": "隐私保护",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "隐私保护一键开关。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "开关",
+        "隐私",
+        "偏好"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.switch-privacy/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.switch-quiet",
+      "name": "静默启动",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "静默启动随手切换。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "开关",
+        "启动",
+        "偏好"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.switch-quiet/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.threat-dashboard",
+      "name": "威胁全景台",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "拦截·隔离·攻击链，一屏看全。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "态势",
+        "实时",
+        "聚合"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.threat-dashboard/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.threat-trend",
+      "name": "威胁趋势",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "在首页并排查看已拦截、拦截记录和隔离条目三项实时计数。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "趋势",
+        "统计",
+        "小组件"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.threat-trend/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tip-daily",
+      "name": "每日一贴士",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "速查下载、账户、授权和识别假通知四项安全贴士。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "贴士",
+        "安全",
+        "帮助"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tip-daily/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-cmd",
+      "name": "命令提示符",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "命令行一键启动。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "命令行",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-cmd/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-control",
+      "name": "控制面板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "控制面板一键唤醒。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "设置",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-control/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-devmgr",
+      "name": "设备管理器",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "设备管理器快速进。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "设备",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-devmgr/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-diskmgmt",
+      "name": "磁盘管理",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "磁盘管理一键到位。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "磁盘",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-diskmgmt/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-eventview",
+      "name": "事件查看器",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "Windows 事件查看器。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "事件",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-eventview/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-firewall",
+      "name": "防火墙设置",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "高级防火墙随手配。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "防火墙",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-firewall/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-network",
+      "name": "网络连接",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "网络连接快速打开。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "网络",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-network/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-pwsh",
+      "name": "PowerShell",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "PowerShell 快速唤起。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "PowerShell",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-pwsh/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-regedit",
+      "name": "注册表编辑器",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "注册表一键打开。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "注册表",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-regedit/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-resmon",
+      "name": "资源监视器",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "资源监视器随手开。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "资源",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-resmon/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-services",
+      "name": "服务管理",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "系统服务随手查看。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "服务",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-services/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.tool-taskmgr",
+      "name": "任务管理器",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "tool",
+      "author": "匿名",
+      "description": "任务管理器一键唤起。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "系统工具",
+        "进程",
+        "快捷"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.tool-taskmgr/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.web-shield",
+      "name": "网页防护罩",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "security",
+      "author": "匿名",
+      "description": "网页拦截概览，设置一步到。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "网页",
+        "拦截",
+        "防护"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.web-shield/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
+    },
+    {
+      "id": "com.anon.widget-sampler",
+      "name": "小组件样板",
+      "version": "1.0.0",
+      "type": "feature",
+      "category": "other",
+      "author": "匿名",
+      "description": "预览数值、进度条、列表和按钮四种首页小组件。",
+      "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+      "homepageLabel": "GitHub",
+      "icon": "icon.png",
+      "screenshots": [
+        "screenshots/1.png"
+      ],
+      "tags": [
+        "小组件",
+        "示例",
+        "开发"
+      ],
+      "minVersion": "1.4.0",
+      "path": "com.anon.widget-sampler/",
+      "files": [
+        "plugin.json",
+        "body/page.json",
+        "body/widgets.json",
+        "icon.png",
+        "screenshots/1.png"
+      ],
+      "size": 0
     }
   ]
 }

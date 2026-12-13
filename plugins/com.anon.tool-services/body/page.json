@@ -1,0 +1,22 @@
+{
+  "title": "\u670d\u52a1\u7ba1\u7406",
+  "subtitle": "\u7cfb\u7edf\u670d\u52a1\u968f\u624b\u67e5\u770b\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8\u670d\u52a1\u7ba1\u7406",
+          "type": "link",
+          "action": "run:services.msc"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8\u670d\u52a1\u7ba1\u7406",
+      "kind": "run:services.msc"
+    }
+  ]
+}

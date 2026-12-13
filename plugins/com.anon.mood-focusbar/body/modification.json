@@ -1,0 +1,12 @@
+{
+  "overrides": {
+    "titleSuffix": " \u00b7 \u4e13\u6ce8\u4e2d",
+    "hidePages": [
+      "fleet",
+      "tool-autorun"
+    ],
+    "strings": {
+      "Dash_Protection": "\u4e13\u6ce8\u9632\u62a4\u6982\u89c8"
+    }
+  }
+}

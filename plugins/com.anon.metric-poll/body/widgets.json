@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-poll-stat",
+    "title": "\u8f6e\u8be2\u9762\u677f",
+    "type": "stat",
+    "span": 2,
+    "order": 930,
+    "icon": "\ue916",
+    "bind": "poll"
+  }
+]

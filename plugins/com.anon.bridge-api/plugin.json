@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.bridge-api",
+  "name": "Bridge API \u901f\u67e5",
+  "type": "feature",
+  "category": "other",
+  "description": "\u67e5\u770b\u672c\u673a Bridge \u5b9e\u9645\u76d1\u542c\u7aef\u53e3\u548c\u72b6\u6001\u5730\u5740\uff0c\u590d\u5236\u5730\u5740\u6216\u6253\u5f00\u5f00\u53d1\u6307\u5357\u3002",
+  "tags": [
+    "Bridge",
+    "API",
+    "\u8054\u52a8"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue839"
+}

@@ -1,0 +1,67 @@
+{
+  "title": "\u5bfc\u822a\u6837\u677f",
+  "subtitle": "\u4ece\u4e00\u9875\u8df3\u8f6c\u5230\u9996\u9875\u3001\u626b\u63cf\u3001\u8bbe\u7f6e\u3001\u5546\u5e97\u3001\u63d2\u4ef6\u7ba1\u7406\u548c\u5f00\u53d1\u8005\u9875\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00\u9996\u9875",
+          "type": "link",
+          "action": "open:ndash"
+        },
+        {
+          "label": "\u6253\u5f00\u75c5\u6bd2\u626b\u63cf",
+          "type": "link",
+          "action": "open:scan"
+        },
+        {
+          "label": "\u6253\u5f00\u8bbe\u7f6e",
+          "type": "link",
+          "action": "open:set"
+        },
+        {
+          "label": "\u6253\u5f00\u63d2\u4ef6\u5546\u5e97",
+          "type": "link",
+          "action": "open:store"
+        },
+        {
+          "label": "\u6253\u5f00\u63d2\u4ef6\u7ba1\u7406",
+          "type": "link",
+          "action": "open:plugins"
+        },
+        {
+          "label": "\u6253\u5f00\u5f00\u53d1\u8005\u9875",
+          "type": "link",
+          "action": "open:dev"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u9996\u9875",
+      "kind": "open:ndash"
+    },
+    {
+      "label": "\u6253\u5f00\u75c5\u6bd2\u626b\u63cf",
+      "kind": "open:scan"
+    },
+    {
+      "label": "\u6253\u5f00\u8bbe\u7f6e",
+      "kind": "open:set"
+    },
+    {
+      "label": "\u6253\u5f00\u63d2\u4ef6\u5546\u5e97",
+      "kind": "open:store"
+    },
+    {
+      "label": "\u6253\u5f00\u63d2\u4ef6\u7ba1\u7406",
+      "kind": "open:plugins"
+    },
+    {
+      "label": "\u6253\u5f00\u5f00\u53d1\u8005\u9875",
+      "kind": "open:dev"
+    }
+  ]
+}

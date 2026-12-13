@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.switch-autoclean",
+  "name": "\u81ea\u52a8\u6e05\u7406",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u67e5\u770b\u5b9a\u65f6\u6e05\u7406\u72b6\u6001\uff0c\u542f\u7528\u6216\u505c\u7528\u81ea\u52a8\u6e05\u7406\uff0c\u4e5f\u53ef\u624b\u52a8\u89e6\u53d1\u3002",
+  "tags": [
+    "\u5f00\u5173",
+    "\u6e05\u7406",
+    "\u81ea\u52a8\u5316"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue8a3"
+}

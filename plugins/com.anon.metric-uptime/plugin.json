@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.metric-uptime",
+  "name": "\u8fd0\u884c\u65f6\u957f",
+  "type": "feature",
+  "category": "report",
+  "description": "\u63a7\u5236\u53f0\u672c\u6b21\u8fd0\u884c\u591a\u4e45\u3002",
+  "tags": [
+    "\u8fd0\u884c",
+    "\u65f6\u957f",
+    "\u5c0f\u7ec4\u4ef6"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue823"
+}

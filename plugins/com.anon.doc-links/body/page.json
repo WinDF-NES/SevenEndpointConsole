@@ -1,0 +1,22 @@
+{
+  "title": "\u6587\u6863\u76f4\u8fbe",
+  "subtitle": "\u5b98\u65b9\u6587\u6863\u4e00\u952e\u6253\u5f00\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00 SevenEndpoint GitHub \u9879\u76ee",
+          "type": "link",
+          "action": "open-url:https://github.com/WinDF-NES/SevenEndpointConsole"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00 SevenEndpoint GitHub \u9879\u76ee",
+      "kind": "open-url:https://github.com/WinDF-NES/SevenEndpointConsole"
+    }
+  ]
+}

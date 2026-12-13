@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.poll-eco",
+  "name": "\u8f6e\u8be2\u8282\u80fd",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u8f6e\u8be2\u964d\u9891\uff0c\u7eed\u822a\u66f4\u4e45\u3002",
+  "tags": [
+    "\u8f6e\u8be2",
+    "\u8282\u80fd",
+    "\u504f\u597d"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue713"
+}

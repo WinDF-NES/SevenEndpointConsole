@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-disk-stat",
+    "title": "\u78c1\u76d8\u9762\u677f",
+    "type": "stat",
+    "span": 2,
+    "order": 900,
+    "icon": "\ue7f1",
+    "bind": "disk-free"
+  }
+]

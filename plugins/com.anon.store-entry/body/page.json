@@ -1,0 +1,31 @@
+{
+  "title": "\u5546\u5e97\u901f\u8fbe",
+  "subtitle": "\u5546\u5e97\u4e0e\u63d2\u4ef6\u7ba1\u7406\u901f\u8fbe\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00\u63d2\u4ef6\u5546\u5e97",
+          "type": "link",
+          "action": "open:store"
+        },
+        {
+          "label": "\u6253\u5f00\u63d2\u4ef6\u7ba1\u7406",
+          "type": "link",
+          "action": "open:plugins"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u63d2\u4ef6\u5546\u5e97",
+      "kind": "open:store"
+    },
+    {
+      "label": "\u6253\u5f00\u63d2\u4ef6\u7ba1\u7406",
+      "kind": "open:plugins"
+    }
+  ]
+}

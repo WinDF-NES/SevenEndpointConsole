@@ -1,0 +1,26 @@
+{
+  "title": "\u65e5\u5fd7\u901f\u542f",
+  "subtitle": "\u7cfb\u7edf\u65e5\u5fd7\u4e00\u952e\u67e5\u770b\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00\u65e5\u5fd7",
+          "type": "link",
+          "action": "open:logs"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u65e5\u5fd7",
+      "kind": "open:logs"
+    },
+    {
+      "label": "\u590d\u5236\u63a7\u5236\u53f0\u7248\u672c",
+      "kind": "copy:version"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "title": "PowerShell",
+  "subtitle": "PowerShell \u5feb\u901f\u5524\u8d77\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8PowerShell",
+          "type": "link",
+          "action": "run:powershell"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8PowerShell",
+      "kind": "run:powershell"
+    }
+  ]
+}

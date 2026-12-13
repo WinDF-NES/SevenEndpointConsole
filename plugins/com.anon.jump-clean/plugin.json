@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.jump-clean",
+  "name": "\u6e05\u7406\u901f\u542f",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u5783\u573e\u6e05\u7406\u4e00\u952e\u5230\u4f4d\u3002",
+  "tags": [
+    "\u6df1\u94fe",
+    "\u6e05\u7406",
+    "\u76f4\u8fbe"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue945"
+}

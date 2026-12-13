@@ -1,0 +1,26 @@
+# 中文钓鱼站补充包
+# CNCERT 通报的面向中文用户的仿冒下载站。
+# 来源 https://cn-sec.com/archives/5256318.html
+apps-clash-zh.com.cn
+apps-offiice-wps.com.cn
+apps-wps-cn-zh.com.cn
+apps-wps-cnzh.com.cn
+apps-wps-zh-cn.com.cn
+clash-zh-cn.com.cn
+cn-wps-hl.com.cn
+google-chlome.com.cn
+offfiice-wps.com.cn
+wps-cn-zh.com.cn
+wps-gf.com.cn
+wps-offfice.com.cn
+wps-officce.com.cn
+wps-office-mb.com.cn
+wps-offiicce.com.cn
+wps-pt.com.cn
+wps-xls.com.cn
+wps-zh-apps.com.cn
+xls-wps.com.cn
+zh-app-wps.com.cn
+zh-clash-apps.com.cn
+zh-wps-platform.com.cn
+zhcn-wps-cn.com.cn

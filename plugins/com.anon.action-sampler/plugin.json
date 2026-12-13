@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.action-sampler",
+  "name": "\u52a8\u4f5c\u6837\u677f",
+  "type": "feature",
+  "category": "other",
+  "description": "\u5e38\u7528\u52a8\u4f5c\u9010\u4e2a\u6f14\u793a\u3002",
+  "tags": [
+    "\u52a8\u4f5c",
+    "\u793a\u4f8b",
+    "\u5f00\u53d1"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue8a3"
+}

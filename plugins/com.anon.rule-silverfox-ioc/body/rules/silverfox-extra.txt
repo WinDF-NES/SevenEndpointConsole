@@ -1,0 +1,27 @@
+# 银狐 IOC 补充包
+# CNCERT 通报的银狐仿冒站，以具体主机名作为规则。
+# 来源 https://cn-sec.com/archives/5256318.html
+apps-chrome-cn-zh.hl.cn
+apps-chrome-zh-cn.hl.cn
+apps-chrome-zhcn.hl.cn
+apps-google-com-cn.hl.cn
+apps-wps-word.hl.cn
+apps-wps-zh-cn.hl.cn
+apps-wps-zhcn.hl.cn
+apps-zhcn-google.hl.cn
+ch-chrome-apps.hl.cn
+chrome-apps-cn.hl.cn
+chrome-googlee-zhcn.hl.cn
+chrrome-googlie.hl.cn
+chrrome-googlle.hl.cn
+chrroome-googlle.hl.cn
+cn-googlle-chrome-apps.hl.cn
+cn-zh-chrome-apps.hl.cn
+google-apps-com.hl.cn
+google-chrromee.hl.cn
+google-zhcn-cn.hl.cn
+wps-officce.hl.cn
+wps-office-mb.hl.cn
+wps-ppt.hl.cn
+www-cn-google.hl.cn
+zhcn-apps-google.hl.cn

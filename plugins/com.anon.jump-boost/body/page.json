@@ -1,0 +1,26 @@
+{
+  "title": "\u63d0\u901f\u901f\u542f",
+  "subtitle": "\u5185\u5b58\u63d0\u901f\u4e00\u952e\u89e6\u53d1\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00\u5185\u5b58\u63d0\u901f",
+          "type": "link",
+          "action": "open:boost"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u5185\u5b58\u63d0\u901f",
+      "kind": "open:boost"
+    },
+    {
+      "label": "\u7acb\u5373\u5185\u5b58\u63d0\u901f",
+      "kind": "boost-now"
+    }
+  ]
+}

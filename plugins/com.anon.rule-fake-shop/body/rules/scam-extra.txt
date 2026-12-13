@@ -1,0 +1,24 @@
+# 仿冒电商钓鱼包
+# DoppelCart 仿冒商店网络已确认成员，以及 Malwarebytes 公开描述的仿冒奥运商店。
+# 来源 https://investigations.nebty-id.com/doppelcart
+# 来源 https://www.malwarebytes.com/blog/scams/2026/02/fake-shops-target-winter-olympics-2026-fans
+017-online.shop
+032cdesign.shop
+2026olympics.shop
+2fashion.shop
+2ndgeneral.shop
+2ndzone.shop
+2pacmall.shop
+2trendy.shop
+33mmfashion.shop
+33mmhub.shop
+360clothing.shop
+361shop.shop
+365mashbirmakeup.shop
+3dmlifestyle-brogue.shop
+3sistersstore.shop
+olympics-2026.shop
+olympics-hot.shop
+olympics-sale.shop
+olympics-top.shop
+postolympicsale.com

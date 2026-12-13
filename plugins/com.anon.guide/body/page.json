@@ -1,0 +1,48 @@
+{
+  "title": "\u65b0\u624b\u5f15\u5bfc",
+  "subtitle": "\u4e09\u6b65\u4e0a\u624b\u63a7\u5236\u53f0\u3002",
+  "sections": [
+    {
+      "title": "\u4f7f\u7528\u8bf4\u660e",
+      "rows": [
+        {
+          "label": "\u7b2c\u4e00\u6b65",
+          "value": "\u6253\u5f00\u75c5\u6bd2\u626b\u63cf\u9875\uff0c\u9009\u62e9\u9002\u5408\u7684\u626b\u63cf\u65b9\u5f0f\u3002"
+        },
+        {
+          "label": "\u7b2c\u4e8c\u6b65",
+          "value": "\u5728\u901a\u77e5\u4e2d\u5fc3\u67e5\u770b\u5904\u7406\u7ed3\u679c\u548c\u5f85\u529e\u4e8b\u9879\u3002"
+        },
+        {
+          "label": "\u7b2c\u4e09\u6b65",
+          "value": "\u5728\u63d2\u4ef6\u5546\u5e97\u9009\u62e9\u5de5\u5177\uff0c\u518d\u5230\u63d2\u4ef6\u7ba1\u7406\u67e5\u770b\u542f\u7528\u72b6\u6001\u3002"
+        }
+      ]
+    },
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00\u63d2\u4ef6\u5546\u5e97",
+          "type": "link",
+          "action": "open:store"
+        },
+        {
+          "label": "\u6253\u5f00\u75c5\u6bd2\u626b\u63cf",
+          "type": "link",
+          "action": "open:scan"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u63d2\u4ef6\u5546\u5e97",
+      "kind": "open:store"
+    },
+    {
+      "label": "\u6253\u5f00\u75c5\u6bd2\u626b\u63cf",
+      "kind": "open:scan"
+    }
+  ]
+}

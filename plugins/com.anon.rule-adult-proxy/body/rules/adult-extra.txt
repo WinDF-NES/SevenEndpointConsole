@@ -1,0 +1,33 @@
+# 成人代理镜像包
+# 成人内容与代理跳转域名，取自 EasyList 成人广告服务器清单。
+# 来源 https://github.com/easylist/easylist/tree/master/easylist_adult
+18naked.com
+4link.it
+777-partner.com
+777-partner.net
+777-partners.com
+777-partners.net
+777partner.com
+777partner.net
+777partners.com
+acmexxx.com
+adcell.de
+adextrem.com
+ads-adv.top
+adsarcade.com
+adsession.com
+adshnk.com
+adspector.io
+adsturn.com
+adult3dcomics.com
+adultforce.com
+adultsense.com
+aemediatraffic.com
+affiliaxe.com
+affiligay.net
+aipmedia.com
+allosponsor.com
+amateurhub.cam
+asiafriendfinder.com
+avfay.com
+awempire.com

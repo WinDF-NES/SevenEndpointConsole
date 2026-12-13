@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.jump-boost",
+  "name": "\u63d0\u901f\u901f\u542f",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u5185\u5b58\u63d0\u901f\u4e00\u952e\u89e6\u53d1\u3002",
+  "tags": [
+    "\u6df1\u94fe",
+    "\u63d0\u901f",
+    "\u76f4\u8fbe"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue945"
+}

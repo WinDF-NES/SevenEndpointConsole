@@ -1,0 +1,22 @@
+{
+  "title": "\u547d\u4ee4\u63d0\u793a\u7b26",
+  "subtitle": "\u547d\u4ee4\u884c\u4e00\u952e\u542f\u52a8\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8\u547d\u4ee4\u63d0\u793a\u7b26",
+          "type": "link",
+          "action": "run:cmd"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8\u547d\u4ee4\u63d0\u793a\u7b26",
+      "kind": "run:cmd"
+    }
+  ]
+}

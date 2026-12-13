@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.backdrop-lab",
+  "name": "\u6750\u8d28\u5b9e\u9a8c\u5ba4",
+  "type": "feature",
+  "category": "appearance",
+  "description": "\u56db\u79cd\u6750\u8d28\u4e00\u952e\u5207\u6362\u3002",
+  "tags": [
+    "\u6750\u8d28",
+    "\u5207\u6362",
+    "\u5916\u89c2"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue81e"
+}

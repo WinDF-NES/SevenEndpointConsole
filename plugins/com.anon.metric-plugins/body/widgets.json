@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-plugins-stat",
+    "title": "\u63d2\u4ef6\u8ba1\u6570",
+    "type": "stat",
+    "span": 2,
+    "order": 970,
+    "icon": "\ue8f1",
+    "bind": "plugins"
+  }
+]

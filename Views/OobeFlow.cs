@@ -594,8 +594,10 @@ public sealed class OobeFlow : Grid
         var combo = new ComboBox
         {
             MinWidth = 260,
-            FontSize = 12.5,
-            Padding = new Thickness(12, 7, 8, 7),
+            // No FontSize / Padding override: a native WinUI 3 ComboBox gets
+            // its compact item height and type ramp from the platform template.
+            // Hand-tuned values here made the drop-down rows loose and unlike
+            // the system's own pickers.
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 34, 0, 0),
             Background = Palette.Brush("Panel"),

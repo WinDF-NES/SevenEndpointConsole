@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.web-shield",
+  "name": "\u7f51\u9875\u9632\u62a4\u7f69",
+  "type": "feature",
+  "category": "security",
+  "description": "\u7f51\u9875\u62e6\u622a\u6982\u89c8\uff0c\u8bbe\u7f6e\u4e00\u6b65\u5230\u3002",
+  "tags": [
+    "\u7f51\u9875",
+    "\u62e6\u622a",
+    "\u9632\u62a4"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue774"
+}

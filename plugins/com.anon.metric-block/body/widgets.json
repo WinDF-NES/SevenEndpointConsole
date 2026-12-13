@@ -1,0 +1,22 @@
+[
+  {
+    "id": "metric-block-list",
+    "title": "\u62e6\u622a\u8ba1\u6570",
+    "type": "list",
+    "span": 2,
+    "order": 1030,
+    "icon": "\ue9d2",
+    "rows": [
+      {
+        "label": "\u5df2\u62e6\u622a",
+        "bind": "blocked",
+        "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+      },
+      {
+        "label": "\u5df2\u653e\u884c",
+        "bind": "released",
+        "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+      }
+    ]
+  }
+]

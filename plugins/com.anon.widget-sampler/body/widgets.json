@@ -1,0 +1,55 @@
+[
+  {
+    "id": "widget-sampler-version",
+    "title": "\u7248\u672c\u6570\u503c",
+    "type": "stat",
+    "span": 2,
+    "order": 1130,
+    "icon": "\ue80a",
+    "bind": "version"
+  },
+  {
+    "id": "widget-sampler-cpu",
+    "title": "CPU \u8fdb\u5ea6",
+    "type": "progress",
+    "span": 2,
+    "order": 1131,
+    "icon": "\ue80a",
+    "bind": "cpu",
+    "max": 100
+  },
+  {
+    "id": "widget-sampler-resources",
+    "title": "\u8d44\u6e90\u5217\u8868",
+    "type": "list",
+    "span": 2,
+    "order": 1132,
+    "icon": "\ue80a",
+    "rows": [
+      {
+        "label": "\u5185\u5b58\u5360\u7528\u7387",
+        "bind": "ram-percent",
+        "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+      },
+      {
+        "label": "\u7cfb\u7edf\u76d8\u53ef\u7528\u7a7a\u95f4",
+        "bind": "disk-free",
+        "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+      }
+    ]
+  },
+  {
+    "id": "widget-sampler-navigation",
+    "title": "\u9996\u9875\u6309\u94ae",
+    "type": "buttons",
+    "span": 2,
+    "order": 1133,
+    "icon": "\ue80a",
+    "buttons": [
+      {
+        "label": "\u6253\u5f00\u626b\u63cf",
+        "action": "open:scan"
+      }
+    ]
+  }
+]

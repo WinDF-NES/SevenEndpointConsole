@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.jump-scan",
+  "name": "\u626b\u63cf\u901f\u542f",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u4e00\u952e\u76f4\u8fbe\u75c5\u6bd2\u626b\u63cf\u3002",
+  "tags": [
+    "\u6df1\u94fe",
+    "\u626b\u63cf",
+    "\u76f4\u8fbe"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue945"
+}

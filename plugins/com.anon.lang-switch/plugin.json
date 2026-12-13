@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.lang-switch",
+  "name": "\u8bed\u8a00\u5feb\u5207",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u4e2d\u82f1\u8bed\u8a00\u4e00\u952e\u5207\u6362\u3002",
+  "tags": [
+    "\u8bed\u8a00",
+    "\u5207\u6362",
+    "\u504f\u597d"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue774"
+}

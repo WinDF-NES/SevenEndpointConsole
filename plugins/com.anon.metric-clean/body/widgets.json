@@ -1,0 +1,16 @@
+[
+  {
+    "id": "metric-clean-buttons",
+    "title": "\u6e05\u7406\u72b6\u6001",
+    "type": "buttons",
+    "span": 2,
+    "order": 1050,
+    "icon": "\ue74d",
+    "buttons": [
+      {
+        "label": "\u7acb\u5373\u6267\u884c\u6e05\u7406",
+        "action": "clean-now"
+      }
+    ]
+  }
+]

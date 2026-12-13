@@ -1,0 +1,22 @@
+{
+  "title": "\u6ce8\u518c\u8868\u7f16\u8f91\u5668",
+  "subtitle": "\u6ce8\u518c\u8868\u4e00\u952e\u6253\u5f00\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8\u6ce8\u518c\u8868\u7f16\u8f91\u5668",
+          "type": "link",
+          "action": "run:regedit"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8\u6ce8\u518c\u8868\u7f16\u8f91\u5668",
+      "kind": "run:regedit"
+    }
+  ]
+}

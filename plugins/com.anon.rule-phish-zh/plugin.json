@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.rule-phish-zh",
+  "name": "\u4e2d\u6587\u9493\u9c7c\u7ad9\u8865\u5145\u5305",
+  "type": "resource",
+  "category": "security",
+  "description": "\u5c06\u4e2d\u6587\u9493\u9c7c\u7ad9\u8865\u5145\u5305\u4e2d\u7684\u57df\u540d\u5408\u5e76\u5230\u5bbf\u4e3b\u7f51\u9875\u9632\u62a4\u89c4\u5219\u3002",
+  "tags": [
+    "\u89c4\u5219\u5305",
+    "\u53cd\u9493\u9c7c",
+    "\u5e76\u96c6\u5408\u5e76"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\uea18"
+}

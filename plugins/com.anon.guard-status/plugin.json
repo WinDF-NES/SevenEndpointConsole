@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.guard-status",
+  "name": "\u5b88\u62a4\u72b6\u6001\u677f",
+  "type": "feature",
+  "category": "security",
+  "description": "\u6587\u4ef6\u9632\u62a4\u4e0e\u5f15\u64ce\uff0c\u5e38\u9a7b\u9996\u9875\u3002",
+  "tags": [
+    "\u5b88\u62a4",
+    "\u5c0f\u7ec4\u4ef6",
+    "\u72b6\u6001"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\uea18"
+}

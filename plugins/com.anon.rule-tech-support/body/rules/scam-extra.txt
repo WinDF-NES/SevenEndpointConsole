@@ -1,0 +1,28 @@
+# 技术支持诈骗包
+# Guardz 和 Unit 42 公布的冒牌技术支持弹窗活动主机。对共享托管服务仅记录报告标明的完整主机名。
+# 来源 https://github.com/guardzcom/security-research-labs/blob/main/Threat-Intel/IOCs/OnForge/OnForge-IOCs.md
+# 来源 https://github.com/pan-unit42/iocs/blob/master/stix2-reports/report_json/2024-11-26-Tech-Support-Scams.json
+adfpoint.com
+blajdlajndlakjdlajdla-gpw2vpji.on-forge.com
+egerss03p01.club
+exorepusvir-osgfaw8g.on-forge.com
+flurss03p01.club
+hitrss03p01.club
+hjkxsxsxdcdyyjska65zs.z13.web.core.windows.net
+ikdnknskgjnsnflsjnfljsdlsjd-uynmyovf.on-forge.com
+kasdjfkasjd8uawkjnmzmnvmdsfhj27jajak03.on-forge.com
+kjhgfdfghjklkjfj.on-forge.com
+lbidl1-secondary.z8.web.core.windows.net
+mmnnjiuoo.z5.web.core.windows.net
+nbvcxcghjmmn.on-forge.com
+nvcvbnnvghvbj.on-forge.com
+oilrss03p01.club
+qqerrt6.z24.web.core.windows.net
+qqpplv2-secondary.z14.web.core.windows.net
+qqpplv3.z20.web.core.windows.net
+sooii15-secondary.z23.web.core.windows.net
+sooii17-secondary.z33.web.core.windows.net
+soso21-secondary.z33.web.core.windows.net
+soso37.z28.web.core.windows.net
+usa-monday-admin-4wq5elwf.on-forge.com
+vanrss03p01.club

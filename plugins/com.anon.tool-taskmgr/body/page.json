@@ -1,0 +1,22 @@
+{
+  "title": "\u4efb\u52a1\u7ba1\u7406\u5668",
+  "subtitle": "\u4efb\u52a1\u7ba1\u7406\u5668\u4e00\u952e\u5524\u8d77\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8\u4efb\u52a1\u7ba1\u7406\u5668",
+          "type": "link",
+          "action": "run:taskmgr"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8\u4efb\u52a1\u7ba1\u7406\u5668",
+      "kind": "run:taskmgr"
+    }
+  ]
+}

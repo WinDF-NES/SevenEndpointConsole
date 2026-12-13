@@ -164,8 +164,51 @@ public sealed partial class AboutPage : Page
         return grid;
     }
 
-    private void OnRerunOobe(object sender, RoutedEventArgs e)
-        => MainWindow.Shell?.ShowOobe();
+    /// <summary>
+    /// The Welcome card is now a factory reset: restore every locally-stored
+    /// setting to its default and clear OobeDone so the wizard runs on the NEXT
+    /// launch (not this one — the user asked for "next startup"). Guarded by
+    /// the reset capability and an explicit confirmation because it wipes
+    /// preferences, permissions, access control and the fleet link.
+    /// </summary>
+    private async void OnRerunOobe(object sender, RoutedEventArgs e)
+    {
+        if (XamlRoot is null) return;
+
+        if (!await AuthDialogs.RequireAsync(XamlRoot, AccessControl.ActReset))
+        {
+            return;
+        }
+
+        var confirm = new ContentDialog
+        {
+            Title = Localization.T("Oobe_ResetTitle"),
+            Content = Localization.T("Oobe_ResetConfirm"),
+            PrimaryButtonText = Localization.T("Action_OK"),
+            SecondaryButtonText = Localization.T("Action_Cancel"),
+            DefaultButton = ContentDialogButton.Secondary,
+            XamlRoot = XamlRoot,
+        };
+        ShellTheme.ApplyTo(confirm);
+        if (await confirm.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        AppSettings.FactoryReset();
+        App.DevLog("factory reset requested from About welcome card; OOBE queued for next launch");
+
+        var done = new ContentDialog
+        {
+            Title = Localization.T("Oobe_ResetTitle"),
+            Content = Localization.T("Oobe_ResetDone"),
+            CloseButtonText = Localization.T("Action_OK"),
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+        ShellTheme.ApplyTo(done);
+        await done.ShowAsync();
+    }
 
     // ===================== developer mode easter egg =====================
 

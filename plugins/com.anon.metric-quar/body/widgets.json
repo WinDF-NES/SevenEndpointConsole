@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-quar-stat",
+    "title": "\u9694\u79bb\u8ba1\u6570",
+    "type": "stat",
+    "span": 2,
+    "order": 1020,
+    "icon": "\ue7b8",
+    "bind": "quarantine"
+  }
+]

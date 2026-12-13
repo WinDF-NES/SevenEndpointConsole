@@ -530,6 +530,11 @@ public sealed class StringsViewModel : INotifyPropertyChanged
     public string Set_ThemeLight => T("Set_ThemeLight");
 
     public string Oobe_Hello => T("Oobe_Hello");
+    public string Oobe_ResetTitle => T("Oobe_ResetTitle");
+    public string Oobe_ResetDesc => T("Oobe_ResetDesc");
+    public string Oobe_ResetBtn => T("Oobe_ResetBtn");
+    public string Oobe_ResetConfirm => T("Oobe_ResetConfirm");
+    public string Oobe_ResetDone => T("Oobe_ResetDone");
     public string Oobe_WelcomeTitle => T("Oobe_WelcomeTitle");
     public string Oobe_WelcomeDesc => T("Oobe_WelcomeDesc");
     public string Oobe_GetStarted => T("Oobe_GetStarted");

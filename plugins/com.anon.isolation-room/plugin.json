@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.isolation-room",
+  "name": "\u9694\u79bb\u89c2\u5bdf\u5ba4",
+  "type": "feature",
+  "category": "security",
+  "description": "\u9694\u79bb\u533a\u89c2\u5bdf\u7a97\uff0c\u590d\u6838\u65e0\u5fe7\u3002",
+  "tags": [
+    "\u9694\u79bb",
+    "\u590d\u6838",
+    "\u89c2\u5bdf"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue7b8"
+}

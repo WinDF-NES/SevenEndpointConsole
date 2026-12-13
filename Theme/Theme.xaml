@@ -103,7 +103,10 @@
                  and every other system-accent consumer, on the app accent. -->
             <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="AccentFillColorDefaultBrush"/>
             <StaticResource x:Key="SystemControlForegroundAccentBrush" ResourceKey="AccentFillColorDefaultBrush"/>
-            <StaticResource x:Key="ComboBoxItemSelectedBackground" ResourceKey="AccentSoft"/>
+            <!-- ComboBox selection keeps the platform default: a subtle neutral
+                 fill plus the accent pill on the left. Re-keying the whole row
+                 to AccentSoft painted a solid green band that reads as a custom
+                 web dropdown, not a native WinUI 3 item. -->
             <!-- System status fills (SystemFillColorSuccess / Caution / Critical). -->
             <SolidColorBrush x:Key="Ok" Color="#FF0F7B0F"/>
             <SolidColorBrush x:Key="Warn" Color="#FF9D5D00"/>
@@ -114,6 +117,10 @@
             <SolidColorBrush x:Key="PillExitBg" Color="#FFF3F3F3"/>
             <!-- SubtleFillColorSecondary / Tertiary. -->
             <SolidColorBrush x:Key="RowHover" Color="#0F000000"/>
+            <!-- ComboBoxItem selected fill: the subtle neutral wash behind the
+                 accent pill (SubtleFillColorSecondary), NOT a solid accent band.
+                 Pairs with the 3px accent bar the native drop-down draws. -->
+            <SolidColorBrush x:Key="MenuSelected" Color="#0F000000"/>
             <SolidColorBrush x:Key="ThBg" Color="#09000000"/>
             <SolidColorBrush x:Key="NotiHover" Color="#0F000000"/>
             <!-- Console output keeps the Windows Terminal default surface. -->
@@ -209,7 +216,6 @@
                  and every other system-accent consumer, on the app accent. -->
             <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="AccentFillColorDefaultBrush"/>
             <StaticResource x:Key="SystemControlForegroundAccentBrush" ResourceKey="AccentFillColorDefaultBrush"/>
-            <StaticResource x:Key="ComboBoxItemSelectedBackground" ResourceKey="AccentSoft"/>
             <SolidColorBrush x:Key="Ok" Color="#FF6CCB5F"/>
             <SolidColorBrush x:Key="Warn" Color="#FFFCE100"/>
             <SolidColorBrush x:Key="Bad" Color="#FFFF99A4"/>
@@ -218,6 +224,9 @@
             <SolidColorBrush x:Key="PillOkBg" Color="#FF393D1B"/>
             <SolidColorBrush x:Key="PillExitBg" Color="#FF3B3B3B"/>
             <SolidColorBrush x:Key="RowHover" Color="#0FFFFFFF"/>
+            <!-- ComboBoxItem selected fill (dark): subtle neutral wash behind
+                 the accent pill, matching the platform's selected-item grammar. -->
+            <SolidColorBrush x:Key="MenuSelected" Color="#19FFFFFF"/>
             <SolidColorBrush x:Key="ThBg" Color="#0AFFFFFF"/>
             <SolidColorBrush x:Key="NotiHover" Color="#0FFFFFFF"/>
             <SolidColorBrush x:Key="LogsBg" Color="#FF0C0C0C"/>

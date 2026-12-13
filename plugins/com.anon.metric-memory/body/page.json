@@ -1,0 +1,27 @@
+{
+  "title": "\u5185\u5b58\u9762\u677f",
+  "subtitle": "\u5185\u5b58\u5360\u7528\u4e0e\u4f59\u91cf\u4e00\u5c4f\u3002",
+  "sections": [
+    {
+      "title": "\u5b9e\u65f6\u6570\u636e",
+      "rows": [
+        {
+          "label": "\u5185\u5b58\u5360\u7528\u7387",
+          "bind": "ram-percent",
+          "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+        },
+        {
+          "label": "\u5df2\u7528\u5185\u5b58",
+          "bind": "ram-used",
+          "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+        },
+        {
+          "label": "\u53ef\u7528\u5185\u5b58",
+          "bind": "ram-free",
+          "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+        }
+      ]
+    }
+  ],
+  "actions": []
+}

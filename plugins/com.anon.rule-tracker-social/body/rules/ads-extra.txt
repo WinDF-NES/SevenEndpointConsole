@@ -1,0 +1,26 @@
+# 社交埋点追踪包
+# 社交平台的广告像素、日志和广告归因主机。
+# 来源 https://github.com/chiragpai/ad-block-list/blob/main/hostnames.txt
+# 来源 https://github.com/mbaersch/ec-data-validator
+# 来源 https://untick.io/trackers
+ads-api.tiktok.com
+ads-api.twitter.com
+ads-sg.tiktok.com
+ads.linkedin.com
+ads.pinterest.com
+ads.tiktok.com
+an.facebook.com
+analytics-sg.tiktok.com
+analytics.pinterest.com
+analytics.pointdrive.linkedin.com
+analytics.tiktok.com
+ct.pinterest.com
+events.reddit.com
+events.redditmedia.com
+log.byteoversea.com
+log.pinterest.com
+pixel.facebook.com
+px.ads.linkedin.com
+static.ads-twitter.com
+tr.snapchat.com
+trk.pinterest.com

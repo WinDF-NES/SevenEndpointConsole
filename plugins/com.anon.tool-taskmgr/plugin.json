@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.tool-taskmgr",
+  "name": "\u4efb\u52a1\u7ba1\u7406\u5668",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u4efb\u52a1\u7ba1\u7406\u5668\u4e00\u952e\u5524\u8d77\u3002",
+  "tags": [
+    "\u7cfb\u7edf\u5de5\u5177",
+    "\u8fdb\u7a0b",
+    "\u5feb\u6377"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue737"
+}

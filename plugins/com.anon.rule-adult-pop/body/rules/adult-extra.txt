@@ -1,0 +1,28 @@
+# 成人弹窗补充包
+# 从 EasyList 成人弹窗子表选取广告与跳转主机。宿主按域名合并，规则覆盖该主机上的请求。
+# 来源 https://raw.githubusercontent.com/easylist/easylist/master/easylist_adult/adult_adservers_popup.txt
+# 许可 https://github.com/easylist/easylist#licence
+1lzz.com
+1ts11.top
+access-the-website.com
+adextrem.com
+c4tracking01.com
+ckrf1.com
+crdefault2.com
+crentexgate.com
+crlcw.link
+crptentry.com
+crptgate.com
+desklks.com
+ero-advertising.com
+flagads.net
+fpctraffic2.com
+frtyi.com
+grtyv.com
+hkl4h1trk.com
+hpyrdr.com
+hrtya.com
+jsmjmp.com
+mptentry.com
+otieu.com
+trkbc.com

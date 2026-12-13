@@ -1,0 +1,36 @@
+[
+  {
+    "id": "metric-summary-resources",
+    "title": "\u7cfb\u7edf\u8d44\u6e90",
+    "type": "list",
+    "span": 2,
+    "order": 1060,
+    "icon": "\ue950",
+    "rows": [
+      {
+        "label": "CPU\u5360\u7528",
+        "bind": "cpu",
+        "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+      },
+      {
+        "label": "\u5185\u5b58\u5360\u7528\u7387",
+        "bind": "ram-percent",
+        "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+      },
+      {
+        "label": "\u7cfb\u7edf\u76d8\u53ef\u7528\u7a7a\u95f4",
+        "bind": "disk-free",
+        "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+      }
+    ]
+  },
+  {
+    "id": "metric-summary-engine",
+    "title": "\u9632\u62a4\u5f15\u64ce",
+    "type": "stat",
+    "span": 2,
+    "order": 1061,
+    "icon": "\ue950",
+    "bind": "engine"
+  }
+]

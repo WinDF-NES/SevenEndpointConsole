@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.metric-locale",
+  "name": "\u73af\u5883\u9762\u677f",
+  "type": "feature",
+  "category": "report",
+  "description": "\u8bed\u8a00\u3001\u4e3b\u9898\u3001\u6750\u8d28\u548c\u5f3a\u8c03\u8272\u540c\u9875\u67e5\u770b",
+  "tags": [
+    "\u73af\u5883",
+    "\u914d\u7f6e",
+    "\u4fe1\u606f"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue774"
+}

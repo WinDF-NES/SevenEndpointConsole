@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.export-center",
+  "name": "\u6570\u636e\u5bfc\u51fa\u4e2d\u5fc3",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u6309\u9700\u5bfc\u51fa\u5f53\u524d\u62e6\u622a\u3001\u653e\u884c\u3001\u4e8b\u4ef6\u53ca\u9694\u79bb\u8ba1\u6570\u4e3a CSV\u3002",
+  "tags": [
+    "\u5bfc\u51fa",
+    "\u6570\u636e",
+    "\u4fbf\u6377"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue9f5"
+}

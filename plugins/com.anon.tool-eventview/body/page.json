@@ -1,0 +1,22 @@
+{
+  "title": "\u4e8b\u4ef6\u67e5\u770b\u5668",
+  "subtitle": "Windows \u4e8b\u4ef6\u67e5\u770b\u5668\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8\u4e8b\u4ef6\u67e5\u770b\u5668",
+          "type": "link",
+          "action": "run:eventvwr.msc"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8\u4e8b\u4ef6\u67e5\u770b\u5668",
+      "kind": "run:eventvwr.msc"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "overrides": {
+    "hidePages": [
+      "tool-autorun",
+      "tool-uninstall",
+      "fleet"
+    ],
+    "titleSuffix": " \u00b7 \u7b80"
+  }
+}

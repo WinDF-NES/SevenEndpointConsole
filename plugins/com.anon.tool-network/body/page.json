@@ -1,0 +1,22 @@
+{
+  "title": "\u7f51\u7edc\u8fde\u63a5",
+  "subtitle": "\u7f51\u7edc\u8fde\u63a5\u5feb\u901f\u6253\u5f00\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8\u7f51\u7edc\u8fde\u63a5",
+          "type": "link",
+          "action": "run:ncpa.cpl"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8\u7f51\u7edc\u8fde\u63a5",
+      "kind": "run:ncpa.cpl"
+    }
+  ]
+}

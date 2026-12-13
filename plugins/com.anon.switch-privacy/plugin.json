@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.switch-privacy",
+  "name": "\u9690\u79c1\u4fdd\u62a4",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u9690\u79c1\u4fdd\u62a4\u4e00\u952e\u5f00\u5173\u3002",
+  "tags": [
+    "\u5f00\u5173",
+    "\u9690\u79c1",
+    "\u504f\u597d"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue8a3"
+}

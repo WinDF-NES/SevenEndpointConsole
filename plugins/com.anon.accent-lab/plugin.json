@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.accent-lab",
+  "name": "\u5f3a\u8c03\u8272\u5b9e\u9a8c\u5ba4",
+  "type": "feature",
+  "category": "appearance",
+  "description": "\u5e38\u7528\u5f3a\u8c03\u8272\u968f\u624b\u6362\u3002",
+  "tags": [
+    "\u5f3a\u8c03\u8272",
+    "\u914d\u8272",
+    "\u5916\u89c2"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue790"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.tool-resmon",
+  "name": "\u8d44\u6e90\u76d1\u89c6\u5668",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u8d44\u6e90\u76d1\u89c6\u5668\u968f\u624b\u5f00\u3002",
+  "tags": [
+    "\u7cfb\u7edf\u5de5\u5177",
+    "\u8d44\u6e90",
+    "\u5feb\u6377"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\uec4a"
+}

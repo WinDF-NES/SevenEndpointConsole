@@ -1,0 +1,20 @@
+[
+  {
+    "id": "guard-status-file-protect-status",
+    "title": "\u6587\u4ef6\u9632\u62a4",
+    "type": "stat",
+    "span": 2,
+    "order": 80,
+    "icon": "\uea18",
+    "bind": "file-protect-status"
+  },
+  {
+    "id": "guard-status-engine",
+    "title": "\u9632\u62a4\u5f15\u64ce",
+    "type": "stat",
+    "span": 2,
+    "order": 81,
+    "icon": "\uea18",
+    "bind": "engine"
+  }
+]

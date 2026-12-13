@@ -1,0 +1,9 @@
+{
+  "overrides": {
+    "theme": "Dark",
+    "accent": "#64748B",
+    "resources": {
+      "Bg": "#FF1E2025"
+    }
+  }
+}

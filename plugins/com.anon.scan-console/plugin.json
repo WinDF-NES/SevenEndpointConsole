@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.scan-console",
+  "name": "\u626b\u63cf\u8c03\u5ea6\u53f0",
+  "type": "feature",
+  "category": "security",
+  "description": "\u672c\u5730\u4e91\u67e5\u4e24\u624b\u6293\uff0c\u4e00\u952e\u8c03\u5ea6\u3002",
+  "tags": [
+    "\u626b\u63cf",
+    "\u4e91\u67e5",
+    "\u8c03\u5ea6"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue721"
+}

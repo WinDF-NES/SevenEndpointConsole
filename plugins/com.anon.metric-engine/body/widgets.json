@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-engine-stat",
+    "title": "\u5f15\u64ce\u9762\u677f",
+    "type": "stat",
+    "span": 2,
+    "order": 940,
+    "icon": "\ue713",
+    "bind": "engine"
+  }
+]

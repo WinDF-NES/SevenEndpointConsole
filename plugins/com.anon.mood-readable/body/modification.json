@@ -1,0 +1,9 @@
+{
+  "overrides": {
+    "theme": "Light",
+    "backdrop": "None",
+    "strings": {
+      "Dash_Protection": "\u9632\u62a4\u6982\u89c8"
+    }
+  }
+}

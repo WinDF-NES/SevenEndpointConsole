@@ -1,0 +1,12 @@
+[
+  {
+    "id": "metric-cpu-progress",
+    "title": "CPU \u9762\u677f",
+    "type": "progress",
+    "span": 2,
+    "order": 880,
+    "icon": "\ue964",
+    "bind": "cpu",
+    "max": 100
+  }
+]

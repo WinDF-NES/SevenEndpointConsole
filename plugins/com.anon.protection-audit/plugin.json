@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.protection-audit",
+  "name": "\u9632\u62a4\u4f53\u68c0",
+  "type": "feature",
+  "category": "security",
+  "description": "\u56db\u9879\u9632\u62a4\u72b6\u6001\uff0c\u4f53\u68c0\u5f0f\u5448\u73b0\u3002",
+  "tags": [
+    "\u4f53\u68c0",
+    "\u9632\u62a4",
+    "\u72b6\u6001"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\uea18"
+}

@@ -1,0 +1,25 @@
+{
+  "title": "\u5173\u4e8e\u533f\u540d",
+  "subtitle": "\u672c\u6279\u63d2\u4ef6\u7684\u7f72\u540d\u8bf4\u660e\u3002",
+  "sections": [
+    {
+      "title": "\u4f7f\u7528\u8bf4\u660e",
+      "rows": [
+        {
+          "label": "\u4f5c\u8005\u7f72\u540d",
+          "value": "\u533f\u540d"
+        },
+        {
+          "label": "\u63d2\u4ef6\u5185\u5bb9",
+          "value": "\u58f0\u660e\u5f0f\u6269\u5c55\u6db5\u76d6\u529f\u80fd\u9875\u3001\u53ef\u9006\u5916\u89c2\u8986\u76d6\u548c\u57df\u540d\u963b\u65ad\u8865\u5145\u89c4\u5219\u3002"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u63d2\u4ef6\u4e3b\u9875",
+      "kind": "homepage"
+    }
+  ]
+}

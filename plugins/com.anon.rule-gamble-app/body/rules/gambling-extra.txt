@@ -1,0 +1,33 @@
+# 博彩 App 推广包
+# 博彩/私彩推广与投注平台域名，取自 anti-AD 中文广告拦截清单的博彩分类。
+# 来源 https://github.com/privacy-protection-tools/anti-AD
+track.10bet.com
+1betandgonow.com
+ad.22betpartners.com
+bettingads.365scores.com
+38330.bet
+39330.bet
+4rabettraff.com
+play.ab05.bet
+abethow.com
+acebet.com
+adbetclickin.pink
+adbetnetwork.com
+adobetag.com
+adobetarget.com
+adsbetnet.com
+adslot.com
+adslots.com
+strack.aetnabetterhealth.com
+affiliatestonybet.com
+track.afrsportsbetting.com
+data.deinfeedback.alditalk-kundenbetreuung.de
+de.contact.alphabet.com
+fr.contact.alphabet.com
+france.alphabet.com
+go.contact.alphabet.com
+trk.contact.alphabet.com
+uk.contact.alphabet.com
+metrics.ambetterhealth.com
+smetrics.ambetterhealth.com
+smetrics.ambetterofillinois.com

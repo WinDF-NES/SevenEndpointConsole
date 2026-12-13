@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-rules-stat",
+    "title": "\u89c4\u5219\u8ba1\u6570",
+    "type": "stat",
+    "span": 2,
+    "order": 980,
+    "icon": "\ue9d5",
+    "bind": "rules"
+  }
+]

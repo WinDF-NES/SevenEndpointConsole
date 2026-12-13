@@ -1,0 +1,9 @@
+{
+  "overrides": {
+    "backdrop": "MicaAlt",
+    "resources": {
+      "Panel": "#CC1B1E27",
+      "Bg": "#00000000"
+    }
+  }
+}

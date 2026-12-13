@@ -1,0 +1,26 @@
+{
+  "title": "\u6e05\u7406\u901f\u542f",
+  "subtitle": "\u5783\u573e\u6e05\u7406\u4e00\u952e\u5230\u4f4d\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00\u5783\u573e\u6e05\u7406",
+          "type": "link",
+          "action": "open:cleanup"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u5783\u573e\u6e05\u7406",
+      "kind": "open:cleanup"
+    },
+    {
+      "label": "\u7acb\u5373\u6267\u884c\u6e05\u7406",
+      "kind": "clean-now"
+    }
+  ]
+}

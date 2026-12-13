@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.tool-eventview",
+  "name": "\u4e8b\u4ef6\u67e5\u770b\u5668",
+  "type": "feature",
+  "category": "tool",
+  "description": "Windows \u4e8b\u4ef6\u67e5\u770b\u5668\u3002",
+  "tags": [
+    "\u7cfb\u7edf\u5de5\u5177",
+    "\u4e8b\u4ef6",
+    "\u5feb\u6377"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue9d5"
+}

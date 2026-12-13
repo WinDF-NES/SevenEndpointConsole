@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-recycle-stat",
+    "title": "\u56de\u6536\u7ad9\u9762\u677f",
+    "type": "stat",
+    "span": 2,
+    "order": 910,
+    "icon": "\ue74d",
+    "bind": "recycle"
+  }
+]

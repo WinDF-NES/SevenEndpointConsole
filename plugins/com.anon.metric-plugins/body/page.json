@@ -1,0 +1,32 @@
+{
+  "title": "\u63d2\u4ef6\u8ba1\u6570",
+  "subtitle": "\u5df2\u88c5\u63d2\u4ef6\u6570\u4e00\u773c\u53ef\u89c1\u3002",
+  "sections": [
+    {
+      "title": "\u5b9e\u65f6\u6570\u636e",
+      "rows": [
+        {
+          "label": "\u5df2\u5b89\u88c5\u63d2\u4ef6",
+          "bind": "plugins",
+          "value": "\u7b49\u5f85\u5bbf\u4e3b\u6570\u636e"
+        }
+      ]
+    },
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00\u63d2\u4ef6\u7ba1\u7406",
+          "type": "link",
+          "action": "open:plugins"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u63d2\u4ef6\u7ba1\u7406",
+      "kind": "open:plugins"
+    }
+  ]
+}

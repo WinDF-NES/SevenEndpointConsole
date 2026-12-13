@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.metric-memory",
+  "name": "\u5185\u5b58\u9762\u677f",
+  "type": "feature",
+  "category": "report",
+  "description": "\u5185\u5b58\u5360\u7528\u4e0e\u4f59\u91cf\u4e00\u5c4f\u3002",
+  "tags": [
+    "\u6027\u80fd",
+    "\u5185\u5b58",
+    "\u5c0f\u7ec4\u4ef6"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue964"
+}

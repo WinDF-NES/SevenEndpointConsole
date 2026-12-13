@@ -1,0 +1,24 @@
+# 投资理财诈骗包
+# DFPI 公开诈骗投诉追踪器中报告的虚假投资平台及投资群组关联站点。投诉记录反映报告时的情况。
+# 来源 https://dfpi.ca.gov/consumers/crypto/crypto-scam-tracker/
+best-trade.app
+bmcmarkets.com
+bondltdfinance.com
+cmcvote.com
+coinvesus.com
+cryptoaiml.vip
+fandc.ai
+globaltraderalliance.com
+iengineapp.com
+ienginestock.com
+m.dovait.com
+oaktree-ex.com
+ormix.com
+polarfinancialslive.com
+swiscoins.com
+tbaapro.com
+vynectiscapital.cc
+vynectiscapital.com
+wealthfrontes.com
+web.safetyvalue.vip
+www.fltraderus.com

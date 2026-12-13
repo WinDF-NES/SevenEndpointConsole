@@ -1,0 +1,22 @@
+{
+  "title": "\u78c1\u76d8\u7ba1\u7406",
+  "subtitle": "\u78c1\u76d8\u7ba1\u7406\u4e00\u952e\u5230\u4f4d\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8\u78c1\u76d8\u7ba1\u7406",
+          "type": "link",
+          "action": "run:diskmgmt.msc"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8\u78c1\u76d8\u7ba1\u7406",
+      "kind": "run:diskmgmt.msc"
+    }
+  ]
+}

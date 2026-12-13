@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-events-stat",
+    "title": "\u4e8b\u4ef6\u8ba1\u6570",
+    "type": "stat",
+    "span": 2,
+    "order": 1000,
+    "icon": "\ue9d9",
+    "bind": "events"
+  }
+]

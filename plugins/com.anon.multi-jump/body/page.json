@@ -1,0 +1,49 @@
+{
+  "title": "\u6df1\u94fe\u5168\u5bb6\u6876",
+  "subtitle": "\u5e38\u7528\u9875\u9762\u4e00\u7ad9\u76f4\u8fbe\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u6253\u5f00\u9996\u9875",
+          "type": "link",
+          "action": "open:ndash"
+        },
+        {
+          "label": "\u6253\u5f00\u75c5\u6bd2\u626b\u63cf",
+          "type": "link",
+          "action": "open:scan"
+        },
+        {
+          "label": "\u6253\u5f00\u8bbe\u7f6e",
+          "type": "link",
+          "action": "open:set"
+        },
+        {
+          "label": "\u6253\u5f00\u63d2\u4ef6\u5546\u5e97",
+          "type": "link",
+          "action": "open:store"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u6253\u5f00\u9996\u9875",
+      "kind": "open:ndash"
+    },
+    {
+      "label": "\u6253\u5f00\u75c5\u6bd2\u626b\u63cf",
+      "kind": "open:scan"
+    },
+    {
+      "label": "\u6253\u5f00\u8bbe\u7f6e",
+      "kind": "open:set"
+    },
+    {
+      "label": "\u6253\u5f00\u63d2\u4ef6\u5546\u5e97",
+      "kind": "open:store"
+    }
+  ]
+}

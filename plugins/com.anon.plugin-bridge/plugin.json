@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.plugin-bridge",
+  "name": "\u63d2\u4ef6\u4e92\u8df3\u53f0",
+  "type": "feature",
+  "category": "tool",
+  "description": "\u63d2\u4ef6\u4e4b\u95f4\u4e00\u952e\u4e92\u8df3\u3002",
+  "tags": [
+    "\u63d2\u4ef6",
+    "\u4e92\u8df3",
+    "\u5bfc\u822a"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue8ef"
+}

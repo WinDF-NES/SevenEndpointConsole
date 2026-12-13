@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.rule-crypto-scam",
+  "name": "\u865a\u62df\u5e01\u8bc8\u9a97\u5305",
+  "type": "resource",
+  "category": "security",
+  "description": "\u5c06\u865a\u62df\u5e01\u8bc8\u9a97\u5305\u4e2d\u7684\u57df\u540d\u5408\u5e76\u5230\u5bbf\u4e3b\u7f51\u9875\u9632\u62a4\u89c4\u5219\u3002",
+  "tags": [
+    "\u89c4\u5219\u5305",
+    "\u53cd\u8bc8\u9a97",
+    "\u865a\u62df\u5e01"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\uea18"
+}

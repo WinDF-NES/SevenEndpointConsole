@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.metric-disk",
+  "name": "\u78c1\u76d8\u9762\u677f",
+  "type": "feature",
+  "category": "report",
+  "description": "\u7cfb\u7edf\u76d8\u5269\u4f59\u7a7a\u95f4\u76f4\u8bfb\u3002",
+  "tags": [
+    "\u78c1\u76d8",
+    "\u7a7a\u95f4",
+    "\u5c0f\u7ec4\u4ef6"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue7f1"
+}

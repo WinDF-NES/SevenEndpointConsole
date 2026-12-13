@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.mood-lavender",
+  "name": "\u85b0\u8863\u8349",
+  "type": "modification",
+  "category": "appearance",
+  "description": "\u542f\u7528\u540e\u8c03\u6574\u4e3b\u9898\u3001\u5f3a\u8c03\u8272\u3001\u6750\u8d28\uff0c\u505c\u7528\u65f6\u64a4\u9500\u63d2\u4ef6\u8986\u76d6\u3002",
+  "tags": [
+    "\u4e3b\u9898",
+    "\u7d2b\u8272",
+    "\u6750\u8d28"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue8be"
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-notices-stat",
+    "title": "\u901a\u77e5\u8ba1\u6570",
+    "type": "stat",
+    "span": 2,
+    "order": 990,
+    "icon": "\uea8f",
+    "bind": "notifications"
+  }
+]

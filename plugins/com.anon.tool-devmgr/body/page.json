@@ -1,0 +1,22 @@
+{
+  "title": "\u8bbe\u5907\u7ba1\u7406\u5668",
+  "subtitle": "\u8bbe\u5907\u7ba1\u7406\u5668\u5feb\u901f\u8fdb\u3002",
+  "sections": [
+    {
+      "title": "\u5feb\u6377\u5165\u53e3",
+      "rows": [
+        {
+          "label": "\u542f\u52a8\u8bbe\u5907\u7ba1\u7406\u5668",
+          "type": "link",
+          "action": "run:devmgmt.msc"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "\u542f\u52a8\u8bbe\u5907\u7ba1\u7406\u5668",
+      "kind": "run:devmgmt.msc"
+    }
+  ]
+}

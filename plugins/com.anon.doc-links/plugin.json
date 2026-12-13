@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.doc-links",
+  "name": "\u6587\u6863\u76f4\u8fbe",
+  "type": "feature",
+  "category": "other",
+  "description": "\u5b98\u65b9\u6587\u6863\u4e00\u952e\u6253\u5f00\u3002",
+  "tags": [
+    "\u6587\u6863",
+    "\u5916\u94fe",
+    "\u5e2e\u52a9"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue8a4"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.rule-ledger",
+  "name": "\u89c4\u5219\u8d26\u672c",
+  "type": "feature",
+  "category": "security",
+  "description": "\u63d2\u4ef6\u8d21\u732e\u89c4\u5219\u6570\uff0c\u8d26\u76ee\u6e05\u695a\u3002",
+  "tags": [
+    "\u89c4\u5219",
+    "\u8d26\u672c",
+    "\u7edf\u8ba1"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue82d"
+}

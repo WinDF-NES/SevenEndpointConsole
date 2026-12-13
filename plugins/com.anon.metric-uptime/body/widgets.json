@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-uptime-stat",
+    "title": "\u8fd0\u884c\u65f6\u957f",
+    "type": "stat",
+    "span": 2,
+    "order": 920,
+    "icon": "\ue823",
+    "bind": "uptime"
+  }
+]

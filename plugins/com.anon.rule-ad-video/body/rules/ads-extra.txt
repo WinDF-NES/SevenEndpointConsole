@@ -1,0 +1,27 @@
+# 视频贴片广告包
+# 视频广告供应商和专用广告终端，可能影响依赖广告服务的视频播放。
+# 来源 https://github.com/easylist/easylist/blob/master/easylist/easylist_thirdparty.txt
+# 来源 https://www.petsymposium.org/2020/files/papers/issue2/popets-2020-0021.pdf#page=25
+# 来源 https://greasyfork.org/pt/scripts/532891-adblock/code
+# 来源 https://pgl.yoyo.org/adservers/serverlist.php
+# 来源 https://github.com/chiragpai/ad-block-list/blob/main/hostnames.txt
+adap.tv
+adgrx.com
+ads.hulu.com
+aniview.com
+brightroll.com
+innovid.com
+lkqd.net
+monarchads.com
+samsungads.com
+spotxchange.com
+springserve.com
+stickyadstv.com
+teads.tv
+tremorhub.com
+tubemogul.com
+unlimplay.com
+vidcrunch.com
+video-ads.a2z.com
+vidible.tv
+vidoomy.com

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "metric-chains-stat",
+    "title": "\u653b\u51fb\u94fe\u8ba1\u6570",
+    "type": "stat",
+    "span": 2,
+    "order": 1010,
+    "icon": "\ue71b",
+    "bind": "chains"
+  }
+]

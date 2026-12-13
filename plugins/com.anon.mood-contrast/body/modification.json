@@ -1,0 +1,10 @@
+{
+  "overrides": {
+    "theme": "Dark",
+    "resources": {
+      "Text": "#FFFFFFFF",
+      "Muted": "#FFD1D5DB",
+      "Border": "#66FFFFFF"
+    }
+  }
+}

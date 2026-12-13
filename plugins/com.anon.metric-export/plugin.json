@@ -1,0 +1,22 @@
+{
+  "id": "com.anon.metric-export",
+  "name": "\u62a5\u544a\u5bfc\u51fa",
+  "type": "feature",
+  "category": "report",
+  "description": "\u5173\u952e\u6307\u6807\u4e00\u952e\u5bfc\u51fa CSV\u3002",
+  "tags": [
+    "\u5bfc\u51fa",
+    "\u62a5\u544a",
+    "\u6570\u636e"
+  ],
+  "version": "1.0.0",
+  "author": "\u533f\u540d",
+  "minVersion": "1.4.0",
+  "homepage": "https://github.com/WinDF-NES/SevenEndpointConsole",
+  "homepageLabel": "GitHub",
+  "icon": "icon.png",
+  "screenshots": [
+    "screenshots/1.png"
+  ],
+  "navIcon": "\ue8a5"
+}

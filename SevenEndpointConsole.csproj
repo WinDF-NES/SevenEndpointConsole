@@ -33,7 +33,7 @@
          no measurable startup cost on any NVMe machine. -->
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- shown on the About page -->
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Company>NewEra Studio</Company>
     <Product>SevenEndpoint Security Console</Product>
     <Copyright>Copyright (c) 2026 NewEra Studio</Copyright>

@@ -178,30 +178,11 @@ public sealed partial class PluginStorePage : Page
             if (_storeSurfaceBrush is not null)
                 ShellMaterial.RetintSharedSurface(_storeSurfaceBrush);
 
-            ApplyFooterScrim();
+            // The card footer / text / rim brushes no longer need a code path:
+            // they are declared in BOTH theme dictionaries now, so WinUI
+            // re-resolves every ThemeResource on a light/dark flip by itself.
         }
         catch { }
-    }
-
-    /// <summary>The footer veil only exists to keep titles readable over the
-    /// colour bloom. When the chosen material is opaque ("none", or transparency
-    /// disabled) the acrylic sheet already hides that bloom, so a leftover veil
-    /// would draw a horizontal seam across an otherwise flat card — drop it to
-    /// transparent in that case. Set from code (not a theme dictionary) because
-    /// the colour also has to follow the light/dark flip.</summary>
-    private void ApplyFooterScrim()
-    {
-        if (!Resources.TryGetValue("StoreFooterScrimBrush", out var res)
-            || res is not SolidColorBrush scrim)
-        {
-            return;
-        }
-
-        var bloomVisible = AppSettings.Backdrop != BackdropKind.None
-                           && ShellMaterial.TransparencyEnabled;
-        scrim.Color = !bloomVisible ? Windows.UI.Color.FromArgb(0, 0, 0, 0)
-            : ShellTheme.IsDark() ? ARGB(0x1A, 0, 0, 0)
-            : ARGB(0x14, 255, 255, 255);
     }
 
     private void OnStoreMaterialChanged() => ApplyStoreMaterial();

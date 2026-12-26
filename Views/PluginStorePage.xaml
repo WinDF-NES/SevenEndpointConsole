@@ -13,13 +13,32 @@
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
+                <!-- DARK ("Default" is the WinUI key for the dark variant). The
+                     card's text strip is a near-opaque theme surface, so the
+                     title always reads white-on-dark no matter how dark or how
+                     saturated the bloom underneath happens to be. -->
                 <ResourceDictionary x:Key="Default">
                     <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ControlFillColorDefaultBrush"/>
                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ControlElevationBorderBrush"/>
-                    <!-- Footer scrim: the card bloom now runs under the whole
-                         tile, so the text band gets one thin veil to keep the
-                         title readable without flattening the colour. -->
-                    <SolidColorBrush x:Key="StoreFooterScrimBrush" Color="#1A000000"/>
+                    <SolidColorBrush x:Key="StoreCardFooterBrush" Color="#F21C1C1C"/>
+                    <SolidColorBrush x:Key="StoreCardStrokeBrush" Color="#18FFFFFF"/>
+                    <SolidColorBrush x:Key="StoreCardTextBrush" Color="#FFFFFFFF"/>
+                    <SolidColorBrush x:Key="StoreCardSubTextBrush" Color="#B3FFFFFF"/>
+                    <SolidColorBrush x:Key="StoreCardChipBrush" Color="#38000000"/>
+                </ResourceDictionary>
+                <!-- LIGHT: the previous build only had the dark dictionary, so
+                     every card inherited a 10% BLACK footer scrim and washed-out
+                     text in light mode — that was the "dirty band" plus the dark
+                     rim at the rounded corners. Light gets a white strip, pure
+                     black text and a 6% hairline instead. -->
+                <ResourceDictionary x:Key="Light">
+                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ControlFillColorDefaultBrush"/>
+                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ControlElevationBorderBrush"/>
+                    <SolidColorBrush x:Key="StoreCardFooterBrush" Color="#F4FFFFFF"/>
+                    <SolidColorBrush x:Key="StoreCardStrokeBrush" Color="#0F000000"/>
+                    <SolidColorBrush x:Key="StoreCardTextBrush" Color="#FF000000"/>
+                    <SolidColorBrush x:Key="StoreCardSubTextBrush" Color="#99000000"/>
+                    <SolidColorBrush x:Key="StoreCardChipBrush" Color="#1F000000"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -103,16 +122,19 @@
                                 IsHitTestVisible="False"/>
                         <!-- head content (icon / star / AI badge) over the frost -->
                         <Grid Grid.Row="0">
-                            <Border Width="74" Height="74" CornerRadius="16"
-                                    Background="#C4FFFFFF" HorizontalAlignment="Center"
-                                    VerticalAlignment="Center">
-                                <Image Source="{Binding Icon}" Width="62" Height="62"
-                                       Stretch="Uniform" HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"/>
-                            </Border>
+                            <!-- Icon sits straight on the bloom. The old 74px
+                                 77%-white plate drew a visible rounded square
+                                 around every 3D icon ("白底"), and it fought the
+                                 card tint in both themes. The cache artwork
+                                 already carries alpha, so no backing plate is
+                                 needed — and at 92px it fills the 118px header
+                                 instead of floating in the middle of it. -->
+                            <Image Source="{Binding Icon}" Width="92" Height="92"
+                                   Stretch="Uniform" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
                             <Border HorizontalAlignment="Right" VerticalAlignment="Top"
                                     Margin="0,8,8,0" CornerRadius="12"
-                                    Background="#33000000">
+                                    Background="{ThemeResource StoreCardChipBrush}">
                                 <Button Width="26" Height="26" MinWidth="0" MinHeight="0"
                                         Padding="0" Background="Transparent" CornerRadius="13"
                                         Click="OnStarClick" ToolTipService.ToolTip="{Binding StarTip}">
@@ -122,20 +144,24 @@
                             </Border>
                             <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                     Margin="9,0,0,9" CornerRadius="4" Padding="5,2"
-                                    Background="#33000000" Visibility="{Binding AiBadgeVisibility}">
+                                    Background="{ThemeResource StoreCardChipBrush}" Visibility="{Binding AiBadgeVisibility}">
                                 <TextBlock Text="AI" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
                             </Border>
                         </Grid>
-                        <!-- footer: one thin theme-aware scrim keeps the title
-                             legible over the coloured bloom underneath. -->
+                        <!-- footer: a solid theme strip (white on light, near
+                             black on dark) instead of a veil over the bloom, so
+                             the text is always black-on-white or white-on-black
+                             and stays legible on saturated or deep-coloured
+                             blooms. Still tinted by the chosen material because
+                             it is the shell surface colour, not a fixed hex. -->
                         <Grid Grid.Row="1">
-                            <Border Background="{ThemeResource StoreFooterScrimBrush}"
+                            <Border Background="{ThemeResource StoreCardFooterBrush}"
                                     CornerRadius="0,0,9,9" IsHitTestVisible="False"/>
                             <StackPanel Padding="11,9,11,11" Spacing="4">
                                 <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
+                                           Foreground="{ThemeResource StoreCardTextBrush}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding AuthorLine}" FontSize="11"
-                                           Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                           Foreground="{ThemeResource StoreCardSubTextBrush}" TextTrimming="CharacterEllipsis"/>
                                 <!-- version on the left, install-state chip on the
                                      right. The chip only exists once the plugin is on
                                      this machine, so a clean shelf has no badges. -->
@@ -146,7 +172,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding VersionLine}" FontSize="11"
                                                VerticalAlignment="Center"
-                                               Foreground="{ThemeResource Accent}" TextTrimming="CharacterEllipsis"/>
+                                               Foreground="{ThemeResource StoreCardSubTextBrush}" TextTrimming="CharacterEllipsis"/>
                                     <Border Grid.Column="1" CornerRadius="4" Padding="5,1"
                                             VerticalAlignment="Center"
                                             Background="{Binding StatusBg}"
@@ -157,6 +183,16 @@
                                 </Grid>
                             </StackPanel>
                         </Grid>
+                        <!-- Hairline rim. Three stacked rounded layers (gradient,
+                             bloom, acrylic) each antialias their own edge, so the
+                             outermost pixel used to composite to a darker value —
+                             that isolated dark pixel on each arc was the "黑边" in
+                             light mode. An explicit 1px stroke paints over the
+                             whole rim, so every corner now ends in the same
+                             theme colour as the edge. -->
+                        <Border Grid.RowSpan="2" CornerRadius="9" BorderThickness="1"
+                                BorderBrush="{ThemeResource StoreCardStrokeBrush}"
+                                IsHitTestVisible="False"/>
                         <!-- Hover veil. Kept as the LAST child of this grid so the
                              pointer handlers can find it by index; opacity-only so
                              a hover can never re-measure the card. -->
@@ -197,16 +233,21 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Image Source="{Binding Icon}" Width="44" Height="44" VerticalAlignment="Center"/>
+                        <Image Source="{Binding Icon}" Width="52" Height="52" VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{ThemeResource Text}" TextTrimming="CharacterEllipsis"/>
+                                       Foreground="{ThemeResource StoreCardTextBrush}" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding AuthorLine}" FontSize="11"
-                                       Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                       Foreground="{ThemeResource StoreCardSubTextBrush}" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding Tags}" FontSize="11"
-                                       Foreground="{ThemeResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                       Foreground="{ThemeResource StoreCardSubTextBrush}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Grid>
+                    <!-- Same 1px rim as the shelf card: covers the dark AA ring
+                         the three stacked rounded layers leave at each arc. -->
+                    <Border Grid.Row="0" CornerRadius="8" BorderThickness="1"
+                            BorderBrush="{ThemeResource StoreCardStrokeBrush}"
+                            IsHitTestVisible="False"/>
                     <!-- Hover veil: last child, toggled by the pointer handlers. -->
                     <Border Grid.Row="0" CornerRadius="8" Opacity="0" Tag="veil"
                             Background="#0EFFFFFF" IsHitTestVisible="False"/>

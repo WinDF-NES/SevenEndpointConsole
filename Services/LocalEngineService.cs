@@ -1,10 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -70,9 +73,10 @@ public sealed record EngineScanOutcome(
     IReadOnlyList<EngineVerdict> Findings);
 
 /// <summary>
-/// Drives the local SevenEngine executable. The engine takes ONE file or folder
-/// path, prints one verdict line per file and a final
-/// "Malware:N | Clean:N |Error:N" summary, then exits — no server, no upload.
+/// Drives the bundled BrewSevenEngine (V5 Preview) executable over its
+/// persistent NDJSON stdin/stdout protocol: a startup handshake, then one
+/// JSON request per PE file and one JSON response with a binary verdict
+/// (Malware / Benign) and confidence. No server, no upload.
 /// <para>
 /// Three bugs used to make a full-drive scan unusable:
 /// 1. <c>Arguments = "\"C:\\\""</c> — the trailing backslash escaped the
@@ -94,7 +98,7 @@ public sealed record EngineScanOutcome(
 /// actionable.
 /// </para>
 /// <para>
-/// Both the executable and its 31 MB ONNX model are embedded in this app and
+/// Both the executable and its 37.5 MB ONNX model are embedded in this app and
 /// released once to %LOCALAPPDATA%\SevenEndpoint\Engine. SEVENENGINE_PATH still
 /// overrides it for development.
 /// </para>
@@ -183,10 +187,12 @@ public static class LocalEngineService
 
     public static string StatusText() => ExePath is null
         ? "Engine unavailable"
-        : "SevenEngine (embedded) · " + EngineDir;
+        : "SevenEngine V5 Preview (BrewSevenEngine) · " + EngineDir;
 
     /// <summary>Releases the embedded engine once. Versioned by file length so
     /// a newer build silently replaces an older extraction on the next launch.
+    /// The V5 binary (102,912 B) and model (39,349,065 B) differ in length from
+    /// the V4 pair, so existing installations upgrade cleanly on first run.
     /// </summary>
     private static void ExtractEmbedded()
     {
@@ -246,19 +252,10 @@ public static class LocalEngineService
         // engine pass on a huge image parked the page on an indeterminate bar
         // forever. Two minutes covers every PE the picker can realistically
         // target; past that the caller reports the timeout in words.
-        var (lines, timedOut) = await RunAsync(path, ct, null, TimeSpan.FromMinutes(2)).ConfigureAwait(false);
-        foreach (var line in lines)
-        {
-            if (line.StartsWith("Return:", StringComparison.OrdinalIgnoreCase))
-            {
-                var value = line["Return:".Length..].Trim();
-                var score = lines.FirstOrDefault(l => l.StartsWith("Score:", StringComparison.OrdinalIgnoreCase))
-                    ?.Split(':', 2).Last().Trim() ?? "-";
-                return new EngineVerdict(path, value, score);
-            }
-        }
-        if (timedOut) throw new TimeoutException("engine timed out on " + path);
-        return new EngineVerdict(path, "Error", "-");
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromMinutes(2));
+        var reply = await Session.ScanAsync(path, cts.Token).ConfigureAwait(false);
+        return new EngineVerdict(path, reply.Return, reply.Score);
     }
 
     /// <summary>Scans one directory directly. Kept for callers that already own
@@ -271,18 +268,14 @@ public static class LocalEngineService
         var m = 0; var c = 0; var e = 0;
         var judged = 0;
         var root = Path.GetFullPath(path);
+        var truncated = false;
+        var files = EnumerateCandidates(root, new EngineScanOptions(), ct, ref truncated);
 
         void OnLine(string line)
         {
             if (ct.IsCancellationRequested) return;
             var parsed = ParseVerdictLine(line, root);
-            if (parsed is null)
-            {
-                var summary = ParseSummary(line);
-                if (summary is not null) { m = summary.Value.M; c = summary.Value.C; e = summary.Value.E; }
-                return;
-            }
-
+            if (parsed is null) return;
             var v = parsed!;
             judged++;
             if (v.Malware) m++; else if (v.Clean) c++; else e++;
@@ -291,12 +284,7 @@ public static class LocalEngineService
             if (judged % 8 == 0) progress?.Report(v.File);
         }
 
-        var lines = await RunAsync(path, ct, OnLine, null).ConfigureAwait(false);
-        foreach (var line in lines.Lines)
-        {
-            var summary = ParseSummary(line);
-            if (summary is not null) { m = summary.Value.M; c = summary.Value.C; e = summary.Value.E; }
-        }
+        await ScanBatchAsync(files, ct, null, OnLine).ConfigureAwait(false);
         count?.Report(judged);
         return new EngineBatch(m, c, e, findings);
     }
@@ -458,9 +446,13 @@ public static class LocalEngineService
                     }
 
                     var batchSw = Stopwatch.StartNew();
-                    var run = await RunAsync(batchDir, ct, OnLine, opt.BatchTimeout)
+                    var stagedFiles = map.Keys
+                        .OrderBy(k => k, StringComparer.Ordinal)
+                        .Select(k => Path.Combine(batchDir, k))
+                        .ToList();
+                    var run = await ScanBatchAsync(stagedFiles, ct, opt.BatchTimeout, OnLine)
                         .ConfigureAwait(false);
-                    App.DevLog($"engine: batch b{batchIndex} engine done in {batchSw.ElapsedMilliseconds} ms, {run.Lines.Count} lines, timedOut={run.TimedOut}");
+                    App.DevLog($"engine: batch b{batchIndex} engine done in {batchSw.ElapsedMilliseconds} ms, {run.Count} lines, timedOut={run.TimedOut}");
                     if (run.TimedOut) timedOut = true;
                     TryDelete(batchDir);
                     if (timedOut || ct.IsCancellationRequested) { canceled = ct.IsCancellationRequested; break; }
@@ -647,105 +639,223 @@ public static class LocalEngineService
         return new EngineVerdict(absolute, verdict, score);
     }
 
-    private static (int M, int C, int E)? ParseSummary(string line)
+    /// <summary>Feeds staged files to the persistent NDJSON engine and emits
+    /// legacy verdict lines so the tree-scan progress pipeline stays intact.
+    /// Returns the number of judged files and whether the batch budget expired.
+    /// </summary>
+    private static async Task<(int Count, bool TimedOut)> ScanBatchAsync(
+        IReadOnlyList<string> files, CancellationToken ct, TimeSpan? timeout,
+        Action<string>? onLine)
     {
-        if (!line.Contains("Malware:", StringComparison.OrdinalIgnoreCase) ||
-            !line.Contains("Clean:", StringComparison.OrdinalIgnoreCase)) return null;
-        try
-        {
-            var parts = line.Split('|');
-            return (int.Parse(parts[0].Split(':')[1].Trim()),
-                    int.Parse(parts[1].Split(':')[1].Trim()),
-                    int.Parse(parts[2].Split(':')[1].Trim()));
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    /// <summary>Runs the engine once. ArgumentList — not a hand-built quoted
-    /// string — is what makes "C:\" arrive intact. The result carries the lines
-    /// seen even when the run was cancelled or timed out, so callers can report
-    /// partial findings instead of losing everything.</summary>
-    private static async Task<(List<string> Lines, bool TimedOut)> RunAsync(
-        string path, CancellationToken ct, Action<string>? onLine, TimeSpan? timeout)
-    {
-        var exe = ExePath ?? throw new InvalidOperationException("SevenEngine.exe is not available");
-        var lines = new List<string>();
-        var psi = new ProcessStartInfo(exe)
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(exe)!,
-        };
-        psi.ArgumentList.Add(path);
-
-        using var proc = new Process { StartInfo = psi };
-        proc.OutputDataReceived += (s, e) =>
-        {
-            if (e.Data is null) return;
-            lock (lines) lines.Add(e.Data);
-            try { onLine?.Invoke(e.Data); }
-            catch (Exception ex) { App.DevLog("engine: line handler — " + ex.Message); }
-        };
-        proc.ErrorDataReceived += (s, e) =>
-        {
-            if (!string.IsNullOrWhiteSpace(e.Data)) App.DevLog("engine: " + e.Data);
-        };
-
-        if (!proc.Start()) throw new InvalidOperationException("engine failed to start");
-        proc.BeginOutputReadLine();
-        proc.BeginErrorReadLine();
-
-        using var registration = ct.Register(() =>
-        {
-            try { if (!proc.HasExited) proc.Kill(entireProcessTree: true); } catch (Exception ex) { App.DevLog("engine: kill failed — " + ex.Message); }
-        });
-
-        var wait = proc.WaitForExitAsync(ct);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (timeout is TimeSpan budget) cts.CancelAfter(budget);
+        var token = cts.Token;
+        var count = 0;
         var timedOut = false;
-        if (timeout is TimeSpan budget)
+        var session = Session;
+        foreach (var file in files)
         {
-            using var delayCts = new CancellationTokenSource();
-            var delay = Task.Delay(budget, delayCts.Token);
-            var first = await Task.WhenAny(wait, delay).ConfigureAwait(false);
-            if (first != wait)
+            if (token.IsCancellationRequested)
             {
-                timedOut = true;
-                try { if (!proc.HasExited) proc.Kill(entireProcessTree: true); } catch (Exception ex) { App.DevLog("engine: kill failed — " + ex.Message); }
+                timedOut = !ct.IsCancellationRequested && timeout is not null;
+                break;
             }
-            delayCts.Cancel();
-        }
-
-        try { await wait.ConfigureAwait(false); }
-        catch (OperationCanceledException)
-        {
-            // WaitForExitAsync(ct) completes as soon as cancellation is requested,
-            // before the kill callback necessarily finishes. Returning here used
-            // to dispose Process while the engine was still emitting output. Give
-            // the real process exit a short, uncancelled drain window; keep the
-            // existing partial-result contract if an unkillable child outlives it.
-            try
-            {
-                using var drainCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-                await proc.WaitForExitAsync(drainCts.Token).ConfigureAwait(false);
-            }
+            BrewReply reply;
+            try { reply = await session.ScanAsync(file, token).ConfigureAwait(false); }
             catch (OperationCanceledException)
             {
-                App.DevLog("engine: cancellation drain timed out");
+                timedOut = !ct.IsCancellationRequested && timeout is not null;
+                break;
             }
-            catch (Exception ex)
+            try { onLine?.Invoke($"[{reply.Return}] {file} | Score:{reply.Score}"); }
+            catch (Exception ex) { App.DevLog("engine: line handler — " + ex.Message); }
+            count++;
+        }
+        return (count, timedOut);
+    }
+
+    private sealed record BrewReply(string Return, string Score);
+
+    /// <summary>One persistent BrewSevenEngine process speaking the BrewTotal
+    /// NDJSON contract. Requests are serialized so every stdout frame belongs
+    /// unambiguously to the one in-flight request; a dead or stalled engine is
+    /// killed and restarted automatically.</summary>
+    private sealed class BrewSession : IDisposable
+    {
+        private static readonly UTF8Encoding Utf8 = new(false);
+        private readonly SemaphoreSlim _io = new(1, 1);
+        private Process? _proc;
+        private StreamWriter? _stdin;
+        private string? _exe;
+        private long _seq;
+
+        public async Task<BrewReply> ScanAsync(string filePath, CancellationToken ct)
+        {
+            await _io.WaitAsync(ct).ConfigureAwait(false);
+            try
             {
-                App.DevLog("engine: cancellation drain — " + ex.Message);
+                for (var attempt = 0; attempt < 2; attempt++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    try
+                    {
+                        var proc = await EnsureStartedAsync(ct).ConfigureAwait(false);
+                        var id = "req_" + Interlocked.Increment(ref _seq);
+                        var request = JsonSerializer.Serialize(new
+                        {
+                            task_info = new { task_id = id, priority = "HIGH", timeout_ms = 30000 },
+                            target = new
+                            {
+                                type = "LOCAL_PATH",
+                                file_path = filePath.Replace('\\', '/'),
+                            },
+                        });
+                        await _stdin!.WriteLineAsync(request.AsMemory(), ct).ConfigureAwait(false);
+                        await _stdin.FlushAsync(ct).ConfigureAwait(false);
+
+                        var line = await ReadLineAsync(proc, ct, TimeSpan.FromSeconds(30))
+                            .ConfigureAwait(false);
+                        if (line is null) throw new IOException("engine closed stdout");
+                        var reply = ParseReply(line, id);
+                        if (reply is not null) return reply;
+                        throw new InvalidDataException("unexpected engine response");
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        App.DevLog("engine: protocol error — " + ex.Message);
+                        Reset();
+                        if (attempt == 0) continue;
+                        return new BrewReply("Error", "-");
+                    }
+                }
+            }
+            finally { _io.Release(); }
+            return new BrewReply("Error", "-");
+        }
+
+        private async Task<Process> EnsureStartedAsync(CancellationToken ct)
+        {
+            var exe = ExePath
+                ?? throw new InvalidOperationException("SevenEngine.exe is not available");
+            if (_proc is not null && !_proc.HasExited && _stdin is not null && _exe == exe)
+                return _proc;
+
+            Reset();
+            var psi = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+                WorkingDirectory = Path.GetDirectoryName(exe)!,
+                StandardInputEncoding = Utf8,
+                StandardOutputEncoding = Encoding.UTF8,
+            };
+            var proc = new Process { StartInfo = psi };
+            proc.ErrorDataReceived += (s, e) =>
+            {
+                if (!string.IsNullOrWhiteSpace(e.Data)) App.DevLog("engine: " + e.Data);
+            };
+            if (!proc.Start()) throw new InvalidOperationException("engine failed to start");
+            proc.BeginErrorReadLine();
+            _proc = proc;
+            _stdin = proc.StandardInput;
+            _stdin.AutoFlush = true;
+            _exe = exe;
+
+            var handshake = await ReadLineAsync(proc, ct, TimeSpan.FromSeconds(30))
+                .ConfigureAwait(false);
+            if (handshake is null || !handshake.Contains("\"SUCCESS\"", StringComparison.Ordinal))
+            {
+                App.DevLog("engine: handshake failed — " + handshake);
+                Reset();
+                throw new InvalidOperationException("engine initialization failed");
+            }
+            return proc;
+        }
+
+        private static async Task<string?> ReadLineAsync(
+            Process proc, CancellationToken ct, TimeSpan budget)
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(budget);
+            try { return await proc.StandardOutput.ReadLineAsync(cts.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new TimeoutException("engine response timed out");
             }
         }
 
-        // OutputDataReceived runs on a pool thread; give the last line a moment
-        // to land after the process exits.
-        await Task.Delay(25, CancellationToken.None).ConfigureAwait(false);
-        lock (lines) return (new List<string>(lines), timedOut);
+        private static BrewReply? ParseReply(string line, string expectedId)
+        {
+            using var doc = JsonDocument.Parse(line);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("target_info", out var target) &&
+                target.TryGetProperty("task_id", out var tid) &&
+                tid.ValueKind == JsonValueKind.String &&
+                tid.GetString() != expectedId)
+                return null;
+
+            if (root.TryGetProperty("engine_status", out var status) &&
+                status.TryGetProperty("code", out var code) &&
+                code.GetString() != "SUCCESS")
+                return new BrewReply("Error", "-");
+
+            if (!root.TryGetProperty("scan_result", out var result))
+                return null;
+            var verdict = result.TryGetProperty("verdict", out var v) ? v.GetString() : null;
+            var score = result.TryGetProperty("confidence", out var conf) &&
+                        conf.TryGetDouble(out var d)
+                ? d.ToString("0.##", CultureInfo.InvariantCulture)
+                : "-";
+            var mapped = verdict switch
+            {
+                "Malware" => "Malware",
+                "Benign" => "Clean",
+                _ => "Error",
+            };
+            return new BrewReply(mapped, mapped == "Error" ? "-" : score);
+        }
+
+        private void Reset()
+        {
+            try
+            {
+                if (_stdin is not null)
+                {
+                    _stdin.Write("{\"command\":\"EXIT\"}\n");
+                    _stdin.Flush();
+                }
+            }
+            catch { /* engine already gone */ }
+            var proc = _proc;
+            _proc = null;
+            _stdin = null;
+            _exe = null;
+            if (proc is null) return;
+            try
+            {
+                if (!proc.HasExited && !proc.WaitForExit(400))
+                    proc.Kill(entireProcessTree: true);
+            }
+            catch
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { /* already gone */ }
+            }
+            try { proc.Dispose(); } catch { /* already disposed */ }
+        }
+
+        public void Dispose()
+        {
+            Reset();
+            _io.Dispose();
+        }
     }
+
+    private static readonly BrewSession Session = new();
 }

@@ -26,6 +26,11 @@ public static class SelfProtection
 
     private static readonly object Gate = new();
     private static byte[]? _savedDescriptor;
+    /// <summary>Handle opened BEFORE the DACL is tightened, holding WRITE_DAC.
+    /// Windows checks access when a handle is opened, not on every use, so this
+    /// handle stays valid after the new DACL removes WRITE_DAC from the user —
+    /// giving Unshield() a way back without leaving the user a way to tamper.</summary>
+    private static IntPtr _restoreHandle;
 
     /// <summary>Applies the deny-TERMINATE shield. Returns false (harmlessly)
     /// when the security APIs refuse; the lockout then leans on the keyboard
@@ -78,18 +83,32 @@ public static class SelfProtection
                 var everyone = new byte[12]; // S-1-1-0: revision, count=1, auth=5, rid=0
                 WriteSid(everyone, 1, new uint[] { 0 });
 
+                // Open a WRITE_DAC escape handle while the original DACL is still
+                // in force. If that fails, fall back to granting WRITE_DAC to the
+                // user so unlocking can never be bricked by a shield we cannot undo.
+                _restoreHandle = OpenProcess(WriteDac | ReadControl | Synchronize,
+                                             false, (uint)Environment.ProcessId);
                 var user = System.Security.Principal.WindowsIdentity.GetCurrent().User;
                 if (user is null) return Fail("no user sid");
                 var userSid = new byte[user.BinaryLength];
                 user.GetBinaryForm(userSid, 0);
 
-                var newAcl = BuildAcl(new[] { (everyone, KeepMask), (userSid, KeepMask | WriteDac) });
+                var aces = _restoreHandle != IntPtr.Zero
+                    ? new[] { (everyone, KeepMask) }
+                    : new[] { (everyone, KeepMask), (userSid, KeepMask | WriteDac) };
+                var newAcl = BuildAcl(aces);
                 var selfRelative = BuildSelfRelativeSd(newAcl);
 
-                if (!SetKernelObjectSecurity(handle, DaclSecurityInformation, selfRelative)) return Fail("apply");
+                if (!SetKernelObjectSecurity(handle, DaclSecurityInformation, selfRelative))
+                {
+                    if (_restoreHandle != IntPtr.Zero) CloseHandle(_restoreHandle);
+                    _restoreHandle = IntPtr.Zero;
+                    return Fail("apply");
+                }
 
                 _savedDescriptor = original;
-                App.DevLog("self shield up: TERMINATE granted to nobody");
+                App.DevLog("self shield up: TERMINATE and WRITE_DAC granted to nobody"
+                           + (_restoreHandle != IntPtr.Zero ? " (private restore handle held)" : " (user restore fallback)"));
                 DumpDacl("after shield");
                 return true;
             }
@@ -112,8 +131,13 @@ public static class SelfProtection
             _savedDescriptor = null;
             try
             {
-                var handle = GetCurrentProcess();
+                var handle = _restoreHandle != IntPtr.Zero ? _restoreHandle : GetCurrentProcess();
                 _ = SetKernelObjectSecurity(handle, DaclSecurityInformation, saved);
+                if (_restoreHandle != IntPtr.Zero)
+                {
+                    CloseHandle(_restoreHandle);
+                    _restoreHandle = IntPtr.Zero;
+                }
                 App.DevLog("self shield down");
             }
             catch (Exception ex)
@@ -253,6 +277,12 @@ public static class SelfProtection
 
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetCurrentProcess();
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, uint processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
 
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool GetKernelObjectSecurity(

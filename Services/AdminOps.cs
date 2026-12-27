@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using System.Security.AccessControl;
 using Microsoft.Win32;
 
 namespace SevenEndpoint.Console.Services;
@@ -24,6 +25,7 @@ public static class AdminOps
                 "task" => SetTask(payloadJson),
                 "remove-app" => RemoveApp(payloadJson),
                 "boost" => Boost(payloadJson),
+                "grant-policy-access" => GrantPolicyAccess(),
                 _ => Fail("unknown operation: " + verb),
             };
         }
@@ -32,6 +34,35 @@ public static class AdminOps
             App.DevLog($"admin op '{verb}' failed — {ex.Message}");
             return Fail(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// One-time elevation for maximum lock mode: creates the two HKCU policy
+    /// hives if missing and grants the signed-in user write/delete on them.
+    /// Windows 11 defaults those hives to SYSTEM/Administrators only, without
+    /// this the anti-logoff / anti-regedit policy layer cannot land in a
+    /// user-level install. The elevated worker does nothing else.
+    /// </summary>
+    private static Elevation.OpResult GrantPolicyAccess()
+    {
+        var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User
+                  ?? throw new InvalidOperationException("no user SID");
+        const RegistryRights rights =
+            RegistryRights.ReadKey | RegistryRights.SetValue |
+            RegistryRights.CreateSubKey | RegistryRights.Delete;
+
+        foreach (var path in new[] { LockHardening.SystemPolicies, LockHardening.ExplorerPolicies })
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(path, writable: true)
+                            ?? throw new InvalidOperationException("cannot create " + path);
+            var sec = key.GetAccessControl();
+            sec.AddAccessRule(new RegistryAccessRule(sid, rights,
+                InheritanceFlags.None, PropagationFlags.None, AccessControlType.Allow));
+            key.SetAccessControl(sec);
+        }
+        App.DevLog("policy access granted to current user");
+        LockStateVault.Audit("policy access granted");
+        return Ok("policy access granted");
     }
 
     private static Elevation.OpResult Ok(string message = "") =>

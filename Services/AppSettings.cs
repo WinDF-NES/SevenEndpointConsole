@@ -734,6 +734,9 @@ public static class AppSettings
     public static void SetLockUntilUtc(string? value)
     {
         LockUntilUtc = value;
+        // Mirror into the independent registry vault so deleting or rolling back
+        // settings.json cannot drop an armed lockout.
+        LockStateVault.Write(value);
         Save();
     }
 
@@ -903,7 +906,10 @@ public static class AppSettings
             // the round trip, while 0 still means "never lock" for files written
             // by older builds.
             if (data.LockMinutes is int lm && lm >= -1) LockMinutes = lm;
-            LockUntilUtc = string.IsNullOrEmpty(data.LockUntilUtc) ? null : data.LockUntilUtc;
+            // The stricter of settings.json and the registry vault wins, so
+            // tampering with either store alone cannot lift a lockout.
+            LockUntilUtc = LockStateVault.Merge(
+                string.IsNullOrEmpty(data.LockUntilUtc) ? null : data.LockUntilUtc);
 
             QuietEnabled = data.QuietEnabled == true;
             if (!string.IsNullOrEmpty(data.QuietStart)) QuietStart = NormalizeClock(data.QuietStart!);

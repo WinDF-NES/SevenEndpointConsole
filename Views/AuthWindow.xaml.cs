@@ -351,6 +351,7 @@ public sealed partial class AuthWindow : Window
             // In hard mode every key is swallowed except for this window: a
             // password that cannot be typed is not a password.
             KeyboardBlock.AllowWindow(hwnd, true);
+            LockScreenFortress.AllowWindow(hwnd, true);
             // Correction pass for whatever the first live layout changed; a
             // no-op when the hidden sizing already landed exactly.
             FitSize();
@@ -362,6 +363,7 @@ public sealed partial class AuthWindow : Window
             _poll?.Stop();
             _poll = null;
             try { KeyboardBlock.AllowWindow(hwnd, false); } catch { }
+            try { LockScreenFortress.AllowWindow(hwnd, false); } catch { }
         }
     }
 

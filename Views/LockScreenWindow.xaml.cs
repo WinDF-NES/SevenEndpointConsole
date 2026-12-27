@@ -137,6 +137,7 @@ public sealed partial class LockScreenWindow : Window
         StopRecoverWatchdog();
         StopDriveWatch();
         try { KeyboardBlock.AllowWindow(_hwnd, false); } catch { }
+        try { LockScreenFortress.AllowWindow(_hwnd, false); } catch { }
         RecoverFinished?.Invoke();
     }
 
@@ -421,6 +422,7 @@ public sealed partial class LockScreenWindow : Window
         // open, so Esc and the arrows work: Win and the Alt+Tab family stay
         // swallowed even then, and the screen has no text field to type into.
         try { KeyboardBlock.AllowWindow(_hwnd, true); } catch { }
+        try { LockScreenFortress.AllowWindow(_hwnd, true); } catch { }
         ShowRecoverPick(animated: true);
 
         // The whole overlay rises into place: backdrop fades, content slides up.
@@ -466,6 +468,7 @@ public sealed partial class LockScreenWindow : Window
         // keyboard while its recovery page is gone is a screen that is not
         // disabled any more.
         try { KeyboardBlock.AllowWindow(_hwnd, false); } catch { }
+        try { LockScreenFortress.AllowWindow(_hwnd, false); } catch { }
         ShiftRecover(from: 0, to: 26, ms: 220);
         FadeRecover(RecoverOverlay, to: 0, ms: 220, onDone: () =>
         {

@@ -8,70 +8,116 @@ namespace SevenEndpoint.Console.Services;
 /// Hardening applied while the full-screen lockout is up. The SAS screen
 /// (Ctrl+Alt+Del) itself cannot be removed without a signed kernel driver —
 /// that is a Windows security boundary no user-mode app may cross. What CAN be
-/// done is starve that screen of every tool: these four standard policy keys
-/// strip Task Manager, password change, lock and fast user switching from it,
-/// leaving sign-out as the only escape — and the lockout deadline is persisted,
-/// so even that route lands the next session back inside the same countdown.
+/// done is starve that screen of every escape: the System policy keys strip
+/// Task Manager, password change, lock, fast user switching, Registry Editor
+/// and the command prompt; the Explorer policy keys remove Logoff and Shut Down
+/// as well as Run, Search and task-bar context menus.
 /// <para>
-/// These keys live under HKCU Policies, which on Windows 11 grants WriteKey only
+/// These keys live under HKCU Policies, which by default grants WriteKey only
 /// to SYSTEM and Administrators — an unelevated process gets
 /// UnauthorizedAccessException even though the account is an administrator. So
-/// this layer engages only when the console itself runs elevated; unelevated it
-/// logs a miss and the lockout leans on the keyboard hook and the process DACL.
-/// (Measured, not assumed: the earlier note here claimed a normal process could
-/// write these keys, and the dev log proved otherwise.)
+/// this layer engages only when the console runs elevated or when policy write
+/// access has been granted once through <see cref="GrantPolicyAccess"/>;
+/// otherwise it logs a miss and the lockout leans on the keyboard/mouse hooks,
+/// ShutdownBlockReason, the process DACL and the mirrored deadline vault.
 /// </para>
 /// <para>
-/// The pre-existing values are remembered and restored on release; a process
-/// killed mid-lockout leaves them set, so the next launch cleans up before
-/// deciding whether the lock is still armed.
+/// Pre-existing values are remembered and restored on release; a process killed
+/// mid-lockout leaves them set, so the next launch cleans up before deciding
+/// whether the lock is still armed.
 /// </para>
 /// </summary>
 public static class LockHardening
 {
-    private const string PoliciesKey =
+    internal const string SystemPolicies =
         @"Software\Microsoft\Windows\CurrentVersion\Policies\System";
+    internal const string ExplorerPolicies =
+        @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer";
 
-    /// <summary>Policy value name → what it means for the SAS screen.</summary>
-    private static readonly string[] ValueNames =
+    private static readonly (string Path, string Name, string Meaning)[] Keys =
     {
-        "DisableTaskMgr",        // Task Manager — the process-killer
-        "DisableChangePassword", // Change a password
-        "DisableLockWorkstation",// Lock — pointless while our screen is up
-        "HideFastUserSwitching", // Switch user
+        // ---- Ctrl+Alt+Del / System ----
+        (SystemPolicies, "DisableTaskMgr", "Task Manager — the process-killer"),
+        (SystemPolicies, "DisableChangePassword", "Change a password"),
+        (SystemPolicies, "DisableLockWorkstation", "Lock — pointless while our screen is up"),
+        (SystemPolicies, "HideFastUserSwitching", "Switch user"),
+        (SystemPolicies, "DisableRegistryTools", "Registry Editor — policy rollback"),
+        (SystemPolicies, "DisableCMD", "Command prompt / batch rollback"),
+        (SystemPolicies, "NoDispSettingsPage", "Display settings page"),
+        // ---- Start / Explorer / SAS power menu ----
+        (ExplorerPolicies, "NoLogoff", "Logoff from SAS, Start and command line"),
+        (ExplorerPolicies, "NoClose", "Shut down from Start / SAS power menu"),
+        (ExplorerPolicies, "NoRun", "Run dialog"),
+        (ExplorerPolicies, "NoFind", "Search"),
+        (ExplorerPolicies, "NoSetTaskbar", "Task bar settings"),
+        (ExplorerPolicies, "NoTrayContextMenu", "Task bar context menu"),
     };
 
     private static readonly Dictionary<string, int?> _saved = new();
     private static bool _engaged;
 
-    /// <summary>Turns the SAS screen into a menu with nothing useful on it.</summary>
+    /// <summary>True when HKCU policy values can be written by this process.</summary>
+    public static bool CanWritePolicies()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(ExplorerPolicies, writable: true);
+            return key is not null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// One-time elevation: creates the policy keys if missing and grants the
+    /// current user WriteKey/SetValue on both HKCU policy hives. Called from the
+    /// "maximum lock" setup action, never implicitly during a lockout. Without
+    /// this, HKCU Policies is admin-only on Windows 11 and the policy layer
+    /// silently stays off in a user-level install.
+    /// </summary>
+    public static string? GrantPolicyAccess()
+    {
+        return Elevation.Run("grant-policy-access", new { });
+    }
+
+    /// <summary>Turns the SAS and Start menus into dead ends.</summary>
     public static void Engage()
     {
         if (_engaged) return;
         _engaged = true;
 
-        try
+        var applied = 0;
+        foreach (var (path, name, _) in Keys)
         {
-            using var key = Registry.CurrentUser.CreateSubKey(PoliciesKey, writable: true);
-            if (key is null) return;
-
-            foreach (var name in ValueNames)
+            try
             {
-                _saved[name] = key.GetValue(name) is int v ? v : null;
+                using var key = Registry.CurrentUser.CreateSubKey(path, writable: true);
+                if (key is null) continue;
+                var id = path + "\\" + name;
+                _saved[id] = key.GetValue(name) is int v ? v : null;
                 key.SetValue(name, 1, RegistryValueKind.DWord);
+                applied++;
             }
-            App.DevLog("lock hardening engaged: SAS screen options stripped");
+            catch (UnauthorizedAccessException)
+            {
+                // Expected on an unelevated, ungranted install: log once below.
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("lock hardening set " + name + " failed: " + ex.Message);
+            }
         }
-        catch (UnauthorizedAccessException)
+
+        if (applied > 0)
         {
-            // The one failure worth naming in the log: nothing is broken, the
-            // process simply is not elevated and this policy hive is not ours
-            // to write. Say so instead of a bare "denied".
-            App.DevLog("lock hardening skipped: needs an elevated run (HKCU Policies is admin-only)");
+            App.DevLog($"lock hardening engaged: {applied}/{Keys.Length} policy values applied");
+            LockStateVault.Audit($"policy engaged {applied}/{Keys.Length}");
         }
-        catch (Exception ex)
+        else
         {
-            App.DevLog("lock hardening engage failed: " + ex.Message);
+            App.DevLog("lock hardening skipped: HKCU Policies needs elevation or GrantPolicyAccess()");
         }
     }
 
@@ -81,21 +127,20 @@ public static class LockHardening
     {
         if (!_engaged)
         {
-            // Not engaged in this run: nothing to restore, but a previous run
-            // may have died mid-lockout with the values still set.
             ClearAll();
             return;
         }
 
         _engaged = false;
-        try
+        var restored = 0;
+        foreach (var (path, name, _) in Keys)
         {
-            using var key = Registry.CurrentUser.CreateSubKey(PoliciesKey, writable: true);
-            if (key is null) return;
-
-            foreach (var name in ValueNames)
+            var id = path + "\\" + name;
+            try
             {
-                if (_saved.TryGetValue(name, out var previous) && previous is int restore)
+                using var key = Registry.CurrentUser.CreateSubKey(path, writable: true);
+                if (key is null) continue;
+                if (_saved.TryGetValue(id, out var previous) && previous is int restore)
                 {
                     key.SetValue(name, restore, RegistryValueKind.DWord);
                 }
@@ -103,38 +148,49 @@ public static class LockHardening
                 {
                     key.DeleteValue(name, throwOnMissingValue: false);
                 }
+                restored++;
             }
-            _saved.Clear();
-            App.DevLog("lock hardening released");
+            catch (Exception ex)
+            {
+                App.DevLog("lock hardening restore " + name + " failed: " + ex.Message);
+            }
         }
-        catch (Exception ex)
-        {
-            App.DevLog("lock hardening release failed: " + ex.Message);
-        }
+        _saved.Clear();
+        App.DevLog($"lock hardening released ({restored}/{Keys.Length})");
     }
 
     /// <summary>Deletes the hardening values outright, forgetting any saved
     /// originals. Used at startup when nothing is armed.</summary>
     private static void ClearAll()
     {
-        try
+        var cleared = 0;
+        foreach (var (path, name, _) in Keys)
         {
-            using var key = Registry.CurrentUser.OpenSubKey(PoliciesKey, writable: true);
-            if (key is null) return;
-
-            foreach (var name in ValueNames)
+            try
             {
+                using var key = Registry.CurrentUser.OpenSubKey(path, writable: true);
+                if (key is null) continue;
                 // Only delete what looks like ours: a machine that genuinely
                 // had the group policies enabled keeps them.
                 if (key.GetValue(name) is int v && v == 1)
                 {
                     key.DeleteValue(name, throwOnMissingValue: false);
+                    cleared++;
                 }
             }
+            catch (UnauthorizedAccessException)
+            {
+                // Nothing to do without policy write access.
+            }
+            catch (Exception ex)
+            {
+                App.DevLog("lock hardening cleanup failed: " + ex.Message);
+            }
         }
-        catch (Exception ex)
+        if (cleared > 0)
         {
-            App.DevLog("lock hardening cleanup failed: " + ex.Message);
+            App.DevLog($"lock hardening cleaned up {cleared} stale policy value(s)");
+            LockStateVault.Audit($"policy cleanup {cleared}");
         }
     }
 }

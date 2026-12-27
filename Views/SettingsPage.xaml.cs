@@ -665,6 +665,37 @@ public sealed partial class SettingsPage : Page
             RuleToggle("rule_selfprotect", T("Rule_SelfProtect"))));
         ProtectionPanel.Children.Add(NewCard(T("Rule_LockHarden"), T("Rule_LockHardenDesc"),
             RuleToggle("rule_lockharden", T("Rule_LockHarden"))));
+        ProtectionPanel.Children.Add(NewCard(T("Rule_Fortress"), T("Rule_FortressDesc"),
+            RuleToggle("rule_fortress", T("Rule_Fortress"))));
+        var grantPolicy = new Button
+        {
+            Content = T("Rule_PolicyGrantBtn"),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        AutomationProperties.SetName(grantPolicy, T("Rule_PolicyGrantBtn"));
+        grantPolicy.Click += async (s, e) =>
+        {
+            var err = await Task.Run(() => LockHardening.GrantPolicyAccess());
+            var msg = err is null
+                ? T("Rule_PolicyGrantOk")
+                : string.Format(T("Rule_PolicyGrantFail"), err);
+            try
+            {
+                var dlg = new ContentDialog
+                {
+                    Title = T("Rule_PolicyGrant"),
+                    Content = msg,
+                    CloseButtonText = "确定",
+                    XamlRoot = XamlRoot,
+                };
+                await dlg.ShowAsync();
+            }
+            catch
+            {
+                App.DevLog("policy grant result: " + msg);
+            }
+        };
+        ProtectionPanel.Children.Add(NewCard(T("Rule_PolicyGrant"), T("Rule_PolicyGrantDesc"), grantPolicy));
         // Process anti-kill: shared with the fleet console's "Enable anti-kill"
         // policy — one persisted field, so a hard-killed client restarts straight
         // away (no crash-diagnostics recovery) wherever the switch was flipped.

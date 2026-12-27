@@ -65,7 +65,9 @@ public static class LockScreenHost
 
         if (Windows.Count == 0)
         {
-            foreach (var bounds in MonitorBounds())
+            var lockHwnds = new List<IntPtr>();
+            var monitors = MonitorBounds();
+            foreach (var bounds in monitors)
             {
                 try
                 {
@@ -75,6 +77,7 @@ public static class LockScreenHost
                     window.UnlockRequested += OnUnlockRequested;
                     window.RecoverFinished += OnRecoverFinished;
                     Windows.Add(window);
+                    lockHwnds.Add(WinRT.Interop.WindowNative.GetWindowHandle(window));
                 }
                 catch (Exception ex)
                 {
@@ -84,6 +87,9 @@ public static class LockScreenHost
 
             if (Windows.Count > 0)
             {
+                // Second independent deadline store + logon-triggered watchdog.
+                LockStateVault.EnsureLogonTask();
+                LockStateVault.Audit("lock screen raised");
                 App.DevLog($"lock screen shown on {Windows.Count} display(s)");
                 // Sampled before the first tick: a key that was already there
                 // must not be mistaken for one that just arrived.
@@ -116,6 +122,13 @@ public static class LockScreenHost
                 {
                     LockHardening.Engage();
                 }
+                // Desktop perimeter: hide every taskbar, clip the cursor,
+                // swallow mouse input, block capture / sign-out / sleep, wipe
+                // the clipboard. Everything is reversed on recovery.
+                if (AppSettings.Flag("rule_fortress", true))
+                {
+                    LockScreenFortress.Start(lockHwnds, monitors[0]);
+                }
                 // A window that was already pinned would float over the screen.
                 TopmostSanction.ClearOthers();
                 _sanctionTick = 0;
@@ -140,6 +153,8 @@ public static class LockScreenHost
 
     private static void Refresh()
     {
+        LockScreenFortress.Tick();
+
         // Recovery beats a lockout: a drive carrying the recovery marker lifts
         // the countdown the moment it is seen, no password. It does not lift the
         // daily quiet window on its own — a drive left in a port all day is not
@@ -342,9 +357,11 @@ public static class LockScreenHost
     {
         _timer?.Stop();
         _timer = null;
+        LockScreenFortress.Stop();
         KeyboardBlock.Stop();
         SelfProtection.Unshield();
         LockHardening.Relax();
+        LockStateVault.Audit("lock screen lowered");
 
         var wasShowing = Windows.Count > 0;
         foreach (var window in Windows.ToArray())

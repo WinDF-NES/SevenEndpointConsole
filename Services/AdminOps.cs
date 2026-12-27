@@ -99,7 +99,10 @@ public static class AdminOps
 
         var status = OfflineGuard.ProbeElevated();
         if (status.ProtectionOn && status.PinProtector)
+        {
+            if (PinVault.Load() != pin) PinVault.Save(pin);
             return Ok("already protected with TPM+PIN; recovery password unchanged");
+        }
 
         // 1. Numerical password protector and offline export of the 48 digits.
         var protectors = RunTool("manage-bde", "-protectors", "-get", "C:");
@@ -150,6 +153,7 @@ public static class AdminOps
             if (!resume.Ok) return Fail("enable BitLocker protection: " + resume.Message);
         }
 
+        PinVault.Save(pin);
         LockStateVault.Audit("bitlocker tpm+pin enabled");
         return Ok("BitLocker TPM+PIN enabled. Recovery password exported to " + recoveryPath);
     }
@@ -230,7 +234,15 @@ public static class AdminOps
                 return Fail("create service: " + created.Message);
             }
             RunTool("sc.exe", "description", OfflineGuard.GuardServiceName,
-                "Protects the lock state and policies across Safe Mode and logons");
+                "Protects the lock state, policies and BitLocker across Safe Mode and logons");
+
+            // Restart automatically if the service is crashed or killed.
+            RunTool("sc.exe", "failure", OfflineGuard.GuardServiceName,
+                "reset=", "0", "actions=", "restart/5000/restart/5000/restart/5000");
+            using (var guard = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\SevenEndpoint\Guard", true))
+            {
+                guard?.SetValue("AllowStop", 0, RegistryValueKind.DWord);
+            }
 
             foreach (var profile in new[] { "Minimal", "Network" })
             {
@@ -245,6 +257,12 @@ public static class AdminOps
         }
         else
         {
+            // The service refuses ad-hoc STOP; grant one-time stop permission
+            // through the HKLM uninstall flag before issuing sc stop.
+            using (var guard = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\SevenEndpoint\Guard", true))
+            {
+                guard?.SetValue("AllowStop", 1, RegistryValueKind.DWord);
+            }
             RunTool("sc.exe", "stop", OfflineGuard.GuardServiceName);
             foreach (var profile in new[] { "Minimal", "Network" })
             {
@@ -253,6 +271,11 @@ public static class AdminOps
                 baseKey?.DeleteSubKeyTree(OfflineGuard.GuardServiceName, throwOnMissingSubKey: false);
             }
             var del = RunTool("sc.exe", "delete", OfflineGuard.GuardServiceName);
+            PinVault.Clear();
+            using (var guard = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\SevenEndpoint\Guard", writable: true))
+            {
+                guard?.DeleteValue("AllowStop", throwOnMissingValue: false);
+            }
             LockStateVault.Audit("safeboot guard removed");
             return del.Ok ? Ok("SafeBoot guard removed") : Fail("delete service: " + del.Message);
         }

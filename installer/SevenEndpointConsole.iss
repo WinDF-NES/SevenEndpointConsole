@@ -1,5 +1,5 @@
 ﻿#define MyAppName "SevenEndpoint Console"
-#define MyAppVersion "1.5.4"
+#define MyAppVersion "1.5.5"
 #define MyAppPublisher "NewEra Studio"
 #define MyAppExeName "SevenEndpointConsole.exe"
 
@@ -69,4 +69,15 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 function ShouldLaunchAfterUpdate: Boolean;
 begin
   Result := (not WizardSilent) or (ExpandConstant('{param:UPDATE}') <> '');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  // v1.5.4's guard service accepts STOP; release the EXE before replacing it.
+  // v1.5.5's service refuses ad-hoc STOP and is upgraded via the settings page.
+  if CurStep = ssInstall then
+  begin
+    Exec(ExpandConstant('{sys}\sc.exe'), 'stop SevenEndpointGuard', '',
+      SW_HIDE, ewWaitUntilTerminated, 5000);
+  end;
 end;

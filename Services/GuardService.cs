@@ -46,8 +46,11 @@ public static class GuardService
 
     private static readonly ManualResetEventSlim StopRequested = new(false);
     private static readonly Dictionary<string, string> Deadlines = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> Released = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> Policed = new(StringComparer.OrdinalIgnoreCase);
     private static IntPtr _statusHandle;
     private static DateTime _lastRaise = DateTime.MinValue;
+    private static DateTime _lastBitLockerCheck = DateTime.MinValue;
 
     public static bool TryRun(string[] args)
     {
@@ -171,11 +174,37 @@ public static class GuardService
 
     private static void Handler(int control, int eventType, IntPtr eventData, IntPtr context)
     {
-        if (control == 1 /* SERVICE_CONTROL_STOP */ || control == 5 /* SHUTDOWN */)
+        if (control == 5 /* SERVICE_CONTROL_SHUTDOWN */)
         {
             StopRequested.Set();
             Report(SERVICE_STOPPED, 0);
+            return;
         }
+        if (control == 1 /* SERVICE_CONTROL_STOP */)
+        {
+            // Reject ad-hoc "sc stop SevenEndpointGuard" during an armed lockout.
+            // Only the uninstall path (which writes AllowStop under HKLM) can
+            // stop the service, and Windows shutdown always can.
+            if (!StopAllowed())
+            {
+                Audit("blocked ad-hoc service stop request");
+                Report(SERVICE_RUNNING, 0);
+                return;
+            }
+            StopRequested.Set();
+            Report(SERVICE_STOPPED, 0);
+        }
+    }
+
+    private static bool StopAllowed()
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(
+                @"SOFTWARE\SevenEndpoint\Guard", writable: false);
+            return key?.GetValue("AllowStop") is int v && v == 1;
+        }
+        catch { return false; }
     }
 
     private static void ServiceMain(int argc, IntPtr argv)
@@ -191,7 +220,12 @@ public static class GuardService
                 try
                 {
                     if (OfflineGuard.SafeBootMode == 0) StripSafeBootFlag();
-                    SweepUsers();
+                    var anyActive = SweepUsers();
+                    if (anyActive && DateTime.UtcNow - _lastBitLockerCheck >= TimeSpan.FromSeconds(10))
+                    {
+                        _lastBitLockerCheck = DateTime.UtcNow;
+                        GuardBitLocker();
+                    }
                     if (OfflineGuard.InSafeMode) RaiseConsoleInSessions();
                 }
                 catch (Exception ex)
@@ -238,11 +272,15 @@ public static class GuardService
         }
     }
 
-    private static void SweepUsers()
+    /// <summary>Returns true when any loaded user hive carries an armed,
+    /// unexpired lockout. Honours the recovery-drive release proof and expiry
+    /// so a legitimate unlock can never be re-locked by this service.</summary>
+    private static bool SweepUsers()
     {
         using var hku = Registry.Users.OpenSubKey("");
-        if (hku is null) return;
+        if (hku is null) return false;
 
+        var anyActive = false;
         foreach (var sid in hku.GetSubKeyNames())
         {
             if (!sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) ||
@@ -254,14 +292,47 @@ public static class GuardService
                     sid + @"\Software\SevenEndpoint\LockGuard", writable: true);
                 if (key is null) continue;
 
+                var proof = key.GetValue("ReleaseProof") as string;
                 var deadline = key.GetValue("Deadline") as string;
+
+                if (LockStateVault.VerifyReleaseProof(proof))
+                {
+                    if (Released.Add(sid))
+                    {
+                        Deadlines.Remove(sid);
+                        RelaxPolicies(sid);
+                        Audit($"honoured recovery-drive release for {sid}");
+                    }
+                    continue;
+                }
+
+                if (!string.IsNullOrEmpty(deadline) && !LockStateVault.IsActive(deadline))
+                {
+                    if (Released.Add(sid))
+                    {
+                        Deadlines.Remove(sid);
+                        RelaxPolicies(sid);
+                        Audit($"lockout expired for {sid}");
+                    }
+                    continue;
+                }
+                Released.Remove(sid);
+
                 if (string.IsNullOrEmpty(deadline))
                 {
-                    if (Deadlines.TryGetValue(sid, out var saved))
+                    if (Deadlines.TryGetValue(sid, out var saved) && LockStateVault.IsActive(saved))
                     {
                         key.SetValue("Deadline", saved, RegistryValueKind.String);
                         key.SetValue("LastArmedUtc", DateTime.UtcNow.ToString("o"), RegistryValueKind.String);
                         Audit($"restored registry deadline for {sid}");
+                        anyActive = true;
+                        RestoreSettingsJson(sid, saved);
+                        EnsurePolicies(sid);
+                    }
+                    else
+                    {
+                        Deadlines.Remove(sid);
+                        RelaxPolicies(sid);
                     }
                     continue;
                 }
@@ -272,7 +343,14 @@ public static class GuardService
                     Deadlines[sid] = deadline;
                 }
                 var strict = Deadlines[sid];
+                if (!LockStateVault.IsActive(strict))
+                {
+                    Deadlines.Remove(sid);
+                    RelaxPolicies(sid);
+                    continue;
+                }
 
+                anyActive = true;
                 RestoreSettingsJson(sid, strict);
                 EnsurePolicies(sid);
             }
@@ -281,6 +359,7 @@ public static class GuardService
                 Audit($"sweep {sid}: {ex.Message}");
             }
         }
+        return anyActive;
     }
 
     private static void RestoreSettingsJson(string sid, string deadline)
@@ -322,28 +401,140 @@ public static class GuardService
         catch { return null; }
     }
 
+    private static readonly (string SubKey, string[] Names)[] PolicyValues =
+    {
+        (@"\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer",
+            new[] { "NoLogoff", "NoClose", "NoRun", "NoFind" }),
+        (@"\Software\Microsoft\Windows\CurrentVersion\Policies\System",
+            new[] { "DisableChangePassword", "DisableLockWorkstation" }),
+    };
+
     private static void EnsurePolicies(string sid)
     {
         try
         {
-            using var explorer = Registry.Users.CreateSubKey(
-                sid + @"\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", true);
-            if (explorer is not null)
+            foreach (var (subKey, names) in PolicyValues)
             {
-                explorer.SetValue("NoLogoff", 1, RegistryValueKind.DWord);
-                explorer.SetValue("NoClose", 1, RegistryValueKind.DWord);
-                explorer.SetValue("NoRun", 1, RegistryValueKind.DWord);
-                explorer.SetValue("NoFind", 1, RegistryValueKind.DWord);
+                using var key = Registry.Users.CreateSubKey(sid + subKey, true);
+                if (key is null) continue;
+                foreach (var name in names)
+                    key.SetValue(name, 1, RegistryValueKind.DWord);
             }
-            using var system = Registry.Users.CreateSubKey(
-                sid + @"\Software\Microsoft\Windows\CurrentVersion\Policies\System", true);
-            if (system is not null)
-            {
-                system.SetValue("DisableChangePassword", 1, RegistryValueKind.DWord);
-                system.SetValue("DisableLockWorkstation", 1, RegistryValueKind.DWord);
-            }
+            Policed.Add(sid);
         }
         catch { }
+    }
+
+    /// <summary>Undoes policy keys this service wrote once the lock is lifted,
+    /// deleting only values equal to 1 so unrelated group policy is untouched.</summary>
+    private static void RelaxPolicies(string sid)
+    {
+        if (!Policed.Remove(sid)) return;
+        try
+        {
+            foreach (var (subKey, names) in PolicyValues)
+            {
+                using var key = Registry.Users.OpenSubKey(sid + subKey, writable: true);
+                if (key is null) continue;
+                foreach (var name in names)
+                {
+                    if (key.GetValue(name) is int v && v == 1)
+                        key.DeleteValue(name, throwOnMissingValue: false);
+                }
+            }
+            Audit($"relaxed policies for {sid}");
+        }
+        catch (Exception ex)
+        {
+            Audit($"relax policies {sid}: {ex.Message}");
+        }
+    }
+
+    // ===================== BitLocker runtime guard =====================
+
+    private const string GuardKey = @"SOFTWARE\SevenEndpoint\Guard";
+    private const string PinBlobValue = "PinBlob";
+
+    /// <summary>While any lockout is armed, undo a live-session attempt to
+    /// suspend BitLocker protection, remove the TPM+PIN protector, or start
+    /// an offline decryption. None of this runs after a normal unlock.</summary>
+    private static void GuardBitLocker()
+    {
+        var volume = RunTool("manage-bde.exe", "-status", "C:");
+        var protectors = RunTool("manage-bde.exe", "-protectors", "-get", "C:");
+        if (string.IsNullOrEmpty(volume) || string.IsNullOrEmpty(protectors)) return;
+        if (volume.Contains("没有运行", StringComparison.OrdinalIgnoreCase) ||
+            volume.Contains("not found", StringComparison.OrdinalIgnoreCase)) return;
+
+        var suspended =
+            Regex.IsMatch(volume, @"保护状态\s*:\s*已关闭", RegexOptions.IgnoreCase) ||
+            Regex.IsMatch(volume, @"Protection Status\s*:\s*Protection Off", RegexOptions.IgnoreCase);
+        var decrypting =
+            Regex.IsMatch(volume, @"解密进行中|正在解密", RegexOptions.IgnoreCase) ||
+            Regex.IsMatch(volume, @"Decryption in Progress", RegexOptions.IgnoreCase);
+        if (suspended || decrypting)
+        {
+            var enable = RunTool("manage-bde.exe", "-protectors", "-enable", "C:");
+            Audit($"BitLocker {(suspended ? "suspension" : "decryption")} reversed: " +
+                  (string.IsNullOrEmpty(enable) ? "ok" : enable.Trim()));
+        }
+
+        var hasPin = Regex.IsMatch(protectors, @"TPM \+ PIN|TPM And PIN", RegexOptions.IgnoreCase);
+        if (!hasPin)
+        {
+            var pin = LoadPin();
+            if (!string.IsNullOrEmpty(pin))
+            {
+                var added = AddTpmAndPin(pin!);
+                Audit("restored TPM+PIN protector: " + (added.Ok ? "ok" : added.Message));
+            }
+        }
+    }
+
+    private static string? LoadPin()
+    {
+        try { return PinVault.Load(); }
+        catch (Exception ex)
+        {
+            Audit("load pin: " + ex.Message);
+            return null;
+        }
+    }
+
+    private static (bool Ok, string Message) AddTpmAndPin(string pin)
+    {
+        var command =
+            "$p = [Console]::In.ReadLine() | ConvertTo-SecureString -AsPlainText -Force; " +
+            "Add-BitLockerKeyProtector -MountPoint 'C:' -TPMAndPINProtector -Pin $p -ErrorAction Stop";
+        var psi = new ProcessStartInfo("powershell.exe")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        psi.ArgumentList.Add("-NoProfile");
+        psi.ArgumentList.Add("-NonInteractive");
+        psi.ArgumentList.Add("-ExecutionPolicy");
+        psi.ArgumentList.Add("Bypass");
+        psi.ArgumentList.Add("-Command");
+        psi.ArgumentList.Add(command);
+        try
+        {
+            using var p = Process.Start(psi);
+            if (p is null) return (false, "cannot start powershell");
+            p.StandardInput.WriteLine(pin);
+            p.StandardInput.Flush();
+            p.StandardInput.Close();
+            var stdout = p.StandardOutput.ReadToEnd();
+            var stderr = p.StandardError.ReadToEnd();
+            if (!p.WaitForExit(60_000)) { try { p.Kill(true); } catch { } return (false, "timed out"); }
+            return p.ExitCode == 0
+                ? (true, stdout.Trim())
+                : (false, (stderr + "\n" + stdout).Trim());
+        }
+        catch (Exception ex) { return (false, ex.Message); }
     }
 
     private static string Stricter(string a, string b)

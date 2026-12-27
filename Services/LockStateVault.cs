@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Win32;
 
@@ -21,8 +23,14 @@ public static class LockStateVault
     private const string VaultKey = @"Software\SevenEndpoint\LockGuard";
     private const string DeadlineValue = "Deadline";
     private const string LastArmedValue = "LastArmedUtc";
+    private const string ReleaseValue = "ReleaseProof";
     public const string Forever = "forever";
     public const string TaskName = "SevenEndpointLockGuard";
+
+    // Shared with the SYSTEM guard service so a legitimate recovery-drive
+    // unlock is distinguishable from simply deleting the Deadline value.
+    private static readonly byte[] ProofKey =
+        Encoding.UTF8.GetBytes("SevenEndpoint.Guard.ReleaseProof.v1.5.5");
 
     private static bool _taskChecked;
 
@@ -35,10 +43,12 @@ public static class LockStateVault
             if (string.IsNullOrEmpty(deadline))
             {
                 key.DeleteValue(DeadlineValue, throwOnMissingValue: false);
+                key.SetValue(ReleaseValue, MakeProof(), RegistryValueKind.String);
                 Audit("release");
             }
             else
             {
+                key.DeleteValue(ReleaseValue, throwOnMissingValue: false);
                 key.SetValue(DeadlineValue, deadline, RegistryValueKind.String);
                 key.SetValue(LastArmedValue, DateTime.UtcNow.ToString("o"), RegistryValueKind.String);
                 Audit("arm " + deadline);
@@ -48,6 +58,47 @@ public static class LockStateVault
         {
             App.DevLog("lock vault write failed: " + ex.Message);
         }
+    }
+
+    private static string MakeProof()
+    {
+        var stamp = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+        var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
+        return stamp + "|" + nonce + "|" + ComputeProof(stamp, nonce, Environment.MachineName);
+    }
+
+    /// <summary>Validates the release proof written by the recovery-drive
+    /// unlock path. Used by the SYSTEM guard service; a plain deletion of
+    /// <c>Deadline</c> carries no proof and is treated as tampering.</summary>
+    public static bool VerifyReleaseProof(string? proof)
+    {
+        if (string.IsNullOrEmpty(proof)) return false;
+        var parts = proof!.Split('|');
+        if (parts.Length != 3) return false;
+        if (!DateTime.TryParse(parts[0], CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind, out var stamp)) return false;
+        if (DateTime.UtcNow - stamp > TimeSpan.FromDays(365)) return false;
+        var expected = ComputeProof(parts[0], parts[1], Environment.MachineName);
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(expected.ToLowerInvariant()),
+            Encoding.UTF8.GetBytes(parts[2].ToLowerInvariant()));
+    }
+
+    private static string ComputeProof(string stamp, string nonce, string machine)
+    {
+        using var hmac = new HMACSHA256(ProofKey);
+        return Convert.ToHexString(hmac.ComputeHash(
+            Encoding.UTF8.GetBytes(stamp + "|" + nonce + "|" + machine))).ToLowerInvariant();
+    }
+
+    /// <summary>True only while a deadline is still in the future (or forever).
+    /// An expired deadline is a released lock, not an armed one.</summary>
+    public static bool IsActive(string? deadline)
+    {
+        if (string.IsNullOrEmpty(deadline)) return false;
+        if (string.Equals(deadline, Forever, StringComparison.Ordinal)) return true;
+        return DateTime.TryParse(deadline, CultureInfo.InvariantCulture,
+                   DateTimeStyles.RoundtripKind, out var until) && until > DateTime.UtcNow;
     }
 
     public static string? Read()

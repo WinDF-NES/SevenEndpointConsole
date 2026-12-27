@@ -17,6 +17,11 @@ public partial class App : Application
     {
         InitializeComponent();
 
+        // Windows 11 ships Segoe Fluent Icons; Windows 10 / LTSC / debloated
+        // images do not, which turns every PUA FontIcon glyph into an empty
+        // box. Register the bundled font before any XAML window is created.
+        Services.FontBootstrap.Ensure();
+
         // Load preferences before anything consults them: the single-instance
         // and diagnostics switches below are developer-mode toggles stored in
         // settings.json, and a crash may land before OnLaunched runs.

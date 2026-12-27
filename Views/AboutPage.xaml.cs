@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -460,21 +461,37 @@ public sealed partial class AboutPage : Page
 
         try
         {
-            var (status, version) = await UpdateService.CheckAsync(AppSettings.Channel);
-
-            // A mirror winning the race leaves its host name behind; append it so
-            // the status line shows which route actually served the check.
+            // One metadata race resolves both the version and the installer
+            // assets, so the prompt and the download always target the same tag.
+            var release = await UpdateService.FetchChannelReleaseAsync(AppSettings.Channel);
             var route = UpdateService.LastSource is { } src ? $" · {src}" : "";
-            UpdateStatusText.Text = (status switch
-            {
-                UpdateStatus.Latest => Localization.T("About_UpdateLatest"),
-                UpdateStatus.Available => $"{Localization.T("About_UpdateFound")}  v{version}",
-                _ => Localization.T("About_UpdateFail"),
-            }) + route;
-            if (status == UpdateStatus.Available)
+            var available = release is not null
+                            && UpdateService.IsNewer(release.Version, AppInfo.Version);
+
+            UpdateStatusText.Text = (release is null
+                ? Localization.T("About_UpdateFail")
+                : available
+                    ? $"{Localization.T("About_UpdateFound")}  v{release.Version}"
+                    : Localization.T("About_UpdateLatest")) + route;
+            if (available)
             {
                 UpdateStatusText.Foreground = Palette.Brush("Accent");
                 UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+
+                var ask = new ContentDialog
+                {
+                    Title = Localization.T("About_UpdateAskTitle"),
+                    Content = Localization.T("About_UpdateAskBody").Replace("{0}", release!.Version),
+                    PrimaryButtonText = Localization.T("About_UpdateInstall"),
+                    SecondaryButtonText = Localization.T("About_UpdateLater"),
+                    DefaultButton = ContentDialogButton.Primary,
+                    XamlRoot = XamlRoot,
+                };
+                ShellTheme.ApplyTo(ask);
+                if (await ask.ShowAsync() == ContentDialogResult.Primary)
+                {
+                    await InstallUpdateCoreAsync(release!);
+                }
             }
         }
         catch (Exception ex)
@@ -486,8 +503,38 @@ public sealed partial class AboutPage : Page
         finally
         {
             // A failed check must never leave the button disabled forever.
+            UpdateProgress.Visibility = Visibility.Collapsed;
             UpdateButton.IsEnabled = true;
             _checking = false;
+        }
+    }
+
+    private async Task InstallUpdateCoreAsync(UpdateRelease release)
+    {
+        UpdateButton.IsEnabled = false;
+        UpdateProgress.Visibility = Visibility.Visible;
+        var progress = new Progress<string>(p => _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            UpdateStatusText.Text = p.StartsWith("downloading", StringComparison.Ordinal)
+                ? Localization.T("About_UpdateDownloading").Replace("{0}",
+                    p.Contains('%') ? p[(p.IndexOf(' ') + 1)..] : "")
+                : p == "verified" ? Localization.T("About_UpdateVerifying")
+                : UpdateStatusText.Text;
+        }));
+
+        try
+        {
+            var installer = await UpdateInstaller.PrepareAsync(release, progress, CancellationToken.None);
+            UpdateStatusText.Text = Localization.T("About_UpdateLaunching");
+            UpdateInstaller.Launch(installer);
+            Application.Current.Exit();
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("about: update install failed — " + ex.Message);
+            UpdateStatusText.Text = Localization.T("About_UpdateInstallFailed").Replace("{0}", ex.Message);
+            UpdateStatusText.Foreground = Palette.Brush("Muted");
+            UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
         }
     }
 

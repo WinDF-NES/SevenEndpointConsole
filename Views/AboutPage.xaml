@@ -276,6 +276,9 @@
                                                Foreground="{ThemeResource Muted}"
                                                TextWrapping="Wrap" Visibility="Collapsed"
                                                Margin="0,4,0,0"/>
+                                    <ProgressBar x:Name="UpdateProgress" IsIndeterminate="True"
+                                                 Visibility="Collapsed" MaxWidth="260"
+                                                 HorizontalAlignment="Left" Margin="0,6,0,0"/>
                                 </StackPanel>
                                 <Button Grid.Column="1" x:Name="UpdateButton"
                                         Content="{Binding Strings.About_Update}"

@@ -15,6 +15,17 @@ public enum UpdateStatus
     Unreachable,
 }
 
+/// <summary>One downloadable file attached to a GitHub Release.</summary>
+public sealed record UpdateAsset(string Name, string Url, long Size, string? Sha256);
+
+/// <summary>The resolved release for the selected channel, including its assets.</summary>
+public sealed record UpdateRelease(
+    string Tag,
+    string Version,
+    bool Prerelease,
+    string? Source,
+    IReadOnlyList<UpdateAsset> Assets);
+
 /// <summary>
 /// Release channels served by GitHub Releases. Every channel resolves from the
 /// same release list, newest first, so no channel can ever see an entry older
@@ -126,18 +137,43 @@ public static class UpdateService
     /// </summary>
     private static async Task<(string? Tag, string? Source)> RaceTagAsync(UpdateChannel channel)
     {
+        var release = await RaceReleaseAsync(channel).ConfigureAwait(false);
+        return release is null ? (null, null) : (release.Tag, release.Source);
+    }
+
+    /// <summary>
+    /// Resolves the selected channel's newest release together with its
+    /// downloadable assets and their SHA-256 digests. Used by the installer
+    /// path; still races the same sources so metadata and download agree.
+    /// </summary>
+    public static Task<UpdateRelease?> FetchChannelReleaseAsync(UpdateChannel channel)
+        => RaceReleaseAsync(channel);
+
+    /// <summary>
+    /// Rewrites a browser_download_url through the route that won the metadata
+    /// race, or keeps the official URL when api.github.com answered directly.
+    /// </summary>
+    public static string MirrorAssetUrl(string url, string? source) => source switch
+    {
+        "gh-proxy.com" => "https://gh-proxy.com/" + url,
+        "gh.qninq.cn" => "https://gh.qninq.cn/" + url,
+        _ => url,
+    };
+
+    private static async Task<UpdateRelease?> RaceReleaseAsync(UpdateChannel channel)
+    {
         using var cts = new CancellationTokenSource(RaceBudget);
 
         // Every source runs at once; the first one that produces a parseable
         // release list wins the race and the rest are cancelled mid-flight.
-        var winner = new TaskCompletionSource<(string Name, List<(string Tag, bool Prerelease)> Releases)>(
+        var winner = new TaskCompletionSource<(string Name, List<UpdateRelease> Releases)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         var racerTasks = Sources.Select(source => Task.Run(async () =>
         {
             try
             {
-                var releases = await FetchReleasesAsync(source.Url, cts.Token).ConfigureAwait(false);
+                var releases = await FetchReleasesAsync(source.Name, source.Url, cts.Token).ConfigureAwait(false);
                 if (releases is not null &&
                     winner.TrySetResult((source.Name, releases)))
                 {
@@ -159,25 +195,27 @@ public static class UpdateService
         var done = await Task.WhenAny(winner.Task, Task.WhenAll(racerTasks)).ConfigureAwait(false);
         if (done != winner.Task || !winner.Task.IsCompletedSuccessfully)
         {
-            return (null, null);
+            return null;
         }
 
         var releases = winner.Task.Result.Releases;
-        string? tag2 = channel switch
+        var picked = channel switch
         {
             // newest prerelease; without any, degrade to stable rather than
             // dead-ending the button on a repo that has no previews yet
-            UpdateChannel.Preview => releases.Find(r => r.Prerelease).Tag
-                                     ?? releases.Find(r => !r.Prerelease).Tag,
+            UpdateChannel.Preview => releases.Find(r => r.Prerelease)
+                                     ?? releases.Find(r => !r.Prerelease),
             // newest of anything, preferring tags that self-identify as "exp"
             UpdateChannel.Experimental => releases.Find(r =>
-                                              r.Tag.Contains("exp", StringComparison.OrdinalIgnoreCase)).Tag
-                                          ?? (releases.Count > 0 ? releases[0].Tag : null),
+                                              r.Tag.Contains("exp", StringComparison.OrdinalIgnoreCase))
+                                          ?? (releases.Count > 0 ? releases[0] : null),
             // General Availability: stable builds only
-            _ => releases.Find(r => !r.Prerelease).Tag,
+            _ => releases.Find(r => !r.Prerelease),
         };
-
-        return (tag2, winner.Task.Result.Name);
+        if (picked is null) return null;
+        var source = winner.Task.Result.Name;
+        LastSource = source == Sources[0].Name ? null : source;
+        return picked with { Source = source };
     }
 
     /// <summary>
@@ -185,8 +223,8 @@ public static class UpdateService
     /// anything that is not a genuine GitHub release array — mirrors are
     /// community infrastructure, so a wrong-content answer must never win.
     /// </summary>
-    private static async Task<List<(string Tag, bool Prerelease)>?> FetchReleasesAsync(
-        string url, CancellationToken token)
+    private static async Task<List<UpdateRelease>?> FetchReleasesAsync(
+        string sourceName, string url, CancellationToken token)
     {
         using var response = await SharedHttp.GetAsync($"{url}?per_page=20", token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
@@ -202,7 +240,7 @@ public static class UpdateService
         }
 
         // The API returns releases newest-first; drafts are never included.
-        var releases = new List<(string Tag, bool Prerelease)>();
+        var releases = new List<UpdateRelease>();
         foreach (var el in doc.RootElement.EnumerateArray())
         {
             var tag = el.TryGetProperty("tag_name", out var value) ? value.GetString() : null;
@@ -213,11 +251,33 @@ public static class UpdateService
 
             var pre = el.TryGetProperty("prerelease", out var preVal)
                       && preVal.ValueKind == JsonValueKind.True;
-            releases.Add((tag, pre));
+            var assets = new List<UpdateAsset>();
+            if (el.TryGetProperty("assets", out var arr) && arr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var a in arr.EnumerateArray())
+                {
+                    var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
+                    var downloadUrl = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
+                    if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(downloadUrl)) continue;
+
+                    var size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sv) ? sv : 0;
+                    var digest = a.TryGetProperty("digest", out var dg) && dg.ValueKind == JsonValueKind.String
+                        ? dg.GetString() : null;
+                    if (digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                        digest = digest["sha256:".Length..];
+                    assets.Add(new UpdateAsset(name, downloadUrl, size, digest));
+                }
+            }
+
+            releases.Add(new UpdateRelease(tag, tag.TrimStart('v', 'V'), pre, sourceName, assets));
         }
 
         return releases.Count > 0 ? releases : null;
     }
+
+    /// <summary>True when a Release version is newer than the running build.</summary>
+    public static bool IsNewer(string? candidate, string current)
+        => Compare(candidate, current) > 0;
 
     private static int Compare(string? left, string? right)
     {

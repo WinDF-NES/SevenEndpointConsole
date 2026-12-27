@@ -52,18 +52,23 @@ public static class Elevation
     /// </summary>
     public static string? Run(string verb, object payload, int timeoutMs = 180_000)
     {
-        if (IsElevated)
-        {
-            // Already running as administrator: spawn the worker anyway so the
-            // operation takes exactly one code path whether or not the console
-            // was elevated.
-            return RunWorker(verb, payload, elevate: false, timeoutMs);
-        }
-
-        return RunWorker(verb, payload, elevate: true, timeoutMs);
+        var result = RunResult(verb, payload, timeoutMs);
+        return result.Ok ? null : (string.IsNullOrWhiteSpace(result.Message) ? "failed" : result.Message);
     }
 
-    private static string? RunWorker(string verb, object payload, bool elevate, int timeoutMs)
+    /// <summary>Same elevated channel as <see cref="Run"/>, but preserves the
+    /// worker's success message — used by operations whose result is data
+    /// (BitLocker state, exported recovery password path) rather than a bare
+    /// pass/fail.</summary>
+    public static OpResult RunResult(string verb, object payload, int timeoutMs = 180_000)
+    {
+        // Already running as administrator: spawn the worker anyway so the
+        // operation takes exactly one code path whether or not the console
+        // was elevated.
+        return RunWorker(verb, payload, elevate: !IsElevated, timeoutMs);
+    }
+
+    private static OpResult RunWorker(string verb, object payload, bool elevate, int timeoutMs)
     {
         var stamp = Guid.NewGuid().ToString("N");
         var payloadPath = Path.Combine(Path.GetTempPath(), $"se_op_{stamp}.json");
@@ -74,7 +79,7 @@ public static class Elevation
             File.WriteAllText(payloadPath, JsonSerializer.Serialize(payload));
 
             var exe = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(exe)) return "cannot locate this executable";
+            if (string.IsNullOrEmpty(exe)) return new OpResult { Message = "cannot locate this executable" };
 
             var info = new ProcessStartInfo(exe)
             {
@@ -90,32 +95,33 @@ public static class Elevation
             info.ArgumentList.Add(resultPath);
 
             using var process = Process.Start(info);
-            if (process is null) return "could not start the elevated worker";
+            if (process is null) return new OpResult { Message = "could not start the elevated worker" };
 
             if (!process.WaitForExit(timeoutMs))
             {
                 try { process.Kill(entireProcessTree: true); } catch { }
-                return "timed out";
+                return new OpResult { Message = "timed out" };
             }
 
             if (!File.Exists(resultPath))
             {
-                return process.ExitCode == 0
-                    ? "the elevated worker produced no result"
-                    : $"the elevated worker exited with code {process.ExitCode}";
+                return new OpResult
+                {
+                    Message = process.ExitCode == 0
+                        ? "the elevated worker produced no result"
+                        : $"the elevated worker exited with code {process.ExitCode}",
+                };
             }
 
             var json = File.ReadAllText(resultPath);
             var result = JsonSerializer.Deserialize<OpResult>(json);
-            if (result is null) return "unreadable result";
-
-            return result.Ok ? null : (string.IsNullOrWhiteSpace(result.Message) ? "failed" : result.Message);
+            return result ?? new OpResult { Message = "unreadable result" };
         }
         catch (Exception ex)
         {
             // A declined UAC prompt surfaces as Win32Exception 1223; the message
             // is already localised by Windows, so pass it through.
-            return ex.Message;
+            return new OpResult { Message = ex.Message };
         }
         finally
         {

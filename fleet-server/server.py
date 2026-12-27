@@ -2568,7 +2568,7 @@ def main():
     import atexit
     atexit.register(lambda: _save_state["dirty"] and save(force=True))
     print("=" * 56)
-    print("  SevenEndpoint 集控云端服务端 v1.5.3（个人空间 · 新启年 SSO）")
+    print("  SevenEndpoint 集控云端服务端 v1.5.4（个人空间 · 新启年 SSO）")
     print("=" * 56)
     if not SSO_JWT_SECRET:
         print("!" * 56)

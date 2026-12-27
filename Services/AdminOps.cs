@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Security.AccessControl;
 using Microsoft.Win32;
 
@@ -26,6 +27,9 @@ public static class AdminOps
                 "remove-app" => RemoveApp(payloadJson),
                 "boost" => Boost(payloadJson),
                 "grant-policy-access" => GrantPolicyAccess(),
+                "offline-probe" => OfflineProbe(),
+                "offline-bitlocker" => EnableBitLocker(payloadJson),
+                "offline-safeboot" => SafeBootGuard(payloadJson),
                 _ => Fail("unknown operation: " + verb),
             };
         }
@@ -63,6 +67,206 @@ public static class AdminOps
         App.DevLog("policy access granted to current user");
         LockStateVault.Audit("policy access granted");
         return Ok("policy access granted");
+    }
+
+    // ===================== offline / Safe Mode protection =====================
+
+    private static Elevation.OpResult OfflineProbe()
+    {
+        var status = OfflineGuard.ProbeElevated();
+        return Ok(JsonSerializer.Serialize(status));
+    }
+
+    /// <summary>Enables BitLocker on C: with a TPM+PIN protector and exports
+    /// the 48-digit recovery password to a file chosen by the owner. Run
+    /// elevated; every argument is validated before it reaches a command line.
+    /// </summary>
+    private static Elevation.OpResult EnableBitLocker(string payloadJson)
+    {
+        var payload = JsonSerializer.Deserialize<BitLockerPayload>(payloadJson);
+        if (payload is null) return Fail("empty payload");
+
+        var pin = (payload.Pin ?? "").Trim();
+        if (!Regex.IsMatch(pin, @"^[0-9]{4,20}$"))
+            return Fail("PIN must be 4-20 digits");
+
+        var recoveryPath = (payload.RecoveryPath ?? "").Trim();
+        if (recoveryPath.Length < 8) return Fail("recovery file path required");
+        recoveryPath = Path.GetFullPath(recoveryPath);
+        var dir = Path.GetDirectoryName(recoveryPath);
+        if (string.IsNullOrEmpty(dir)) return Fail("bad recovery file path");
+        Directory.CreateDirectory(dir);
+
+        var status = OfflineGuard.ProbeElevated();
+        if (status.ProtectionOn && status.PinProtector)
+            return Ok("already protected with TPM+PIN; recovery password unchanged");
+
+        // 1. Numerical password protector and offline export of the 48 digits.
+        var protectors = RunTool("manage-bde", "-protectors", "-get", "C:");
+        var recovery = ExtractRecoveryPassword(protectors.Message);
+        if (string.IsNullOrEmpty(recovery))
+        {
+            var add = RunTool("manage-bde", "-protectors", "-add", "C:", "-RecoveryPassword");
+            if (!add.Ok) return Fail("add recovery protector: " + add.Message);
+            recovery = ExtractRecoveryPassword(add.Message);
+            if (string.IsNullOrEmpty(recovery))
+                recovery = ExtractRecoveryPassword(RunTool("manage-bde", "-protectors", "-get", "C:").Message);
+        }
+        if (string.IsNullOrEmpty(recovery))
+            return Fail("could not read the 48-digit recovery password");
+
+        var text = "SevenEndpoint Console — BitLocker recovery password\r\n" +
+                   "Volume: C:\r\n" +
+                   $"Computer: {Environment.MachineName}\r\n" +
+                   $"Created (UTC): {DateTime.UtcNow:o}\r\n" +
+                   $"48-digit recovery password: {recovery}\r\n\r\n" +
+                   "Store this file OFFLINE (another device or printed paper).\r\n" +
+                   "Do not keep it on the encrypted drive.\r\n";
+        File.WriteAllText(recoveryPath, text, new System.Text.UTF8Encoding(false));
+        RestrictRecoveryFile(recoveryPath);
+
+        // 2. Replace TPM-only with TPM+PIN so Safe Mode and WinRE also demand
+        //    pre-boot authentication. The PIN goes over stdin, never argv.
+        if (!status.PinProtector)
+        {
+            if (status.TpmProtector)
+            {
+                var del = RunTool("manage-bde", "-protectors", "-delete", "C:", "-type", "tpm");
+                if (!del.Ok) return Fail("remove TPM-only protector: " + del.Message);
+            }
+            var pinResult = AddTpmAndPinViaStdin(pin);
+            if (!pinResult.Ok) return Fail("add TPM+PIN protector: " + pinResult.Message);
+        }
+
+        // 3. Start encryption / re-enable protection.
+        if (!status.Encrypted)
+        {
+            var on = RunTool("manage-bde", "-on", "C:", "-SkipHardwareTest");
+            if (!on.Ok) return Fail("start BitLocker encryption: " + on.Message);
+        }
+        else if (!status.ProtectionOn)
+        {
+            var resume = RunTool("manage-bde", "-protectors", "-enable", "C:");
+            if (!resume.Ok) return Fail("enable BitLocker protection: " + resume.Message);
+        }
+
+        LockStateVault.Audit("bitlocker tpm+pin enabled");
+        return Ok("BitLocker TPM+PIN enabled. Recovery password exported to " + recoveryPath);
+    }
+
+    private static string? ExtractRecoveryPassword(string text)
+    {
+        var m = Regex.Match(text, @"\b\d{6}(?:-\d{6}){7}\b");
+        return m.Success ? m.Value : null;
+    }
+
+    private static Elevation.OpResult AddTpmAndPinViaStdin(string pin)
+    {
+        var command =
+            "$p = [Console]::In.ReadLine() | ConvertTo-SecureString -AsPlainText -Force; " +
+            "Add-BitLockerKeyProtector -MountPoint 'C:' -TPMAndPINProtector -Pin $p -ErrorAction Stop";
+        var psi = new ProcessStartInfo("powershell.exe")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        psi.ArgumentList.Add("-NoProfile");
+        psi.ArgumentList.Add("-NonInteractive");
+        psi.ArgumentList.Add("-ExecutionPolicy");
+        psi.ArgumentList.Add("Bypass");
+        psi.ArgumentList.Add("-Command");
+        psi.ArgumentList.Add(command);
+
+        using var p = Process.Start(psi)
+                      ?? throw new InvalidOperationException("cannot start powershell");
+        p.StandardInput.WriteLine(pin);
+        p.StandardInput.Flush();
+        p.StandardInput.Close();
+        var stdout = p.StandardOutput.ReadToEnd();
+        var stderr = p.StandardError.ReadToEnd();
+        if (!p.WaitForExit(120_000))
+        {
+            try { p.Kill(entireProcessTree: true); } catch { }
+            return Fail("timed out");
+        }
+        return p.ExitCode == 0 ? Ok(stdout.Trim()) : Fail((stderr + "\n" + stdout).Trim());
+    }
+
+    private static void RestrictRecoveryFile(string path)
+    {
+        try
+        {
+            var user = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
+            RunTool("icacls.exe", path, "/inheritance:r",
+                "/grant:r", user + ":R", "SYSTEM:F", "BUILTIN\\Administrators:F");
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("recovery file ACL failed: " + ex.Message);
+        }
+    }
+
+    /// <summary>Installs or removes the SYSTEM service that keeps the lock
+    /// state alive in Safe Boot and strips a bcdedit safeboot flag.</summary>
+    private static Elevation.OpResult SafeBootGuard(string payloadJson)
+    {
+        var payload = JsonSerializer.Deserialize<SafeBootPayload>(payloadJson);
+        if (payload is null) return Fail("empty payload");
+
+        if (payload.On)
+        {
+            var exe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe)) return Fail("cannot locate executable");
+            var binPath = $"\"{exe}\" --guard-service";
+            var created = RunTool("sc.exe", "create", OfflineGuard.GuardServiceName,
+                $"binPath= {binPath}", "start= auto",
+                "DisplayName= SevenEndpoint SafeBoot Guard");
+            if (!created.Ok &&
+                !created.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
+            {
+                return Fail("create service: " + created.Message);
+            }
+            RunTool("sc.exe", "description", OfflineGuard.GuardServiceName,
+                "Protects the lock state and policies across Safe Mode and logons");
+
+            foreach (var profile in new[] { "Minimal", "Network" })
+            {
+                using var key = Registry.LocalMachine.CreateSubKey(
+                    $@"SYSTEM\CurrentControlSet\Control\SafeBoot\{profile}\{OfflineGuard.GuardServiceName}");
+                key?.SetValue("", "Service");
+            }
+
+            var start = RunTool("sc.exe", "start", OfflineGuard.GuardServiceName);
+            LockStateVault.Audit("safeboot guard installed");
+            return Ok("SafeBoot guard installed" + (start.Ok ? "" : " (start: " + start.Message + ")"));
+        }
+        else
+        {
+            RunTool("sc.exe", "stop", OfflineGuard.GuardServiceName);
+            foreach (var profile in new[] { "Minimal", "Network" })
+            {
+                using var baseKey = Registry.LocalMachine.OpenSubKey(
+                    $@"SYSTEM\CurrentControlSet\Control\SafeBoot\{profile}", writable: true);
+                baseKey?.DeleteSubKeyTree(OfflineGuard.GuardServiceName, throwOnMissingSubKey: false);
+            }
+            var del = RunTool("sc.exe", "delete", OfflineGuard.GuardServiceName);
+            LockStateVault.Audit("safeboot guard removed");
+            return del.Ok ? Ok("SafeBoot guard removed") : Fail("delete service: " + del.Message);
+        }
+    }
+
+    private sealed class BitLockerPayload
+    {
+        public string? Pin { get; set; }
+        public string? RecoveryPath { get; set; }
+    }
+
+    private sealed class SafeBootPayload
+    {
+        public bool On { get; set; }
     }
 
     private static Elevation.OpResult Ok(string message = "") =>

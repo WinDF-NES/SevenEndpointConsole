@@ -482,6 +482,11 @@ public partial class App : Application
         }
         Views.LockScreenHost.Show();
 
+        // Safe Mode skips HKCU Run, Startup and Task Scheduler; if the machine
+        // was booted into it while a lockout is armed, raise the screen here and
+        // keep the mirrored deadline and policy keys alive for the session.
+        Services.OfflineGuard.CheckSafeModeAndArm();
+
         DevLog($"app start pid={System.Diagnostics.Process.GetCurrentProcess().Id} "
                + $"v={typeof(App).Assembly.GetName().Version}");
 

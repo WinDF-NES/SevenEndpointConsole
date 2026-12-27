@@ -1,5 +1,5 @@
 ﻿#define MyAppName "SevenEndpoint Console"
-#define MyAppVersion "1.5.3"
+#define MyAppVersion "1.5.4"
 #define MyAppPublisher "NewEra Studio"
 #define MyAppExeName "SevenEndpointConsole.exe"
 

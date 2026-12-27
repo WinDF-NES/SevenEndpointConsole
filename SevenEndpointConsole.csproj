@@ -9,6 +9,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\SevenEndpointLogo.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
+    <!-- Custom Program.Main dispatches the Session 0 guard service before WinUI starts -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <!-- Unpackaged: no MSIX identity, auto-bootstrap of the Windows App Runtime -->
     <WindowsPackageType>None</WindowsPackageType>
     <!-- Required by WindowsAppSDK.SingleFile.targets for PublishSingleFile (resources.pri) -->
@@ -33,7 +35,7 @@
          no measurable startup cost on any NVMe machine. -->
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- shown on the About page -->
-    <Version>1.5.3</Version>
+    <Version>1.5.4</Version>
     <Company>NewEra Studio</Company>
     <Product>SevenEndpoint Security Console</Product>
     <Copyright>Copyright (c) 2026 NewEra Studio</Copyright>

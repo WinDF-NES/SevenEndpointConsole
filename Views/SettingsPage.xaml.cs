@@ -696,6 +696,7 @@ public sealed partial class SettingsPage : Page
             }
         };
         ProtectionPanel.Children.Add(NewCard(T("Rule_PolicyGrant"), T("Rule_PolicyGrantDesc"), grantPolicy));
+        BuildOfflineCards();
         // Process anti-kill: shared with the fleet console's "Enable anti-kill"
         // policy — one persisted field, so a hard-killed client restarts straight
         // away (no crash-diagnostics recovery) wherever the switch was flipped.
@@ -717,6 +718,180 @@ public sealed partial class SettingsPage : Page
         ProtectionPanel.Children.Add(NewGroupHeader(T("Set_FleetHeader")));
         ProtectionPanel.Children.Add(NewCard(T("Set_Fleet"), T("Set_FleetDesc"),
             NewFleetToggle()));
+    }
+
+    // ===================== offline / Safe Mode protection =====================
+
+    private void BuildOfflineCards()
+    {
+        ProtectionPanel.Children.Add(NewGroupHeader(T("Set_OfflineHeader")));
+
+        var statusText = new TextBlock
+        {
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        _offlineStatusText = statusText;
+        var probe = new Button
+        {
+            Content = T("Rule_OfflineProbeBtn"),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        _offlineProbeButton = probe;
+        probe.Click += async (_, _) => await RefreshOfflineStatusAsync(elevated: true);
+
+        var statusRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        statusRow.Children.Add(statusText);
+        statusRow.Children.Add(probe);
+        ProtectionPanel.Children.Add(NewCard(T("Rule_OfflineStatus"),
+            T("Rule_OfflineStatusDesc"), statusRow));
+
+        var bitLockerBtn = new Button
+        {
+            Content = T("Rule_BitLockerBtn"),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        bitLockerBtn.Click += async (_, _) => await ShowBitLockerDialogAsync();
+        ProtectionPanel.Children.Add(NewCard(T("Rule_BitLocker"),
+            T("Rule_BitLockerDesc"), bitLockerBtn));
+
+        var guardBtn = new Button
+        {
+            Content = T("Rule_SafeBootInstall"),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        _safeBootGuardButton = guardBtn;
+        guardBtn.Click += async (_, _) =>
+        {
+            var on = !OfflineGuard.ServiceInstalled();
+            var err = await Task.Run(() => Elevation.Run("offline-safeboot", new { On = on }));
+            if (err is not null)
+            {
+                await ShowOfflineMessageAsync(T("Rule_OfflineResult"), err);
+            }
+            await RefreshOfflineStatusAsync(elevated: false);
+        };
+        ProtectionPanel.Children.Add(NewCard(T("Rule_SafeBootGuard"),
+            T("Rule_SafeBootGuardDesc"), guardBtn));
+
+        _ = RefreshOfflineStatusAsync(elevated: false);
+    }
+
+    private async Task RefreshOfflineStatusAsync(bool elevated)
+    {
+        try
+        {
+            OfflineGuard.Status status;
+            if (elevated)
+            {
+                status = await Task.Run(() =>
+                {
+                    var result = Elevation.RunResult("offline-probe", new { });
+                    if (!result.Ok) throw new InvalidOperationException(result.Message);
+                    return System.Text.Json.JsonSerializer.Deserialize<OfflineGuard.Status>(result.Message)
+                           ?? new OfflineGuard.Status();
+                });
+            }
+            else
+            {
+                status = await Task.Run(() => OfflineGuard.Probe());
+            }
+
+            if (_offlineStatusText is not null)
+                _offlineStatusText.Text = OfflineGuard.Summarize(status);
+            if (_offlineProbeButton is not null)
+                _offlineProbeButton.IsEnabled = !status.NeedElevation;
+            if (_safeBootGuardButton is not null)
+                _safeBootGuardButton.Content = T(status.GuardServiceInstalled
+                    ? "Rule_SafeBootRemove" : "Rule_SafeBootInstall");
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("offline probe failed: " + ex.Message);
+            if (_offlineStatusText is not null)
+                _offlineStatusText.Text = string.Format(T("Rule_OfflineProbeFail"), ex.Message);
+        }
+    }
+
+    private async Task ShowBitLockerDialogAsync()
+    {
+        var pin = new TextBox { MaxLength = 20, PlaceholderText = "4-20", Width = 180 };
+        var recovery = new TextBox
+        {
+            Text = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "Documents", "SevenEndpoint-BitLocker-Recovery.txt"),
+            Width = 420,
+        };
+        var panel = new StackPanel { Spacing = 10 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = T("Rule_BitLockerWarn"),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        panel.Children.Add(new TextBlock { Text = T("Rule_BitLockerPinLabel") });
+        panel.Children.Add(pin);
+        panel.Children.Add(new TextBlock { Text = T("Rule_BitLockerPathLabel") });
+        panel.Children.Add(recovery);
+
+        var dialog = new ContentDialog
+        {
+            Title = T("Rule_BitLockerTitle"),
+            Content = panel,
+            PrimaryButtonText = T("Rule_BitLockerBtn"),
+            CloseButtonText = T("Rule_OfflineCancel"),
+            XamlRoot = XamlRoot,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        var pinValue = (pin.Text ?? "").Trim();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(pinValue, @"^[0-9]{4,20}$"))
+        {
+            await ShowOfflineMessageAsync(T("Rule_OfflineResult"), T("Rule_BitLockerBadPin"));
+            return;
+        }
+
+        var path = (recovery.Text ?? "").Trim();
+        Elevation.OpResult? result;
+        try
+        {
+            result = await Task.Run(() => Elevation.RunResult("offline-bitlocker",
+                new { Pin = pinValue, RecoveryPath = path }, 600_000));
+        }
+        catch (Exception ex)
+        {
+            result = new Elevation.OpResult { Message = ex.Message };
+        }
+
+        if (result is not null && !result.Ok)
+        {
+            await ShowOfflineMessageAsync(T("Rule_OfflineResult"), result.Message);
+        }
+        await RefreshOfflineStatusAsync(elevated: false);
+    }
+
+    private async Task ShowOfflineMessageAsync(string title, string message)
+    {
+        try
+        {
+            await new ContentDialog
+            {
+                Title = title,
+                Content = message,
+                CloseButtonText = "确定",
+                XamlRoot = XamlRoot,
+            }.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            App.DevLog("offline dialog failed: " + ex.Message);
+        }
     }
 
     /// <summary>The fleet master switch. Turning it off stops the engine and
@@ -1124,6 +1299,10 @@ public sealed partial class SettingsPage : Page
         if (AppSettings.PrivacyOnly) text += "  ·  " + T("Set_PrivacyOnlyHash");
         return text;
     }
+
+    private TextBlock? _offlineStatusText;
+    private Button? _offlineProbeButton;
+    private Button? _safeBootGuardButton;
 
     private TextBlock? _engineStatusText;
     private Border? _engineStrip;

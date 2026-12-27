@@ -45,7 +45,9 @@ public sealed partial class AboutPage : Page
                 ?? Localization.Current;
             BuildChannelCombo();
             ChannelCombo.RequestedTheme = ShellTheme.Resolve(AppSettings.Theme);
+            UpdateCancelButton.Content = Localization.T("About_UpdateCancel");
         };
+        UpdateCancelButton.Content = Localization.T("About_UpdateCancel");
         ChannelCombo.RequestedTheme = ShellTheme.Resolve(AppSettings.Theme);
         Unloaded += (_, _) => Localization.Changed -= OnLocalizationChanged;
 
@@ -408,6 +410,7 @@ public sealed partial class AboutPage : Page
     // ===================== maintenance =====================
 
     private bool _checking;
+    private CancellationTokenSource? _updateCts;
 
     private void BuildChannelCombo()
     {
@@ -509,25 +512,56 @@ public sealed partial class AboutPage : Page
         }
     }
 
+    private void OnCancelUpdate(object sender, RoutedEventArgs e)
+    {
+        var cts = _updateCts;
+        if (cts is null || cts.IsCancellationRequested) return;
+        UpdateCancelButton.IsEnabled = false;
+        UpdateStatusText.Text = Localization.T("About_UpdateCancelling");
+        cts.Cancel();
+    }
+
     private async Task InstallUpdateCoreAsync(UpdateRelease release)
     {
         UpdateButton.IsEnabled = false;
+        UpdateCancelButton.Visibility = Visibility.Visible;
+        UpdateCancelButton.IsEnabled = true;
+        UpdateProgress.Value = 0;
+        UpdateProgress.IsIndeterminate = false;
         UpdateProgress.Visibility = Visibility.Visible;
+        using var cts = new CancellationTokenSource();
+        _updateCts = cts;
+
         var progress = new Progress<string>(p => _ = DispatcherQueue.TryEnqueue(() =>
         {
-            UpdateStatusText.Text = p.StartsWith("downloading", StringComparison.Ordinal)
-                ? Localization.T("About_UpdateDownloading").Replace("{0}",
-                    p.Contains('%') ? p[(p.IndexOf(' ') + 1)..] : "")
-                : p == "verified" ? Localization.T("About_UpdateVerifying")
-                : UpdateStatusText.Text;
+            if (p.StartsWith("downloading", StringComparison.Ordinal))
+            {
+                var pctText = p.Contains('%') ? p[(p.IndexOf(' ') + 1)..] : "";
+                UpdateStatusText.Text = Localization.T("About_UpdateDownloading")
+                    .Replace("{0}", pctText);
+                if (int.TryParse(pctText.TrimEnd('%'), out var value))
+                    UpdateProgress.Value = value;
+            }
+            else if (p == "verified")
+            {
+                UpdateStatusText.Text = Localization.T("About_UpdateVerifying");
+                UpdateProgress.Value = 100;
+            }
         }));
 
         try
         {
-            var installer = await UpdateInstaller.PrepareAsync(release, progress, CancellationToken.None);
+            var installer = await UpdateInstaller.PrepareAsync(release, progress, cts.Token);
             UpdateStatusText.Text = Localization.T("About_UpdateLaunching");
             UpdateInstaller.Launch(installer);
             Application.Current.Exit();
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            App.DevLog("about: update download cancelled");
+            UpdateStatusText.Text = Localization.T("About_UpdateCancelled");
+            UpdateStatusText.Foreground = Palette.Brush("Muted");
+            UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
         }
         catch (Exception ex)
         {
@@ -535,6 +569,13 @@ public sealed partial class AboutPage : Page
             UpdateStatusText.Text = Localization.T("About_UpdateInstallFailed").Replace("{0}", ex.Message);
             UpdateStatusText.Foreground = Palette.Brush("Muted");
             UpdateStatusText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
+        }
+        finally
+        {
+            _updateCts = null;
+            UpdateCancelButton.Visibility = Visibility.Collapsed;
+            UpdateProgress.Visibility = Visibility.Collapsed;
+            UpdateButton.IsEnabled = true;
         }
     }
 

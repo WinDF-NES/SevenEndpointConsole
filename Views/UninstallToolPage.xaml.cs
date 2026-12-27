@@ -159,6 +159,7 @@ public sealed partial class UninstallToolPage : Page
             CloseButtonText = Localization.T("Action_Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
+        ShellTheme.ApplyTo(dialog);
 
         ShellTheme.ApplyTo(dialog);
 

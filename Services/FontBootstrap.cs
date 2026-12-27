@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Win32;
 
 namespace SevenEndpoint.Console.Services;
@@ -41,16 +43,41 @@ public static class FontBootstrap
             var windir = Environment.GetEnvironmentVariable("WINDIR")
                          ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             var systemFont = System.IO.Path.Combine(windir, "Fonts", FontFileName);
-            // Windows 11 installs this font system-wide. A truncated or replaced
-            // file (debloated / repaired image) is treated as missing.
-            if (File.Exists(systemFont) && new FileInfo(systemFont).Length == ExpectedSize)
-                return;
-
             var bytes = LoadEmbeddedFont();
             if (bytes is null || bytes.Length == 0)
             {
                 App.DevLog("fluent icons: embedded font resource missing");
                 return;
+            }
+
+            // Windows 11 installs this font system-wide. A truncated or replaced
+            // file (debloated / repaired image) is treated as missing. When the
+            // size matches, compare content as well: a same-size corrupted or
+            // substituted font still renders every icon as an empty box. A
+            // genuine newer Windows build with a different font revision keeps
+            // its own copy as long as the family name is intact.
+            if (File.Exists(systemFont))
+            {
+                try
+                {
+                    var installed = File.ReadAllBytes(systemFont);
+                    var healthy =
+                        installed.Length == ExpectedSize &&
+                        CryptographicOperations.FixedTimeEquals(
+                            SHA256.HashData(installed), SHA256.HashData(bytes));
+                    if (!healthy && installed.Length >= ExpectedSize &&
+                        (ContainsSequence(installed, Encoding.BigEndianUnicode.GetBytes("Segoe Fluent Icons")) ||
+                         ContainsSequence(installed, Encoding.Unicode.GetBytes("Segoe Fluent Icons"))))
+                    {
+                        healthy = true;
+                    }
+                    if (healthy) return;
+                    App.DevLog("fluent icons: system font damaged or replaced, bootstrapping");
+                }
+                catch (Exception ex)
+                {
+                    App.DevLog("fluent icons: system font check failed: " + ex.Message);
+                }
             }
 
             var userFontsDir = System.IO.Path.Combine(
@@ -88,6 +115,22 @@ public static class FontBootstrap
         {
             App.DevLog("fluent icons: bootstrap failed: " + ex.Message);
         }
+    }
+
+    private static bool ContainsSequence(byte[] haystack, byte[] needle)
+    {
+        if (needle.Length == 0 || haystack.Length < needle.Length) return false;
+        for (var i = 0; i <= haystack.Length - needle.Length; i++)
+        {
+            if (haystack[i] != needle[0]) continue;
+            var match = true;
+            for (var j = 1; j < needle.Length; j++)
+            {
+                if (haystack[i + j] != needle[j]) { match = false; break; }
+            }
+            if (match) return true;
+        }
+        return false;
     }
 
     private static byte[]? LoadEmbeddedFont()

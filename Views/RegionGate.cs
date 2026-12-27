@@ -41,6 +41,7 @@ public static class RegionGate
             IsPrimaryButtonEnabled = false,
             DefaultButton = ContentDialogButton.Secondary,
         };
+        ShellTheme.ApplyTo(dialog);
         // The dialog is hosted on the popup layer, not under the shell's root
         // grid, so it would otherwise follow the OS and come up dark over a
         // light console.

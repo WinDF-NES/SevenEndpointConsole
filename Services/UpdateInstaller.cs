@@ -69,12 +69,31 @@ public static class UpdateInstaller
         var target = Path.Combine(CacheDir, Path.GetFileName(asset.Name));
         var part = target + ".part";
 
+        // Fail fast with an actionable message instead of dying at 90% of a
+        // 400 MB download when the system drive is nearly full.
+        var root = Path.GetPathRoot(target);
+        if (!string.IsNullOrEmpty(root))
+        {
+            try
+            {
+                var free = new DriveInfo(root).AvailableFreeSpace;
+                if (free < asset.Size + 64L * 1024 * 1024)
+                {
+                    throw new InvalidOperationException(
+                        $"Not enough free space on {root}: need {asset.Size / (1024 * 1024)} MB, " +
+                        $"available {free / (1024 * 1024)} MB.");
+                }
+            }
+            catch (DriveNotFoundException) { }
+        }
+
         // A fully downloaded, hash-verified installer from a previous attempt
         // can be reused without pulling 400 MB again.
         if (File.Exists(target) && new FileInfo(target).Length == asset.Size &&
             await VerifySha256Async(target, asset.Sha256, ct).ConfigureAwait(false))
         {
             progress?.Report("installer cached");
+            progress?.Report("verified");
             return target;
         }
 
@@ -185,10 +204,10 @@ public static class UpdateInstaller
         {
             await dest.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
             total += read;
-            if (total - lastReport >= 8 * 1024 * 1024)
+            var pct = expectedSize > 0 ? (int)Math.Min(99, total * 100 / expectedSize) : 0;
+            if (total - lastReport >= 2 * 1024 * 1024 || pct >= 99)
             {
                 lastReport = total;
-                var pct = expectedSize > 0 ? (int)Math.Min(99, total * 100 / expectedSize) : 0;
                 progress?.Report($"downloading {pct}%");
             }
         }

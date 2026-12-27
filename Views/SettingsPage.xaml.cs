@@ -685,9 +685,10 @@ public sealed partial class SettingsPage : Page
                 {
                     Title = T("Rule_PolicyGrant"),
                     Content = msg,
-                    CloseButtonText = "确定",
+                    CloseButtonText = T("Rule_OfflineOkBtn"),
                     XamlRoot = XamlRoot,
                 };
+                ShellTheme.ApplyTo(dlg);
                 await dlg.ShowAsync();
             }
             catch
@@ -722,6 +723,8 @@ public sealed partial class SettingsPage : Page
 
     // ===================== offline / Safe Mode protection =====================
 
+    private bool _offlineBusy;
+
     private void BuildOfflineCards()
     {
         ProtectionPanel.Children.Add(NewGroupHeader(T("Set_OfflineHeader")));
@@ -735,11 +738,19 @@ public sealed partial class SettingsPage : Page
         _offlineStatusText = statusText;
         var probe = new Button
         {
-            Content = T("Rule_OfflineProbeBtn"),
+            Content = T("Rule_OfflineProbeElevated"),
             VerticalAlignment = VerticalAlignment.Center,
         };
         _offlineProbeButton = probe;
-        probe.Click += async (_, _) => await RefreshOfflineStatusAsync(elevated: true);
+        probe.Click += async (_, _) =>
+        {
+            if (!BeginOfflineBusy()) return;
+            try
+            {
+                await RefreshOfflineStatusAsync(elevated: true);
+            }
+            finally { EndOfflineBusy(); }
+        };
 
         var statusRow = new StackPanel
         {
@@ -757,6 +768,7 @@ public sealed partial class SettingsPage : Page
             Content = T("Rule_BitLockerBtn"),
             VerticalAlignment = VerticalAlignment.Center,
         };
+        _bitLockerButton = bitLockerBtn;
         bitLockerBtn.Click += async (_, _) => await ShowBitLockerDialogAsync();
         ProtectionPanel.Children.Add(NewCard(T("Rule_BitLocker"),
             T("Rule_BitLockerDesc"), bitLockerBtn));
@@ -769,18 +781,52 @@ public sealed partial class SettingsPage : Page
         _safeBootGuardButton = guardBtn;
         guardBtn.Click += async (_, _) =>
         {
-            var on = !OfflineGuard.ServiceInstalled();
-            var err = await Task.Run(() => Elevation.Run("offline-safeboot", new { On = on }));
-            if (err is not null)
+            if (!BeginOfflineBusy()) return;
+            try
             {
-                await ShowOfflineMessageAsync(T("Rule_OfflineResult"), err);
+                var on = !OfflineGuard.ServiceInstalled();
+                var err = await Task.Run(() => Elevation.Run("offline-safeboot", new { On = on }));
+                if (err is not null)
+                {
+                    await ShowOfflineMessageAsync(T("Rule_OfflineResult"), err);
+                }
+                else
+                {
+                    await ShowOfflineMessageAsync(T("Rule_OfflineResult"), T("Rule_OfflineOk"));
+                }
+                // Elevated probe so the result shows real BitLocker state
+                // instead of "requires administrator authorisation".
+                await RefreshOfflineStatusAsync(elevated: true);
             }
-            await RefreshOfflineStatusAsync(elevated: false);
+            finally { EndOfflineBusy(); }
         };
         ProtectionPanel.Children.Add(NewCard(T("Rule_SafeBootGuard"),
             T("Rule_SafeBootGuardDesc"), guardBtn));
 
         _ = RefreshOfflineStatusAsync(elevated: false);
+    }
+
+    private bool BeginOfflineBusy(bool showBusyText = true)
+    {
+        if (_offlineBusy) return false;
+        _offlineBusy = true;
+        SetOfflineButtonsEnabled(false);
+        if (showBusyText && _offlineStatusText is not null)
+            _offlineStatusText.Text = T("Rule_OfflineBusy");
+        return true;
+    }
+
+    private void EndOfflineBusy()
+    {
+        _offlineBusy = false;
+        SetOfflineButtonsEnabled(true);
+    }
+
+    private void SetOfflineButtonsEnabled(bool enabled)
+    {
+        if (_offlineProbeButton is not null) _offlineProbeButton.IsEnabled = enabled;
+        if (_bitLockerButton is not null) _bitLockerButton.IsEnabled = enabled;
+        if (_safeBootGuardButton is not null) _safeBootGuardButton.IsEnabled = enabled;
     }
 
     private async Task RefreshOfflineStatusAsync(bool elevated)
@@ -805,8 +851,6 @@ public sealed partial class SettingsPage : Page
 
             if (_offlineStatusText is not null)
                 _offlineStatusText.Text = OfflineGuard.Summarize(status);
-            if (_offlineProbeButton is not null)
-                _offlineProbeButton.IsEnabled = !status.NeedElevation;
             if (_safeBootGuardButton is not null)
                 _safeBootGuardButton.Content = T(status.GuardServiceInstalled
                     ? "Rule_SafeBootRemove" : "Rule_SafeBootInstall");
@@ -821,72 +865,91 @@ public sealed partial class SettingsPage : Page
 
     private async Task ShowBitLockerDialogAsync()
     {
-        var pin = new TextBox { MaxLength = 20, PlaceholderText = "4-20", Width = 180 };
-        var recovery = new TextBox
-        {
-            Text = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "Documents", "SevenEndpoint-BitLocker-Recovery.txt"),
-            Width = 420,
-        };
-        var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(new TextBlock
-        {
-            Text = T("Rule_BitLockerWarn"),
-            TextWrapping = TextWrapping.Wrap,
-        });
-        panel.Children.Add(new TextBlock { Text = T("Rule_BitLockerPinLabel") });
-        panel.Children.Add(pin);
-        panel.Children.Add(new TextBlock { Text = T("Rule_BitLockerPathLabel") });
-        panel.Children.Add(recovery);
-
-        var dialog = new ContentDialog
-        {
-            Title = T("Rule_BitLockerTitle"),
-            Content = panel,
-            PrimaryButtonText = T("Rule_BitLockerBtn"),
-            CloseButtonText = T("Rule_OfflineCancel"),
-            XamlRoot = XamlRoot,
-        };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-
-        var pinValue = (pin.Text ?? "").Trim();
-        if (!System.Text.RegularExpressions.Regex.IsMatch(pinValue, @"^[0-9]{4,20}$"))
-        {
-            await ShowOfflineMessageAsync(T("Rule_OfflineResult"), T("Rule_BitLockerBadPin"));
-            return;
-        }
-
-        var path = (recovery.Text ?? "").Trim();
-        Elevation.OpResult? result;
+        if (!BeginOfflineBusy(showBusyText: false)) return;
         try
         {
-            result = await Task.Run(() => Elevation.RunResult("offline-bitlocker",
-                new { Pin = pinValue, RecoveryPath = path }, 600_000));
-        }
-        catch (Exception ex)
-        {
-            result = new Elevation.OpResult { Message = ex.Message };
-        }
+            var pin = new PasswordBox { MaxLength = 20, PlaceholderText = "4-20", Width = 180 };
+            var pinConfirm = new PasswordBox { MaxLength = 20, PlaceholderText = "4-20", Width = 180 };
+            var recovery = new TextBox
+            {
+                Text = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    "Documents", "SevenEndpoint-BitLocker-Recovery.txt"),
+                Width = 420,
+            };
+            var panel = new StackPanel { Spacing = 10 };
+            panel.Children.Add(new TextBlock
+            {
+                Text = T("Rule_BitLockerWarn"),
+                TextWrapping = TextWrapping.Wrap,
+            });
+            panel.Children.Add(new TextBlock { Text = T("Rule_BitLockerPinLabel") });
+            panel.Children.Add(pin);
+            panel.Children.Add(new TextBlock { Text = T("Rule_BitLockerPinConfirm") });
+            panel.Children.Add(pinConfirm);
+            panel.Children.Add(new TextBlock { Text = T("Rule_BitLockerPathLabel") });
+            panel.Children.Add(recovery);
 
-        if (result is not null && !result.Ok)
-        {
-            await ShowOfflineMessageAsync(T("Rule_OfflineResult"), result.Message);
+            var dialog = new ContentDialog
+            {
+                Title = T("Rule_BitLockerTitle"),
+                Content = panel,
+                PrimaryButtonText = T("Rule_BitLockerBtn"),
+                CloseButtonText = T("Rule_OfflineCancel"),
+                XamlRoot = XamlRoot,
+            };
+            ShellTheme.ApplyTo(dialog);
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            var pinValue = (pin.Password ?? "").Trim();
+            var confirmValue = (pinConfirm.Password ?? "").Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(pinValue, @"^[0-9]{4,20}$"))
+            {
+                await ShowOfflineMessageAsync(T("Rule_OfflineResult"), T("Rule_BitLockerBadPin"));
+                return;
+            }
+            if (!string.Equals(pinValue, confirmValue, StringComparison.Ordinal))
+            {
+                await ShowOfflineMessageAsync(T("Rule_OfflineResult"), T("Rule_BitLockerPinMismatch"));
+                return;
+            }
+
+            var path = (recovery.Text ?? "").Trim();
+            Elevation.OpResult result;
+            try
+            {
+                result = await Task.Run(() => Elevation.RunResult("offline-bitlocker",
+                    new { Pin = pinValue, RecoveryPath = path }, 600_000));
+            }
+            catch (Exception ex)
+            {
+                result = new Elevation.OpResult { Message = ex.Message };
+            }
+
+            await ShowOfflineMessageAsync(T("Rule_OfflineResult"),
+                result.Ok ? (string.IsNullOrWhiteSpace(result.Message) ? T("Rule_OfflineOk") : result.Message)
+                          : result.Message);
+            await RefreshOfflineStatusAsync(elevated: true);
         }
-        await RefreshOfflineStatusAsync(elevated: false);
+        finally
+        {
+            EndOfflineBusy();
+        }
     }
 
     private async Task ShowOfflineMessageAsync(string title, string message)
     {
         try
         {
-            await new ContentDialog
+            var dialog = new ContentDialog
             {
                 Title = title,
                 Content = message,
-                CloseButtonText = "确定",
+                CloseButtonText = T("Rule_OfflineOkBtn"),
                 XamlRoot = XamlRoot,
-            }.ShowAsync();
+            };
+            ShellTheme.ApplyTo(dialog);
+            await dialog.ShowAsync();
         }
         catch (Exception ex)
         {
@@ -971,6 +1034,7 @@ public sealed partial class SettingsPage : Page
                 CloseButtonText = T("Plug_Close") == "Plug_Close" ? "知道了" : T("Plug_Close"),
                 XamlRoot = XamlRoot,
             };
+            ShellTheme.ApplyTo(dlg);
             Services.ShellTheme.ApplyTo(dlg);
             await dlg.ShowAsync();
         }
@@ -1302,6 +1366,7 @@ public sealed partial class SettingsPage : Page
 
     private TextBlock? _offlineStatusText;
     private Button? _offlineProbeButton;
+    private Button? _bitLockerButton;
     private Button? _safeBootGuardButton;
 
     private TextBlock? _engineStatusText;

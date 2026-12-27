@@ -316,6 +316,7 @@ public sealed partial class FleetPage : Page
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot,
             };
+            ShellTheme.ApplyTo(dlg);
             Services.ShellTheme.ApplyTo(dlg);
             var result = await dlg.ShowAsync();
             if (result == ContentDialogResult.Primary) RestartApp();

@@ -276,13 +276,20 @@
                                                Foreground="{ThemeResource Muted}"
                                                TextWrapping="Wrap" Visibility="Collapsed"
                                                Margin="0,4,0,0"/>
-                                    <ProgressBar x:Name="UpdateProgress" IsIndeterminate="True"
+                                    <ProgressBar x:Name="UpdateProgress" IsIndeterminate="False"
+                                                 Maximum="100" Value="0"
                                                  Visibility="Collapsed" MaxWidth="260"
                                                  HorizontalAlignment="Left" Margin="0,6,0,0"/>
                                 </StackPanel>
-                                <Button Grid.Column="1" x:Name="UpdateButton"
-                                        Content="{Binding Strings.About_Update}"
-                                        Click="OnCheckUpdate" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                            VerticalAlignment="Center">
+                                    <Button x:Name="UpdateButton"
+                                            Content="{Binding Strings.About_Update}"
+                                            Click="OnCheckUpdate" VerticalAlignment="Center"/>
+                                    <Button x:Name="UpdateCancelButton"
+                                            Click="OnCancelUpdate" VerticalAlignment="Center"
+                                            Visibility="Collapsed"/>
+                                </StackPanel>
                             </Grid>
                         </Border>
 

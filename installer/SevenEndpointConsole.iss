@@ -72,12 +72,14 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
 begin
   // v1.5.4's guard service accepts STOP; release the EXE before replacing it.
   // v1.5.5's service refuses ad-hoc STOP and is upgraded via the settings page.
   if CurStep = ssInstall then
   begin
     Exec(ExpandConstant('{sys}\sc.exe'), 'stop SevenEndpointGuard', '',
-      SW_HIDE, ewWaitUntilTerminated, 5000);
+      SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
 end;
